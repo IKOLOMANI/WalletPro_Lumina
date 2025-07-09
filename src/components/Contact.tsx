@@ -61,14 +61,14 @@ const Contact = () => {
     {
       icon: Phone,
       title: "Call Us",
-      content: "+1 (555) 123-4567",
-      description: "Mon-Fri from 8am to 6pm EST"
+      content: "+254718209018",
+      description: "Mon-Fri from 8am to 6pm EAT"
     },
     {
       icon: MapPin,
       title: "Visit Us",
-      content: "123 Financial District, NY 10004",
-      description: "Our headquarters in New York"
+      content: "Delta, Westlands Nairobi Kenya",
+      description: "Our headquarters in Nairobi"
     },
     {
       icon: Clock,

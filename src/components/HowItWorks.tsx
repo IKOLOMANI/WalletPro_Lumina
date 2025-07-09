@@ -6,7 +6,8 @@ import {
   PiggyBank, 
   BarChart3, 
   ArrowRight,
-  CheckCircle
+  CheckCircle,
+  Wallet
 } from 'lucide-react';
 
 const HowItWorks = () => {
@@ -25,6 +26,18 @@ const HowItWorks = () => {
     },
     {
       number: "02",
+      icon: Wallet,
+      title: "Create Group Wallets",
+      description: "Set up shared digital wallets for your group, chama, or organization with customizable access controls.",
+      details: [
+        "Multiple wallet types for different purposes",
+        "Role-based access permissions",
+        "Transparent transaction history",
+        "Real-time balance updates"
+      ]
+    },
+    {
+      number: "03",
       icon: Users,
       title: "Create or Join Group",
       description: "Start a new savings group or join an existing one. Invite members and set up group rules.",
@@ -36,7 +49,7 @@ const HowItWorks = () => {
       ]
     },
     {
-      number: "03",
+      number: "04",
       icon: PiggyBank,
       title: "Start Saving",
       description: "Begin making regular contributions to your group wallet. Set up automatic transfers for consistency.",
@@ -48,7 +61,7 @@ const HowItWorks = () => {
       ]
     },
     {
-      number: "04",
+      number: "05",
       icon: BarChart3,
       title: "Track Progress",
       description: "Monitor your group's savings growth with detailed analytics and real-time updates.",

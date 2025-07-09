@@ -9,7 +9,9 @@ import {
   BarChart3, 
   Lock, 
   Smartphone,
-  ArrowRight
+  ArrowRight,
+  Store,
+  PartyPopper
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -50,6 +52,18 @@ const Features = () => {
       title: "Analytics & Reports",
       description: "Comprehensive financial reports and analytics to help your group make informed decisions.",
       benefits: ["Financial insights", "Custom reports", "Trend analysis", "Export capabilities"]
+    },
+    {
+      icon: Store,
+      title: "Marketplace",
+      description: "Access marketplace for goods and services like spa treatments, cars, and more using your group savings.",
+      benefits: ["Spa & wellness services", "Vehicle purchases", "Bulk buying discounts", "Member-exclusive deals"]
+    },
+    {
+      icon: PartyPopper,
+      title: "Friends Corner",
+      description: "Plan parties and events together using shared wallets for seamless group expense management.",
+      benefits: ["Event planning tools", "Shared expense tracking", "RSVP management", "Group budgeting"]
     }
   ];
 

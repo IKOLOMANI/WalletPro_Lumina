@@ -5,13 +5,15 @@ import heroImage from '@/assets/hero-image.jpg';
 const Hero = () => {
   return (
     <section className="relative min-h-screen flex items-center justify-center overflow-hidden">
-      {/* Background Image */}
+      {/* Background Image with Animation */}
       <div className="absolute inset-0 z-0">
-        <img 
-          src={heroImage} 
-          alt="WalletPro - Social Finance for Groups"
-          className="w-full h-full object-cover"
-        />
+        <div className="absolute inset-0 animate-[slide-bg_20s_ease-in-out_infinite]">
+          <img 
+            src={heroImage} 
+            alt="WalletPro - Social Finance for Groups"
+            className="w-full h-full object-cover scale-110"
+          />
+        </div>
         <div className="absolute inset-0 bg-gradient-to-r from-primary/90 to-primary/70"></div>
       </div>
       
