@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import melvinImage from '@/assets/melvin-atieno.jpg';
 import brianImage from '@/assets/brian-muriithi.jpg';
+import eugeneImage from '@/assets/eugene-lumala.jpg';
 
 const About = () => {
   const values = [
@@ -50,14 +51,20 @@ const About = () => {
       role: "Chief Design UI/UX",
       bio: "Creative designer focused on delivering intuitive user experiences that make financial management simple and accessible for everyone.",
       image: brianImage
+    },
+    {
+      name: "Eugene Lumala",
+      role: "CIO - DevOps & Security",
+      bio: "Cloud infrastructure specialist ensuring robust security measures and seamless DevOps operations for scalable financial solutions.",
+      image: eugeneImage
     }
   ];
 
   return (
-    <section className="py-20 bg-gradient-feature">
+    <section className="py-16 bg-gradient-feature">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
-        <div className="text-center mb-16">
+        <div className="text-center mb-12">
           <h2 className="text-4xl md:text-5xl font-bold text-primary mb-6">
             About WalletPro
           </h2>
@@ -67,7 +74,7 @@ const About = () => {
         </div>
 
         {/* Mission Statement */}
-        <div className="bg-gradient-hero rounded-2xl p-8 md:p-12 text-center mb-16 shadow-large">
+        <div className="bg-gradient-hero rounded-2xl p-6 md:p-10 text-center mb-12 shadow-large">
           <div className="max-w-4xl mx-auto">
             <h3 className="text-3xl font-bold text-primary-foreground mb-6">
               Our Mission
@@ -96,7 +103,7 @@ const About = () => {
         </div>
 
         {/* Vision Statement */}
-        <div className="text-center mb-16">
+        <div className="text-center mb-12">
           <h3 className="text-3xl font-bold text-primary mb-6">Our Vision</h3>
           <p className="text-lg text-muted-foreground max-w-4xl mx-auto leading-relaxed">
             To become the go-to financial management platform that simplifies personal and group finances, 
@@ -105,8 +112,8 @@ const About = () => {
         </div>
 
         {/* Core Values */}
-        <div className="mb-16">
-          <h3 className="text-3xl font-bold text-primary text-center mb-12">
+        <div className="mb-12">
+          <h3 className="text-3xl font-bold text-primary text-center mb-10">
             Our Core Values
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -131,11 +138,11 @@ const About = () => {
         </div>
 
         {/* Team Section */}
-        <div className="mb-16">
-          <h3 className="text-3xl font-bold text-primary text-center mb-12">
+        <div className="mb-12">
+          <h3 className="text-3xl font-bold text-primary text-center mb-10">
             Meet Our Team
           </h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {team.map((member, index) => (
               <Card key={index} className="bg-gradient-card shadow-medium border-0 text-center group hover:shadow-large transition-all">
                 <CardHeader>
