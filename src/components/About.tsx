@@ -42,7 +42,7 @@ const About = () => {
     },
     {
       name: "Melvin Atieno",
-      role: "CTO & Product",
+      role: "Co-founder & CTO",
       bio: "Technology expert leading product development and innovation, ensuring WalletPro delivers cutting-edge financial solutions.",
       image: melvinImage
     },
