@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -256,8 +257,8 @@ const Contact = () => {
           <p className="text-muted-foreground mb-8">
             Looking for quick answers? Check out our comprehensive FAQ section.
           </p>
-          <Button variant="outline" size="lg" className="shadow-medium hover:shadow-large transition-all">
-            View FAQ
+          <Button asChild variant="outline" size="lg" className="shadow-medium hover:shadow-large transition-all">
+            <Link to="/faq">View FAQ</Link>
           </Button>
         </div>
       </div>
