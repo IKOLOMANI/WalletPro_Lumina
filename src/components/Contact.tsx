@@ -56,12 +56,14 @@ const Contact = () => {
       icon: Mail,
       title: "Email Us",
       content: "support@walletpro.com",
+      href: "mailto:support@walletpro.com",
       description: "Send us an email anytime"
     },
     {
       icon: Phone,
       title: "Call Us",
-      content: "+254718209018",
+      content: "+254 718 209 018",
+      href: "tel:+254718209018",
       description: "Mon-Fri from 8am to 6pm EAT"
     },
     {
@@ -203,7 +205,13 @@ const Contact = () => {
                   </div>
                 </CardHeader>
                 <CardContent className="pt-0">
-                  <p className="text-primary font-medium">{info.content}</p>
+                  {info.href ? (
+                    <a href={info.href} className="text-primary font-medium hover:underline">
+                      {info.content}
+                    </a>
+                  ) : (
+                    <p className="text-primary font-medium">{info.content}</p>
+                  )}
                 </CardContent>
               </Card>
             ))}

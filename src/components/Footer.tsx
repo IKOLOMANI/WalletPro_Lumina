@@ -146,15 +146,15 @@ const Footer = () => {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
             <div className="flex items-center space-x-3">
               <Mail className="h-5 w-5 text-primary-foreground/60" />
-              <span className="text-primary-foreground/80">support@walletpro.com</span>
+              <a href="mailto:support@walletpro.com" className="text-primary-foreground/80 hover:text-primary-foreground transition-colors">support@walletpro.com</a>
             </div>
             <div className="flex items-center space-x-3">
               <Phone className="h-5 w-5 text-primary-foreground/60" />
-              <span className="text-primary-foreground/80">+1 (555) 123-4567</span>
+              <a href="tel:+254718209018" className="text-primary-foreground/80 hover:text-primary-foreground transition-colors">+254 718 209 018</a>
             </div>
             <div className="flex items-center space-x-3">
               <MapPin className="h-5 w-5 text-primary-foreground/60" />
-              <span className="text-primary-foreground/80">123 Financial District, NY 10004</span>
+              <span className="text-primary-foreground/80">Delta, Westlands, Nairobi, Kenya</span>
             </div>
           </div>
         </div>
@@ -162,7 +162,7 @@ const Footer = () => {
         {/* Bottom Bar */}
         <div className="border-t border-primary-foreground/20 pt-8 flex flex-col md:flex-row justify-between items-center">
           <p className="text-primary-foreground/60 text-sm">
-            © 2024 WalletPro. All rights reserved.
+            © {new Date().getFullYear()} WalletPro. All rights reserved.
           </p>
           <div className="flex space-x-6 mt-4 md:mt-0">
             <Link to="#" className="text-primary-foreground/60 hover:text-primary-foreground text-sm transition-colors">

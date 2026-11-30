@@ -150,6 +150,7 @@ const About = () => {
                     <img 
                       src={member.image} 
                       alt={member.name}
+                      loading="lazy"
                       className="w-full h-full object-cover"
                     />
                   </div>
@@ -165,10 +166,10 @@ const About = () => {
                     {member.bio}
                   </p>
                   <div className="flex justify-center space-x-2">
-                    <Button size="sm" variant="outline" className="p-2">
+                    <Button size="sm" variant="outline" className="p-2" aria-label={`${member.name} on LinkedIn`}>
                       <Linkedin className="h-4 w-4" />
                     </Button>
-                    <Button size="sm" variant="outline" className="p-2">
+                    <Button size="sm" variant="outline" className="p-2" aria-label={`${member.name} on Twitter`}>
                       <Twitter className="h-4 w-4" />
                     </Button>
                   </div>

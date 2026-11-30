@@ -11,6 +11,7 @@ const Hero = () => {
           <img 
             src={heroImage} 
             alt="WalletPro - Social Finance for Groups"
+            fetchPriority="high"
             className="w-full h-full object-cover scale-110"
           />
         </div>
