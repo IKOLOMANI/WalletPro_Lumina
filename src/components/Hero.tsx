@@ -10,7 +10,7 @@ const Hero = () => {
         <div className="absolute inset-0 animate-[slide-bg_20s_ease-in-out_infinite]">
           <img 
             src={heroImage} 
-            alt="WalletPro - Social Finance for Groups"
+            alt="WalletPro Lumina - Social Finance for Groups"
             fetchPriority="high"
             className="w-full h-full object-cover scale-110"
           />
@@ -37,7 +37,7 @@ const Hero = () => {
 
           {/* Subheading */}
           <p className="text-xl md:text-2xl text-primary-foreground/90 mb-8 max-w-3xl mx-auto leading-relaxed">
-            Join thousands of groups, chamas, and welfare organizations using WalletPro to achieve their financial goals through collaborative savings and smart investments.
+            Join thousands of groups, chamas, and welfare organizations using WalletPro Lumina to achieve their financial goals through collaborative savings and smart investments.
           </p>
 
           {/* Feature Highlights */}

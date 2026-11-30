@@ -43,7 +43,7 @@ const About = () => {
     {
       name: "Melvin Atieno",
       role: "Co-founder & CTO",
-      bio: "Technology expert leading product development and innovation, ensuring WalletPro delivers cutting-edge financial solutions.",
+      bio: "Technology expert leading product development and innovation, ensuring WalletPro Lumina delivers cutting-edge financial solutions.",
       image: melvinImage
     },
     {
@@ -66,7 +66,7 @@ const About = () => {
         {/* Header */}
         <div className="text-center mb-12">
           <h2 className="text-4xl md:text-5xl font-bold text-primary mb-6">
-            About WalletPro
+            About WalletPro Lumina
           </h2>
           <p className="text-xl text-muted-foreground max-w-3xl mx-auto">
             Empowering Financial Freedom for All
@@ -80,7 +80,7 @@ const About = () => {
               Our Mission
             </h3>
             <p className="text-lg text-primary-foreground/90 mb-8 leading-relaxed">
-              WalletPro aims to empower individuals and groups with comprehensive financial management tools, 
+              WalletPro Lumina aims to empower individuals and groups with comprehensive financial management tools, 
               offering features for savings, expense tracking, group/welfare management, and credit functionalities 
               in a secure and user-friendly environment. Our mission is to simplify financial management, helping 
               users achieve their financial goals efficiently and effectively.
@@ -189,7 +189,7 @@ const About = () => {
             of savers and investors worldwide.
           </p>
           <Button size="lg" className="bg-gradient-hero shadow-medium hover:shadow-large transition-all">
-            Get Started with WalletPro
+            Get Started with WalletPro Lumina
           </Button>
         </div>
       </div>

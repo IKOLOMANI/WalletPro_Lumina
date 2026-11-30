@@ -55,7 +55,7 @@ const Footer = () => {
               <div className="w-8 h-8 bg-primary-foreground rounded-lg flex items-center justify-center">
                 <Wallet className="h-5 w-5 text-primary" />
               </div>
-              <span className="text-2xl font-bold">WalletPro</span>
+              <span className="text-2xl font-bold">WalletPro <span className="font-light">Lumina</span></span>
             </div>
             <p className="text-primary-foreground/80 mb-6 max-w-md">
               Empowering communities through collaborative savings and smart financial solutions. 
@@ -162,7 +162,7 @@ const Footer = () => {
         {/* Bottom Bar */}
         <div className="border-t border-primary-foreground/20 pt-8 flex flex-col md:flex-row justify-between items-center">
           <p className="text-primary-foreground/60 text-sm">
-            © {new Date().getFullYear()} WalletPro. All rights reserved.
+            © {new Date().getFullYear()} WalletPro Lumina. All rights reserved.
           </p>
           <div className="flex space-x-6 mt-4 md:mt-0">
             <Link to="#" className="text-primary-foreground/60 hover:text-primary-foreground text-sm transition-colors">

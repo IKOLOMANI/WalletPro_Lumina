@@ -22,11 +22,13 @@ const Navigation = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
-          <Link to="/" className="flex items-center space-x-2">
+          <Link to="/" className="flex items-center space-x-2" aria-label="WalletPro Lumina home">
             <div className="w-8 h-8 bg-gradient-hero rounded-lg flex items-center justify-center">
               <Wallet className="h-5 w-5 text-primary-foreground" />
             </div>
-            <span className="text-2xl font-bold text-primary">WalletPro</span>
+            <span className="text-xl sm:text-2xl font-bold text-primary whitespace-nowrap">
+              WalletPro <span className="font-light">Lumina</span>
+            </span>
           </Link>
 
           {/* Desktop Navigation */}

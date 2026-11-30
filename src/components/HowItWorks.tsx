@@ -16,7 +16,7 @@ const HowItWorks = () => {
       number: "01",
       icon: UserPlus,
       title: "Sign Up",
-      description: "Create your WalletPro account in minutes. Verify your identity with our secure onboarding process.",
+      description: "Create your WalletPro Lumina account in minutes. Verify your identity with our secure onboarding process.",
       details: [
         "Quick registration with email or phone",
         "Identity verification for security",
@@ -80,10 +80,10 @@ const HowItWorks = () => {
         {/* Header */}
         <div className="text-center mb-16">
           <h2 className="text-4xl md:text-5xl font-bold text-primary mb-6">
-            How WalletPro Works
+            How WalletPro Lumina Works
           </h2>
           <p className="text-xl text-muted-foreground max-w-3xl mx-auto">
-            Get started with WalletPro in four simple steps. From registration to achieving your 
+            Get started with WalletPro Lumina in four simple steps. From registration to achieving your 
             group's financial goals, we've made the process straightforward and secure.
           </p>
         </div>
@@ -143,7 +143,7 @@ const HowItWorks = () => {
               Ready to Start Your Journey?
             </h3>
             <p className="text-lg text-primary-foreground/90 mb-8">
-              Join thousands of groups already using WalletPro to achieve their financial goals. 
+              Join thousands of groups already using WalletPro Lumina to achieve their financial goals. 
               Start your group savings journey today.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">

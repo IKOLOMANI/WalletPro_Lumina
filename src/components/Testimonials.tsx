@@ -70,7 +70,7 @@ const Testimonials = () => {
           </h2>
           <p className="text-xl text-muted-foreground max-w-3xl mx-auto">
             Don't just take our word for it. See what group leaders and members are saying 
-            about their experience with WalletPro.
+            about their experience with WalletPro Lumina.
           </p>
         </div>
 
