@@ -45,15 +45,36 @@ export function assertCallbackSource(key: unknown, ip: string, kind: string) {
     throw new AppError(401, 'BAD_KEY', 'Invalid callback key');
   }
   const allow = mpesaConfig()?.callbackIps;
-  if (allow && !allow.includes(ip.replace(/^::ffff:/, ''))) {
+  if (allow && !allow.includes(ip)) {
     console.warn(`[mpesa] rejected ${kind} callback from ${ip}: address not allowed`);
     throw new AppError(403, 'FORBIDDEN', 'Callback source not allowed');
   }
 }
 
-/** Keep every accepted callback for operations and disputes (append-only). */
+/**
+ * The address a callback really came from. The server trusts X-Forwarded-For (trustProxy), whose
+ * left-most entries the caller controls, so count MPESA_TRUSTED_PROXY_HOPS (default 1, e.g. Render's
+ * load balancer) back from the socket address instead.
+ */
+export function callbackSourceIp(xff: string | string[] | undefined, socketIp: string | undefined): string {
+  const hops = Math.max(0, Number(process.env.MPESA_TRUSTED_PROXY_HOPS ?? 1));
+  const chain = [...String(Array.isArray(xff) ? xff.join(',') : xff ?? '').split(',').map((x) => x.trim()).filter(Boolean), socketIp ?? ''];
+  return (chain[chain.length - 1 - hops] ?? chain[0] ?? '').replace(/^::ffff:/, '');
+}
+
+/** Callback bodies are kept long-term: mask payer numbers (2547XX***123) so the log holds no full MSISDN. */
+export function maskMsisdns(v: unknown): unknown {
+  const mask = (t: string) => t.replace(/(\+?254\d{3})\d{3}(\d{3})/g, '$1***$2');
+  if (typeof v === 'string') return mask(v);
+  if (typeof v === 'number' && /^254\d{9}$/.test(String(v))) return mask(String(v));
+  if (Array.isArray(v)) return v.map(maskMsisdns);
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, maskMsisdns(x)]));
+  return v;
+}
+
+/** Keep every accepted callback for operations and disputes (append-only, payer numbers masked). */
 export async function logCallback(kind: 'stk' | 'b2c_result' | 'b2c_timeout', ref: string | null, ip: string | null, outcome: string, body: unknown) {
-  await q(pool, `insert into mpesa_callbacks (kind, ref, source_ip, outcome, body) values ($1,$2,$3,$4,$5)`, [kind, ref, ip, outcome, JSON.stringify(body ?? {})]).catch((e) =>
+  await q(pool, `insert into mpesa_callbacks (kind, ref, source_ip, outcome, body) values ($1,$2,$3,$4,$5)`, [kind, ref, ip, outcome, JSON.stringify(maskMsisdns(body ?? {}))]).catch((e) =>
     console.error('[mpesa] could not log callback', (e as Error).message),
   );
 }
@@ -74,31 +95,45 @@ export async function initiateStk(
   input: { userId: string; phone: string; amount: number; purpose: StkPurpose; groupId?: string; savingsAccountId?: string; loanId?: string },
 ) {
   const cfg = mpesaConfig();
-  let checkout = `ws_CO_${Date.now()}_${newToken().slice(0, 10)}`;
-  let merchant: string | null = null;
-  if (cfg) {
-    if (input.amount % 100 !== 0) throw new AppError(400, 'WHOLE_SHILLINGS', 'M-Pesa payments are in whole shillings. Enter an amount without cents.');
-    try {
-      const r = await stkPush(cfg, {
-        phone: input.phone,
-        amountCents: input.amount,
-        description: STK_DESC[input.purpose],
-        callbackUrl: callbackUrl(cfg, '/api/mpesa/stk/callback'),
-      });
-      checkout = r.checkoutRequestId;
-      merchant = r.merchantRequestId || null;
-    } catch (e) {
-      console.warn('[mpesa] STK push failed', e instanceof DarajaError ? `${e.code} ${e.message}` : (e as Error).message);
+  const values = [input.userId, input.phone, input.amount, input.purpose, input.groupId ?? null, input.savingsAccountId ?? null, input.loanId ?? null];
+  if (!cfg) {
+    return one(
+      c,
+      `insert into mpesa_stk_requests (checkout_request_id, user_id, phone, amount, purpose, group_id, savings_account_id, loan_id)
+       values ($8,$1,$2,$3,$4,$5,$6,$7) returning id, checkout_request_id, amount, phone, status, created_at`,
+      [...values, `ws_CO_${Date.now()}_${newToken().slice(0, 10)}`],
+    );
+  }
+  if (input.amount % 100 !== 0) throw new AppError(400, 'WHOLE_SHILLINGS', 'M-Pesa payments are in whole shillings. Enter an amount without cents.');
+  // The request row is committed on its own connection BEFORE the prompt is sent, so whatever happens
+  // to the caller's transaction afterwards, a payment the customer makes can always be matched and
+  // credited (by its callback, or by the status query job). push_state tracks the hand-off.
+  const row = await one(
+    pool,
+    `insert into mpesa_stk_requests (checkout_request_id, user_id, phone, amount, purpose, group_id, savings_account_id, loan_id, provider, push_state)
+     values ($8,$1,$2,$3,$4,$5,$6,$7,'daraja','sending') returning id`,
+    [...values, `wp_pending_${newToken().slice(0, 16)}`],
+  );
+  let r;
+  try {
+    r = await stkPush(cfg, { phone: input.phone, amountCents: input.amount, description: STK_DESC[input.purpose], callbackUrl: callbackUrl(cfg, '/api/mpesa/stk/callback') });
+  } catch (e) {
+    const err = e instanceof DarajaError ? e : new DarajaError((e as Error).message, 'ERROR', false, true);
+    console.warn('[mpesa] STK push failed', err.code, err.message);
+    if (err.definite || !err.sent) {
+      await q(pool, `update mpesa_stk_requests set status = 'failed', push_state = 'refused', result_code = -4, result_desc = $2, completed_at = app_now() where id = $1 and status = 'pending'`, [row.id, `Prompt not sent (${err.code})`]);
       throw new AppError(502, 'MPESA_UNAVAILABLE', 'M-Pesa could not send the payment prompt right now. No money was taken. Please try again in a moment.');
     }
+    // No answer: the prompt may have reached the phone. Leave the row 'sending' so a callback can still be matched.
+    throw new AppError(502, 'MPESA_UNCONFIRMED', 'We could not confirm the M-Pesa prompt. If it reached your phone and you pay, the payment will be credited automatically.');
   }
-  const row = await one(
-    c,
-    `insert into mpesa_stk_requests (checkout_request_id, user_id, phone, amount, purpose, group_id, savings_account_id, loan_id, provider, merchant_request_id)
-     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) returning id, checkout_request_id, amount, phone, status, created_at`,
-    [checkout, input.userId, input.phone, input.amount, input.purpose, input.groupId ?? null, input.savingsAccountId ?? null, input.loanId ?? null, cfg ? 'daraja' : 'simulator', merchant],
+  // A fast callback may already have adopted the row (see settleStk); only fill in what is still missing.
+  await q(
+    pool,
+    `update mpesa_stk_requests set checkout_request_id = $2, merchant_request_id = $3, push_state = 'sent' where id = $1 and push_state = 'sending'`,
+    [row.id, r.checkoutRequestId, r.merchantRequestId || null],
   );
-  return row;
+  return one(c, `select id, checkout_request_id, amount, phone, status, created_at from mpesa_stk_requests where id = $1`, [row.id]);
 }
 
 const STK_DESC: Record<StkPurpose, string> = { group_contribution: 'Contribution', savings_deposit: 'Savings', loan_repayment: 'Loan payment' };
@@ -139,7 +174,21 @@ type StkOutcome =
  */
 async function settleStk(checkoutId: string, out: StkOutcome, merchantId?: string): Promise<{ status: string; duplicate: boolean }> {
   return tx(null, async (c) => {
-    const stk = await maybe(c, `select * from mpesa_stk_requests where checkout_request_id = $1 for update`, [checkoutId]);
+    let stk = await maybe(c, `select * from mpesa_stk_requests where checkout_request_id = $1 for update`, [checkoutId]);
+    if (!stk && out.source === 'callback' && out.ok && out.phone && out.amountCents !== null) {
+      // The callback beat us to recording Daraja's CheckoutRequestID (or the server stopped between the
+      // push and that update). Adopt the one unconfirmed push for this payer and amount, if exactly one.
+      const cands = await q(
+        c,
+        `select * from mpesa_stk_requests where push_state = 'sending' and status = 'pending' and phone = $1 and amount = $2
+            and created_at > app_now() - interval '15 minutes' for update`,
+        [out.phone, out.amountCents],
+      );
+      if (cands.length === 1) {
+        await q(c, `update mpesa_stk_requests set checkout_request_id = $2, merchant_request_id = $3, push_state = 'sent' where id = $1`, [cands[0].id, checkoutId, merchantId ?? null]);
+        stk = { ...cands[0], checkout_request_id: checkoutId, merchant_request_id: merchantId ?? null, push_state: 'sent' };
+      }
+    }
     if (!stk) throw new AppError(404, 'NOT_FOUND', 'Unknown checkout request');
     if (stk.merchant_request_id && merchantId && merchantId !== stk.merchant_request_id) {
       throw new AppError(400, 'BAD_CALLBACK', 'MerchantRequestID does not match');
@@ -149,6 +198,10 @@ async function settleStk(checkoutId: string, out: StkOutcome, merchantId?: strin
       // Resolved earlier by the status query, which has no receipt: keep the one the late callback brings.
       if (out.ok && out.receipt && !stk.receipt && stk.status === 'succeeded') {
         await q(c, `update mpesa_stk_requests set receipt = $2 where id = $1`, [stk.id, out.receipt]);
+        if ((out.amountCents !== null && out.amountCents !== stk.amount) || (out.phone && out.phone !== stk.phone)) {
+          // Credited by the status query for the requested amount; the late callback disagrees.
+          afterCommit(c, () => void alertOps(`STK ${stk.checkout_request_id} was credited ${kes(stk.amount)} by status query, but the late callback (receipt ${out.receipt}) reports a different amount or payer. Check before closing.`).catch(() => {}));
+        }
       }
       return { status: stk.status, duplicate: true };
     }
@@ -206,11 +259,19 @@ export async function resolveStuckStk(): Promise<{ checked: number; succeeded: n
   const cfg = mpesaConfig();
   if (!cfg) return { skipped: 'simulator' };
   const afterSecs = Number(process.env.MPESA_STK_QUERY_AFTER_SECONDS ?? 120);
+  // Pushes that never got Daraja's CheckoutRequestID cannot be queried. STK prompts expire within
+  // minutes, so after 15 minutes park them (no "no money taken" message: a matching statement line
+  // still shows up in reconciliation if the customer did pay).
+  await q(
+    pool,
+    `update mpesa_stk_requests set status = 'failed', result_code = -3, result_desc = 'M-Pesa never confirmed the payment prompt', completed_at = app_now()
+      where push_state = 'sending' and status = 'pending' and created_at < app_now() - interval '15 minutes'`,
+  );
   const rows = await q(
     pool,
     `update mpesa_stk_requests set query_count = query_count + 1, last_query_at = app_now()
       where id in (select id from mpesa_stk_requests
-                    where status = 'pending' and provider = 'daraja'
+                    where status = 'pending' and provider = 'daraja' and push_state = 'sent'
                       and created_at < app_now() - make_interval(secs => $1)
                       and (last_query_at is null or last_query_at < app_now() - interval '1 minute')
                       and query_count < 20
@@ -371,8 +432,15 @@ export async function dispatchPayout(partnerRef: string): Promise<'sent' | 'refu
       await completePayout(partnerRef, false, `M-Pesa did not accept the payout (${err.code})`);
       return 'refused';
     }
+    await flagPayout(p.id, `Payout ${partnerRef} (${kes(p.amount)}) was sent to M-Pesa but got no answer. It will not be resent. Confirm its status with Safaricom.`);
     return 'unknown';
   }
+}
+
+/** Alert operations about a payout once (repeated callbacks or retries do not re-alert). */
+async function flagPayout(id: string, message: string) {
+  const r = await q(pool, `update payouts set attention_at = app_now() where id = $1 and attention_at is null returning id`, [id]);
+  if (r.length) await alertOps(message);
 }
 
 /** Job: send payouts whose immediate dispatch did not happen (restart, token outage). */
@@ -413,7 +481,7 @@ export async function handleB2cResult(body: any): Promise<{ status: string; dupl
   const amount = Number(params.TransactionAmount);
   if (Number.isFinite(amount) && Math.round(amount * 100) !== p.amount) {
     // Leave it processing for operations: money left, but not the amount we asked for.
-    await alertOps(`Payout ${p.partner_ref}: M-Pesa reports ${amount} KES sent, expected ${kes(p.amount)}.`);
+    await flagPayout(p.id, `Payout ${p.partner_ref}: M-Pesa reports ${amount} KES sent, expected ${kes(p.amount)}.`);
     return { status: 'amount_mismatch', duplicate: false, ref: p.partner_ref };
   }
   const receipt = typeof r.TransactionID === 'string' && r.TransactionID ? r.TransactionID : String(params.TransactionReceipt ?? '') || null;

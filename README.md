@@ -77,6 +77,7 @@ A partial set stops the server at start-up and names what is missing.
 | `MPESA_B2C_SECURITY_CREDENTIAL` | Initiator password encrypted with Safaricom's certificate (base64), or set `MPESA_B2C_INITIATOR_PASSWORD` + `MPESA_B2C_CERT` (PEM) and it is computed |
 | `MPESA_B2C_COMMAND_ID` | `BusinessPayment` (default), `SalaryPayment` or `PromotionPayment` |
 | `MPESA_CALLBACK_IPS` | Optional allowlist for callbacks: `safaricom` (published list) or comma-separated IPs |
+| `MPESA_TRUSTED_PROXY_HOPS` | Proxies in front of the app (default 1, e.g. Render). The allowlist checks the address that many hops back, so a forged `X-Forwarded-For` is ignored. Use 0 with no proxy. |
 | `MPESA_STK_QUERY_AFTER_SECONDS` | Query Daraja about STK requests with no callback after this long (default 120) |
 
 Callback URLs (each carries a secret `?key=` derived from `APP_SECRET`; the server builds them):
