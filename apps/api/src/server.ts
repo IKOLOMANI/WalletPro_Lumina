@@ -1,5 +1,6 @@
 import Fastify from 'fastify';
 import cookie from '@fastify/cookie';
+import { checkDlrKey, handleAtDeliveryReport, messagingMode } from './messaging.js';
 import fastifyStatic from '@fastify/static';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
@@ -16,19 +17,18 @@ import loanRoutes from './modules/loans.js';
 import opsRoutes from './modules/ops.js';
 import demoRoutes from './modules/demo.js';
 import { metricsRoutes } from './metrics.js';
-import { checkDlrKey, handleAtDeliveryReport, messagingMode } from './messaging.js';
 
 export async function buildServer(opts: { logger?: boolean } = {}) {
   const app = Fastify({ logger: opts.logger ?? false, trustProxy: true, bodyLimit: 5 * 1024 * 1024 });
+  await app.register(cookie);
+  installPolicy(app);
   // Fails start-up on a partial SMS provider config (names the missing variables only).
   const messaging = messagingMode();
   if (opts.logger) console.log(`[outbox] providers: ${messaging}`);
-  await app.register(cookie);
   // Provider webhooks (Africa's Talking delivery reports) post form-encoded bodies.
   app.addContentTypeParser('application/x-www-form-urlencoded', { parseAs: 'string' }, (_req, body, done) => {
     done(null, Object.fromEntries(new URLSearchParams(body as string)));
   });
-  installPolicy(app);
 
   app.get('/api/health', { config: { policy: { auth: 'public' } } }, async () => ({ ok: true, demoMode: config.demoMode }));
 
