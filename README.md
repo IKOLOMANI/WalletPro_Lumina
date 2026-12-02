@@ -49,6 +49,14 @@ In Render choose **New → Blueprint**, pick this repository and apply. Every pu
 | `APP_SECRET` | Root secret for derived encryption and token keys (required in production) |
 | `DEMO_MODE` | `true` enables the seeded demo data and demo tools. Never set it on a real-money environment. |
 | `METRICS_TOKEN` | Optional bearer token for `/metrics` |
+| `PII_ENC_KEYS` | Optional extra PII encryption keys, `"2:<base64 32 bytes>,..."`; the highest encrypts new data |
+| `PII_ENC_ACTIVE` | Optional: the key version that encrypts new data, for staged rollouts |
+| `PII_HASH_KEY` | Optional base64 32-byte key for national ID hashes; pin it before rotating `APP_SECRET` |
+| `PII_REENCRYPT_BATCH` | Rows the re-encryption job moves per run (default 500) |
+
+Secrets come from the host's secret store, never from the repository. `docs/SECRETS.md` lists
+every secret and how to rotate it; CI runs gitleaks on every push, and
+`pip install pre-commit && pre-commit install` runs it before each commit.
 
 ## Simulated integrations
 

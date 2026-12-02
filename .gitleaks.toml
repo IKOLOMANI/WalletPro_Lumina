@@ -1,0 +1,20 @@
+# gitleaks configuration (SCRUM-10 / BL-006). Used by CI and the pre-commit hook.
+# Extends gitleaks' default rules. The allowlist names only the documented, non-secret
+# placeholders below; anything else that looks like a credential fails the build.
+title = "WalletPro Lumina"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Documented placeholders that are not secrets"
+regexes = [
+  '''dev-only-secret-change-me''',            # apps/api/src/config.ts fallback; production refuses to start without APP_SECRET
+  '''test-secret''',                          # apps/api/test/env.ts
+  '''local-compose-only''',                   # infra/docker-compose.monitoring.yml (local stack)
+  '''postgres://postgres(:postgres)?@(localhost|127\.0\.0\.1|db):5432''',  # local and CI databases
+]
+paths = [
+  '''package-lock\.json''',
+  '''apps/website/package-lock\.json''',
+]
