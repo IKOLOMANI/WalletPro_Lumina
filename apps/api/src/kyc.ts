@@ -189,7 +189,8 @@ export async function smileJobStatus(cfg: SmileConfig, userId: string, jobId: st
   const json = await smileJson(cfg, '/job_status', {
     signature: smileSignature(cfg, timestamp), timestamp, partner_id: cfg.partnerId, user_id: userId, job_id: jobId, image_links: false, history: false,
   });
-  if (json.signature && !verifySmileSignature(cfg, json.timestamp, json.signature)) throw new KycPartnerError('job_status answer has a bad signature', 'BAD_SIGNATURE');
+  // This answer decides whether someone is verified: require Smile ID's signature on it.
+  if (!verifySmileSignature(cfg, json.timestamp, json.signature)) throw new KycPartnerError('job_status answer is unsigned or badly signed', 'BAD_SIGNATURE');
   return { complete: json.job_complete === true, result: json.result ?? null };
 }
 

@@ -33,8 +33,10 @@ function unzipFirst(buf: Buffer): { name: string; data: Buffer; crcOk: boolean }
   return { name, data, crcOk: (crc32(data) >>> 0) === buf.readUInt32LE(14) };
 }
 
+let unsignedJobStatus = false;
 function jobStatusReply(body: any) {
   const ts = new Date().toISOString();
+  if (unsignedJobStatus) return { status: 200, body: { job_complete: true, job_success: true, result: { ResultCode: '1020', ResultText: 'Enroll User' } } };
   const r = jobResults[body.job_id];
   return { status: 200, body: { job_complete: !!r, job_success: r?.ResultCode === '1020', result: r ?? null, timestamp: ts, signature: smileSignature(CFG, ts) } };
 }
@@ -234,6 +236,27 @@ describe('SCRUM-14 Smile ID signed callbacks', () => {
     await callback(callbackBody(b.u, b.jobId, {}));
     assert.deepEqual(await kycState(b.u), { kyc_status: 'not_started', kyc_attempts: 0 });
     assert.equal((await latestCheck(b.u)).status, 'error');
+  });
+
+  test('an unsigned job_status answer is not trusted', async () => {
+    const { u, jobId } = await pending();
+    unsignedJobStatus = true;
+    try {
+      const r = await callback(callbackBody(u, jobId, EXACT));
+      assert.equal(r.status, 500);
+    } finally {
+      unsignedJobStatus = false;
+    }
+    assert.equal((await kycState(u)).kyc_status, 'pending');
+  });
+
+  test('a double tap starts one partner job and uses one attempt', async () => {
+    const u = await user({ kyc: 'not_started' });
+    const [a, b] = await Promise.all([submit(u), submit(u)]);
+    assert.deepEqual([a.status, b.status].sort(), [200, 409]);
+    assert.equal(seen.filter((s) => s.url.endsWith('/v1/upload')).length, 1);
+    assert.deepEqual(await kycState(u), { kyc_status: 'pending', kyc_attempts: 1 });
+    assert.equal((await one(pool, `select count(*)::int as n from kyc_checks where user_id = $1`, [u.id])).n, 1);
   });
 
   test('a callback for someone else\'s job is rejected', async () => {

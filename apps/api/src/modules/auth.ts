@@ -200,16 +200,19 @@ export default async function authRoutes(app: FastifyInstance) {
     const provider = kycProvider(config.demoMode);
     const images = provider ? { idDocument: decodeImage(body.idDocument), selfie: decodeImage(body.selfie) } : null;
     if (images && (!images.idDocument || !images.selfie)) throw bad('VALIDATION', 'Photos must be JPEG or PNG images. Please retake them.');
-    const row = await one(pool, `select kyc_status, kyc_attempts, national_id_last4, national_id_enc, full_name, date_of_birth from users where id = $1`, [u.id]);
-    if (row.kyc_status === 'verified') throw conflict('KYC_DONE', 'You are already verified.');
-    if (row.kyc_status === 'pending') throw conflict('KYC_PENDING', 'Your check is already in progress.');
-    if (row.kyc_status === 'in_review') throw conflict('KYC_IN_REVIEW', 'Your documents are with our review team. We will notify you within 1 business day.');
-    if (row.kyc_status === 'rejected') throw conflict('KYC_REJECTED', 'Your verification was declined. Contact support for help.');
-    const attempt = row.kyc_attempts + 1;
     const partnerRef = `KYC-${newToken().slice(0, 12)}`;
-    await tx(u.id, async (c) => {
+    // The user row is locked while the status is checked and set to pending, so a double tap
+    // cannot start two (paid) partner jobs or skip an attempt number.
+    const { row, attempt } = await tx(u.id, async (c) => {
+      const row = await one(c, `select kyc_status, kyc_attempts, national_id_last4, national_id_enc, full_name, date_of_birth from users where id = $1 for update`, [u.id]);
+      if (row.kyc_status === 'verified') throw conflict('KYC_DONE', 'You are already verified.');
+      if (row.kyc_status === 'pending') throw conflict('KYC_PENDING', 'Your check is already in progress.');
+      if (row.kyc_status === 'in_review') throw conflict('KYC_IN_REVIEW', 'Your documents are with our review team. We will notify you within 1 business day.');
+      if (row.kyc_status === 'rejected') throw conflict('KYC_REJECTED', 'Your verification was declined. Contact support for help.');
+      const attempt = row.kyc_attempts + 1;
       await q(c, `insert into kyc_checks (user_id, attempt, partner_ref, provider) values ($1,$2,$3,$4)`, [u.id, attempt, partnerRef, provider?.name ?? 'simulator']);
       await q(c, `update users set kyc_status = 'pending', kyc_attempts = $2 where id = $1`, [u.id, attempt]);
+      return { row, attempt };
     });
     if (provider && images) {
       // The check is committed first so a fast partner callback always finds it.
