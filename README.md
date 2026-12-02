@@ -40,6 +40,9 @@ npm test
 
 ## Deploy (staging / demo)
 
+The dev, staging/demo and production environments and the delivery pipeline are described in
+`docs/ENVIRONMENTS.md`.
+
 `render.yaml` is a Render blueprint: a Docker web service plus a PostgreSQL database in Frankfurt.
 In Render choose **New → Blueprint**, pick this repository and apply. Every push to `main` redeploys.
 
