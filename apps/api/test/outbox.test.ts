@@ -4,12 +4,14 @@ import type { FastifyInstance } from 'fastify';
 import { advance, ok, one, pool, q, setup, teardown, user } from './helpers.js';
 import { atConfig, backoffSeconds, sendOutbox, setMessagingFetch } from '../src/messaging.js';
 import { sms } from '../src/notify.js';
+import { buildServer } from '../src/server.js';
 
 let app: FastifyInstance;
 before(async () => { app = await setup(); });
 after(async () => { setMessagingFetch(null); await teardown(); await pool.end(); });
 
-const ENV = { AT_USERNAME: 'walletpro', AT_API_KEY: 'at-key-test', AT_SENDER_ID: 'WALLETPRO', AT_DLR_KEY: 'dlr-key-test-1234' };
+// Tests run in DEMO_MODE, which only allows the AT sandbox account.
+const ENV = { AT_USERNAME: 'sandbox', AT_API_KEY: 'at-key-test', AT_SENDER_ID: 'WALLETPRO', AT_DLR_KEY: 'dlr-key-test-1234' };
 
 type Seen = { url: string; headers: Record<string, string>; form: URLSearchParams };
 let seen: Seen[] = [];
@@ -79,7 +81,24 @@ describe("SCRUM-11 / SCRUM-29 Africa's Talking SMS sender", () => {
     assert.throws(() => atConfig({ AT_API_KEY: 'very-secret' }), (e: Error) => /AT_USERNAME/.test(e.message) && !/very-secret/.test(e.message));
     assert.equal(atConfig({}), null);
     assert.equal(atConfig({ AT_USERNAME: 'sandbox', AT_API_KEY: 'k' })?.baseUrl, 'https://api.sandbox.africastalking.com');
-    assert.equal(atConfig({ AT_USERNAME: 'walletpro', AT_API_KEY: 'k' })?.baseUrl, 'https://api.africastalking.com');
+    assert.equal(atConfig({ AT_USERNAME: 'walletpro', AT_API_KEY: 'k' }, false)?.baseUrl, 'https://api.africastalking.com');
+  });
+
+  test('DEMO_MODE refuses a live Africa\'s Talking account, at start-up', async () => {
+    assert.throws(() => atConfig({ AT_USERNAME: 'walletpro', AT_API_KEY: 'k' }, true), /DEMO_MODE.*sandbox/);
+    assert.ok(atConfig({ AT_USERNAME: 'sandbox', AT_API_KEY: 'k' }, true));
+    process.env.AT_USERNAME = 'walletpro';
+    try {
+      await assert.rejects(buildServer(), /DEMO_MODE.*sandbox/);
+    } finally {
+      process.env.AT_USERNAME = ENV.AT_USERNAME;
+    }
+  });
+
+  test('only the delivery-report route accepts form-encoded bodies', async () => {
+    const res = await app.inject({ method: 'POST', url: '/api/auth/otp/request', headers: { 'content-type': 'application/x-www-form-urlencoded' }, payload: 'phone=0799000111' });
+    assert.notEqual(res.statusCode, 200, 'refused (Fastify 415; the generic error handler reports it as 500)');
+    assert.equal((await q(pool, `select 1 from otp_challenges where phone = '+254799000111'`)).length, 0);
   });
 
   test('queues, sends through the AT API and records the provider message id', async () => {
@@ -93,10 +112,10 @@ describe("SCRUM-11 / SCRUM-29 Africa's Talking SMS sender", () => {
     assert.match(r.provider_message_id, /^ATXid_test_/);
     assert.ok(r.sent_at);
     const req = seen.find((s) => s.form.get('to') === p)!;
-    assert.equal(req.url, 'https://api.africastalking.com/version1/messaging');
+    assert.equal(req.url, 'https://api.sandbox.africastalking.com/version1/messaging');
     assert.equal(req.headers.apiKey, 'at-key-test');
     assert.equal(req.headers.Accept, 'application/json');
-    assert.equal(req.form.get('username'), 'walletpro');
+    assert.equal(req.form.get('username'), 'sandbox');
     assert.equal(req.form.get('from'), 'WALLETPRO');
     assert.equal(req.form.get('message'), 'Your test message');
   });

@@ -25,17 +25,19 @@ export async function buildServer(opts: { logger?: boolean } = {}) {
   // Fails start-up on a partial SMS provider config (names the missing variables only).
   const messaging = messagingMode();
   if (opts.logger) console.log(`[outbox] providers: ${messaging}`);
-  // Provider webhooks (Africa's Talking delivery reports) post form-encoded bodies.
-  app.addContentTypeParser('application/x-www-form-urlencoded', { parseAs: 'string' }, (_req, body, done) => {
-    done(null, Object.fromEntries(new URLSearchParams(body as string)));
-  });
 
   app.get('/api/health', { config: { policy: { auth: 'public' } } }, async () => ({ ok: true, demoMode: config.demoMode }));
 
   // Africa's Talking delivery reports. Register <PUBLIC_BASE_URL>/api/sms/delivery?key=<AT_DLR_KEY> in the AT dashboard.
-  app.post('/api/sms/delivery', { config: { policy: { auth: 'public' } } }, async (req, reply) => {
-    if (!checkDlrKey((req.query as any)?.key)) return reply.status(401).send({ error: { code: 'BAD_KEY', message: 'Invalid key' } });
-    return { ok: true, ...(await handleAtDeliveryReport((req.body ?? {}) as Record<string, unknown>)) };
+  // AT posts form-encoded bodies; the parser is scoped to this route so the rest of the API stays JSON-only.
+  await app.register(async (scope) => {
+    scope.addContentTypeParser('application/x-www-form-urlencoded', { parseAs: 'string' }, (_req, body, done) => {
+      done(null, Object.fromEntries(new URLSearchParams(body as string)));
+    });
+    scope.post('/api/sms/delivery', { config: { policy: { auth: 'public' } } }, async (req, reply) => {
+      if (!checkDlrKey((req.query as any)?.key)) return reply.status(401).send({ error: { code: 'BAD_KEY', message: 'Invalid key' } });
+      return { ok: true, ...(await handleAtDeliveryReport((req.body ?? {}) as Record<string, unknown>)) };
+    });
   });
 
   await app.register(authRoutes);

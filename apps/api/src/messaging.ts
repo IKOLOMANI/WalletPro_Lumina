@@ -9,6 +9,7 @@
  * exactly as before (the demo SMS inbox reads them). Message bodies (OTP codes) are never logged.
  */
 import { timingSafeEqual } from 'node:crypto';
+import { config } from './config.js';
 import { pool, q } from './db.js';
 
 export type Channel = 'sms' | 'email';
@@ -27,14 +28,21 @@ export type AtConfig = { username: string; apiKey: string; senderId: string | nu
 
 const set = (env: NodeJS.ProcessEnv, k: string) => (env[k] ?? '').trim() !== '';
 
-/** AT_USERNAME + AT_API_KEY switch SMS to Africa's Talking. A partial set throws (names only, never values). */
-export function atConfig(env: NodeJS.ProcessEnv = process.env): AtConfig | null {
+/**
+ * AT_USERNAME + AT_API_KEY switch SMS to Africa's Talking. A partial set throws (names only, never values).
+ * In DEMO_MODE only the AT sandbox is allowed: demo data uses real-format numbers, and a live account
+ * would text strangers.
+ */
+export function atConfig(env: NodeJS.ProcessEnv = process.env, demoMode = config.demoMode): AtConfig | null {
   const core = ['AT_USERNAME', 'AT_API_KEY'];
   const present = core.filter((k) => set(env, k));
   if (present.length === 0) return null;
   const missing = core.filter((k) => !set(env, k));
   if (missing.length) throw new Error(`Africa's Talking is partly configured; missing ${missing.join(', ')}`);
   const username = env.AT_USERNAME!.trim();
+  if (demoMode && username !== 'sandbox') {
+    throw new Error("DEMO_MODE=true only allows the Africa's Talking sandbox (AT_USERNAME=sandbox); a live account would text real numbers");
+  }
   // The sandbox app is always called "sandbox" and uses its own host.
   const host = username === 'sandbox' ? 'https://api.sandbox.africastalking.com' : 'https://api.africastalking.com';
   return {
