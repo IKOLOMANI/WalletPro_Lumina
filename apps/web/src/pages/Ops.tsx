@@ -1,0 +1,453 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { CheckCircle2, RefreshCw, XCircle } from 'lucide-react';
+import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { get, post, put } from '@/lib/api';
+import { date, dateTime, kes, KIND_LABEL, pct } from '@/lib/format';
+import { useAction, useMe, useToast } from '@/lib/hooks';
+import { Alert, Badge, Button, Card, Empty, Field, Input, PageLoader, Sheet, Stat, Tabs, cx } from '@/components/ui';
+
+type Tab = 'overview' | 'kyc' | 'transactions' | 'recon' | 'alerts' | 'products' | 'settings' | 'audit' | 'messages';
+
+export default function OpsPage() {
+  const [params, setParams] = useSearchParams();
+  const tab = (params.get('tab') as Tab) || (location.pathname.endsWith('/recon') ? 'recon' : 'overview');
+  const { data: ov } = useQuery<any>({ queryKey: ['ops-overview'], queryFn: () => get('/api/ops/overview'), refetchInterval: 15000 });
+  return (
+    <div>
+      <h1 className="text-2xl font-bold tracking-tight">Operations</h1>
+      <p className="mt-1 text-sub">Every action here is restricted by role and written to the audit log.</p>
+      <div className="mt-4">
+        <Tabs
+          value={tab}
+          onChange={(t) => setParams({ tab: t }, { replace: true })}
+          items={[
+            { value: 'overview', label: 'Overview' },
+            { value: 'kyc', label: 'KYC review', count: ov?.kyc_queue },
+            { value: 'transactions', label: 'Ledger' },
+            { value: 'recon', label: 'Reconciliation', count: ov?.recon_open },
+            { value: 'alerts', label: 'Monitoring', count: ov?.alerts_open },
+            { value: 'products', label: 'Savings products' },
+            { value: 'settings', label: 'Settings' },
+            { value: 'audit', label: 'Audit log' },
+            { value: 'messages', label: 'SMS/email' },
+          ]}
+        />
+      </div>
+      <div className="mt-5">
+        {tab === 'overview' && <Overview ov={ov} />}
+        {tab === 'kyc' && <Kyc />}
+        {tab === 'transactions' && <Ledger />}
+        {tab === 'recon' && <Recon />}
+        {tab === 'alerts' && <Alerts />}
+        {tab === 'products' && <Products />}
+        {tab === 'settings' && <Settings />}
+        {tab === 'audit' && <Audit />}
+        {tab === 'messages' && <Messages />}
+      </div>
+    </div>
+  );
+}
+
+function Overview({ ov }: { ov: any }) {
+  if (!ov) return <PageLoader />;
+  return (
+    <div className="space-y-4">
+      <Card className={cx('flex items-center gap-3 p-4', ov.ledgerBalanced ? 'border-good/40 bg-good-soft' : 'border-bad/40 bg-bad-soft')}>
+        {ov.ledgerBalanced ? <CheckCircle2 className="h-6 w-6 text-good" aria-hidden /> : <XCircle className="h-6 w-6 text-bad" aria-hidden />}
+        <div>
+          <p className={cx('font-semibold', ov.ledgerBalanced ? 'text-good' : 'text-bad')}>{ov.ledgerBalanced ? 'Ledger balanced' : 'Ledger imbalance — investigate'}</p>
+          <p className="text-sm text-sub">All entries sum to {kes(ov.ledger_sum)}; {ov.balance_mismatches} wallet balance mismatches.</p>
+        </div>
+      </Card>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {[
+          ['Users', ov.users, `${ov.verified} verified`],
+          ['Groups', ov.groups, `${ov.active_groups} active`],
+          ['Group funds', kes(ov.group_funds), 'wallets + pots'],
+          ['Member funds', kes(ov.member_funds), 'savings + wallets'],
+          ['Active loans', ov.active_loans, `${ov.overdue_loans} overdue 30+ days`],
+          ['Pending approvals', ov.pending_requests, 'outflow requests'],
+          ['Open recon items', ov.recon_open, 'need resolution'],
+          ['Open alerts', ov.alerts_open, 'monitoring'],
+        ].map(([label, value, sub]) => (
+          <Card key={label as string} className="p-4"><Stat label={label as string} value={value as any} sub={sub as string} /></Card>
+        ))}
+      </div>
+      <p className="text-xs text-sub">App clock: {dateTime(ov.clock.now)}{ov.clock.offset_seconds ? ` (demo: ${Math.round(ov.clock.offset_seconds / 86400)} days ahead)` : ''}. Metrics for Prometheus at <code>/metrics</code>.</p>
+    </div>
+  );
+}
+
+function Kyc() {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const { data, isLoading } = useQuery<{ items: any[]; recent: any[] }>({ queryKey: ['ops-kyc'], queryFn: () => get('/api/ops/kyc') });
+  const [deciding, setDeciding] = useState<{ user: any; decision: 'approve' | 'reject' } | null>(null);
+  const [reason, setReason] = useState('');
+  const [ids, setIds] = useState<Record<string, string>>({});
+  const { busy, error, run } = useAction();
+  const reveal = async (userId: string) => {
+    const r = await get(`/api/ops/kyc/${userId}/national-id`);
+    setIds({ ...ids, [userId]: r.nationalId });
+  };
+  const decide = async () => {
+    if (await run(() => post(`/api/ops/kyc/${deciding!.user.id}/decision`, { decision: deciding!.decision, reason }))) {
+      toast(`${deciding!.user.full_name} ${deciding!.decision === 'approve' ? 'verified' : 'declined'} — the user has been notified.`);
+      setDeciding(null);
+      setReason('');
+      qc.invalidateQueries();
+    }
+  };
+  if (isLoading) return <PageLoader />;
+  return (
+    <div className="space-y-3">
+      {!data?.items.length && <Card><Empty title="Queue is empty">Users land here after 3 failed automatic checks.</Empty></Card>}
+      {data?.items.map((u) => (
+        <Card key={u.id} className="p-4">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="font-semibold">{u.full_name}</p>
+              <p className="text-sm text-sub">{u.phone} · born {date(u.date_of_birth)} · ID {ids[u.id] ?? `••••${u.national_id_last4}`}</p>
+              {!ids[u.id] && <button className="text-xs font-semibold text-brand" onClick={() => reveal(u.id)}>Show full ID (logged)</button>}
+            </div>
+            {u.decide_by && <Badge tone="warn">Decide by {date(u.decide_by)}</Badge>}
+          </div>
+          <ul className="mt-2 space-y-1 text-xs text-sub">
+            {u.checks.map((c: any) => <li key={c.attempt}>Attempt {c.attempt}: {c.status}{c.failure_reason && ` — ${c.failure_reason}`} ({dateTime(c.decided_at ?? c.created_at)})</li>)}
+          </ul>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <Button variant="danger" onClick={() => setDeciding({ user: u, decision: 'reject' })}>Reject</Button>
+            <Button variant="good" onClick={() => setDeciding({ user: u, decision: 'approve' })}>Approve</Button>
+          </div>
+        </Card>
+      ))}
+      {!!data?.recent.length && (
+        <Card className="p-4">
+          <p className="mb-2 font-semibold">Recent decisions</p>
+          <ul className="space-y-1.5 text-sm">{data.recent.map((r, i) => <li key={i}><Badge tone={r.decision === 'approve' ? 'good' : 'bad'}>{r.decision}</Badge> {r.full_name} by {r.reviewer} — “{r.reason}” <span className="text-xs text-sub">{dateTime(r.created_at)}</span></li>)}</ul>
+        </Card>
+      )}
+      <Sheet open={!!deciding} onClose={() => setDeciding(null)} title={`${deciding?.decision === 'approve' ? 'Approve' : 'Reject'} ${deciding?.user.full_name ?? ''}`}>
+        <Field label="Reason (recorded in the audit log)" error={error}>{(id) => <Input id={id} value={reason} onChange={(e) => setReason(e.target.value)} autoFocus />}</Field>
+        <Button className="mt-4" block variant={deciding?.decision === 'approve' ? 'good' : 'danger'} loading={busy} disabled={reason.trim().length < 5} onClick={decide}>Confirm</Button>
+      </Sheet>
+    </div>
+  );
+}
+
+function Ledger() {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const { data: me } = useMe();
+  const [search, setSearch] = useState('');
+  const { data, isLoading } = useQuery<{ items: any[] }>({ queryKey: ['ops-tx', search], queryFn: () => get(`/api/ops/transactions?search=${encodeURIComponent(search)}`) });
+  const [rev, setRev] = useState<any>(null);
+  const [reason, setReason] = useState('');
+  const { busy, error, run } = useAction();
+  const isAdmin = me?.user.roles.includes('admin');
+  const reverse = async () => {
+    if (await run(() => post(`/api/ops/transactions/${rev.id}/reverse`, { reason }))) {
+      toast('Reversed. The reversal is linked to the original and visible to group members.');
+      setRev(null);
+      setReason('');
+      qc.invalidateQueries();
+    }
+  };
+  return (
+    <div className="space-y-3">
+      <Input placeholder="Search description, M-Pesa ref or group" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search ledger" />
+      {isLoading ? <PageLoader /> : (
+        <Card className="divide-y divide-line">
+          {data?.items.map((t) => (
+            <div key={t.id} className="flex items-center gap-3 px-4 py-3 text-sm">
+              <div className="min-w-0 flex-1">
+                <p className={cx('font-medium', t.reversed_by && 'line-through')}>{t.description}</p>
+                <p className="text-xs text-sub">{KIND_LABEL[t.kind] ?? t.kind} · {t.group_name ?? 'personal'} · {t.external_ref ?? '—'} · {dateTime(t.created_at)}</p>
+              </div>
+              <p className="font-semibold tabular">{kes(t.amount)}</p>
+              {isAdmin && !t.reversed_by && ['contribution', 'savings_deposit', 'member_transfer', 'loan_repayment'].includes(t.kind) && <Button size="sm" variant="ghost" onClick={() => setRev(t)}>Reverse</Button>}
+              {t.reversed_by && <Badge>Reversed</Badge>}
+            </div>
+          ))}
+        </Card>
+      )}
+      <Sheet open={!!rev} onClose={() => setRev(null)} title="Reverse transaction">
+        <p className="text-sm">{rev?.description} · {kes(rev?.amount)}</p>
+        <p className="mt-1 text-xs text-sub">A reversal posts equal and opposite entries linked to this one. Nothing is deleted.</p>
+        <div className="mt-4"><Field label="Reason" error={error}>{(id) => <Input id={id} value={reason} onChange={(e) => setReason(e.target.value)} autoFocus />}</Field></div>
+        <Button className="mt-4" block variant="danger" loading={busy} disabled={reason.trim().length < 5} onClick={reverse}>Reverse</Button>
+      </Sheet>
+    </div>
+  );
+}
+
+function Recon() {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const { data, isLoading } = useQuery<any>({ queryKey: ['ops-recon'], queryFn: () => get('/api/ops/recon') });
+  const [busy, setBusy] = useState(false);
+  const [resolving, setResolving] = useState<any>(null);
+  const [text, setText] = useState('');
+  const runNow = async () => {
+    setBusy(true);
+    try {
+      const r = await post('/api/ops/recon/run');
+      toast(`${r.matched} matched · ${r.newExceptions} new exception(s)`, r.newExceptions ? 'bad' : 'good');
+      qc.invalidateQueries();
+    } finally {
+      setBusy(false);
+    }
+  };
+  const resolve = async () => {
+    await post(`/api/ops/recon/exceptions/${resolving.id}/resolve`, { resolution: text });
+    toast('Marked resolved');
+    setResolving(null);
+    setText('');
+    qc.invalidateQueries();
+  };
+  if (isLoading) return <PageLoader />;
+  const last = data.runs[0];
+  const label: Record<string, string> = { missing_in_ledger: 'On partner statement, not in ledger', missing_at_partner: 'In ledger, not on partner statement', amount_mismatch: 'Amounts differ' };
+  return (
+    <div className="space-y-3">
+      <Card className="flex flex-wrap items-center gap-4 p-4">
+        <Stat label="Last run" value={last ? dateTime(last.created_at) : 'Never'} />
+        <Stat label="Matched" value={last?.matched ?? 0} />
+        <Stat label="Open exceptions" value={data.exceptions.filter((e: any) => e.status === 'open').length} tone={data.exceptions.some((e: any) => e.status === 'open') ? 'bad' : 'good'} />
+        <Button className="ml-auto" variant="secondary" loading={busy} onClick={runNow}><RefreshCw className="h-4 w-4" aria-hidden /> Run now</Button>
+      </Card>
+      <p className="text-xs text-sub">Runs automatically every few minutes, comparing M-Pesa and bank statements with the ledger. New mismatches notify the operations team immediately.</p>
+      {data.exceptions.length ? (
+        <Card className="divide-y divide-line">
+          {data.exceptions.map((e: any) => (
+            <div key={e.id} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
+              <div className="min-w-0 flex-1">
+                <p className="font-medium">{e.receipt} — {label[e.kind]}</p>
+                <p className="text-xs text-sub">Ledger {e.ledger_amount === null ? '—' : kes(e.ledger_amount)} · Partner {e.partner_amount === null ? '—' : kes(e.partner_amount)} · {dateTime(e.created_at)}</p>
+                {e.resolution && <p className="text-xs text-sub">Resolved by {e.resolved_by_name}: {e.resolution}</p>}
+              </div>
+              {e.status === 'open' ? <Button size="sm" variant="secondary" onClick={() => setResolving(e)}>Resolve</Button> : <Badge tone="good">Resolved</Badge>}
+            </div>
+          ))}
+        </Card>
+      ) : <Card><Empty title="No exceptions">Ledger and partner statements agree.</Empty></Card>}
+      <Sheet open={!!resolving} onClose={() => setResolving(null)} title={`Resolve ${resolving?.receipt ?? ''}`}>
+        <Field label="What was done">{(id) => <Input id={id} value={text} onChange={(e) => setText(e.target.value)} placeholder="Confirmed with Safaricom; credited manually" autoFocus />}</Field>
+        <Button className="mt-4" block disabled={text.trim().length < 5} onClick={resolve}>Mark resolved</Button>
+      </Sheet>
+    </div>
+  );
+}
+
+function Alerts() {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const { data, isLoading } = useQuery<{ items: any[] }>({ queryKey: ['ops-alerts'], queryFn: () => get('/api/ops/alerts') });
+  const [acting, setActing] = useState<{ alert: any; kind: 'str' | 'dismiss' } | null>(null);
+  const [text, setText] = useState('');
+  const { busy, error, run } = useAction();
+  const submit = async () => {
+    const r = await run(() => post(`/api/ops/alerts/${acting!.alert.id}/${acting!.kind}`, acting!.kind === 'str' ? { narrative: text } : { reason: text }));
+    if (r) {
+      toast(acting!.kind === 'str' ? `STR filed: ${r.reference}` : 'Alert dismissed');
+      setActing(null);
+      setText('');
+      qc.invalidateQueries();
+    }
+  };
+  const ruleLabel: Record<string, string> = { LARGE_TRANSACTION: 'Large transaction', NEW_ACCOUNT_LARGE: 'Large amount, new account', RAPID_CONTRIBUTIONS: 'Many contributions in an hour' };
+  if (isLoading) return <PageLoader />;
+  return (
+    <div className="space-y-3">
+      {!data?.items.length && <Card><Empty title="No alerts">Rules flag unusual activity here for review.</Empty></Card>}
+      {data?.items.map((a) => (
+        <Card key={a.id} className="p-4">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <p className="font-semibold">{ruleLabel[a.rule] ?? a.rule}</p>
+              <p className="text-sm text-sub">{a.details}</p>
+              <p className="mt-1 text-xs text-sub">{a.full_name ?? '—'}{a.group_name && ` · ${a.group_name}`} · {a.txn_description} · {dateTime(a.created_at)}</p>
+            </div>
+            <Badge tone={a.status === 'open' ? 'warn' : a.status === 'reported' ? 'bad' : 'neutral'}>{a.status === 'reported' ? `STR ${a.str_reference}` : a.status}</Badge>
+          </div>
+          {a.status === 'open' && (
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <Button variant="secondary" onClick={() => setActing({ alert: a, kind: 'dismiss' })}>Dismiss</Button>
+              <Button variant="danger" onClick={() => setActing({ alert: a, kind: 'str' })}>File STR</Button>
+            </div>
+          )}
+        </Card>
+      ))}
+      <Sheet open={!!acting} onClose={() => setActing(null)} title={acting?.kind === 'str' ? 'File a suspicious transaction report' : 'Dismiss alert'}>
+        <Field label={acting?.kind === 'str' ? 'Narrative for the Financial Reporting Centre' : 'Why is this not suspicious?'} error={error}>
+          {(id) => <textarea id={id} rows={4} className="w-full rounded-xl border border-line bg-surface p-3 text-base focus:border-brand focus:outline-none" value={text} onChange={(e) => setText(e.target.value)} />}
+        </Field>
+        <Button className="mt-4" block variant={acting?.kind === 'str' ? 'danger' : 'primary'} loading={busy} onClick={submit}>{acting?.kind === 'str' ? 'File report' : 'Dismiss'}</Button>
+      </Sheet>
+    </div>
+  );
+}
+
+function Products() {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const { data: me } = useMe();
+  const { data, isLoading } = useQuery<{ products: any[] }>({ queryKey: ['ops-products'], queryFn: () => get('/api/admin/products') });
+  const [rateFor, setRateFor] = useState<any>(null);
+  const [newProduct, setNewProduct] = useState(false);
+  const [f, setF] = useState({ rate: '', from: '' });
+  const [p, setP] = useState({ name: '', description: '', minBalance: '0', lockDays: '0', rate: '' });
+  const { busy, error, run } = useAction();
+  const isAdmin = me?.user.roles.includes('admin');
+  const saveRate = async () => {
+    if (await run(() => post(`/api/admin/products/${rateFor.id}/rates`, { annualRatePct: Number(f.rate), effectiveFrom: f.from }))) {
+      toast(`Rate change scheduled from ${date(f.from)}`);
+      setRateFor(null);
+      qc.invalidateQueries();
+    }
+  };
+  const create = async () => {
+    if (await run(() => post('/api/admin/products', { name: p.name, description: p.description, minBalance: Number(p.minBalance), lockDays: Number(p.lockDays), annualRatePct: p.rate ? Number(p.rate) : undefined }))) {
+      toast('Product created');
+      setNewProduct(false);
+      qc.invalidateQueries();
+    }
+  };
+  if (isLoading) return <PageLoader />;
+  return (
+    <div className="space-y-3">
+      {isAdmin && <div className="flex justify-end"><Button size="sm" onClick={() => setNewProduct(true)}>New product</Button></div>}
+      {data?.products.map((pr) => (
+        <Card key={pr.id} className="p-4">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <p className="font-semibold">{pr.name} {!pr.active && <Badge>Inactive</Badge>}</p>
+              <p className="text-sm text-sub">{pr.description}</p>
+            </div>
+            <p className="text-xl font-bold">{pct(pr.current_rate_bps)}</p>
+          </div>
+          <div className="mt-2 flex flex-wrap gap-4 text-sm text-sub">
+            <span>Min balance {kes(pr.min_balance)}</span><span>Lock {pr.lock_days} days</span><span>{pr.accounts} accounts</span>
+          </div>
+          <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-sub">Rate history</p>
+          <ul className="mt-1 space-y-0.5 text-sm">
+            {pr.rates.map((r: any, i: number) => <li key={i}>{pct(r.annual_rate_bps)} from {date(r.effective_from)} <span className="text-xs text-sub">— set by {r.created_by ?? 'system'} {dateTime(r.created_at)}</span></li>)}
+          </ul>
+          {isAdmin && <Button className="mt-3" size="sm" variant="secondary" onClick={() => { setRateFor(pr); setF({ rate: String(pr.current_rate_bps / 100), from: '' }); }}>Schedule a rate change</Button>}
+        </Card>
+      ))}
+      <Sheet open={!!rateFor} onClose={() => setRateFor(null)} title={`Change rate: ${rateFor?.name ?? ''}`}>
+        <div className="space-y-4">
+          <Field label="New rate (% a year)">{(id) => <Input id={id} inputMode="decimal" value={f.rate} onChange={(e) => setF({ ...f, rate: e.target.value })} />}</Field>
+          <Field label="Effective from" hint="Applies from this date only; earlier interest is unchanged. Cannot be backdated.">{(id) => <Input id={id} type="date" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} />}</Field>
+          {error && <Alert>{error}</Alert>}
+          <Button block loading={busy} onClick={saveRate} disabled={!f.rate || !f.from}>Schedule change</Button>
+        </div>
+      </Sheet>
+      <Sheet open={newProduct} onClose={() => setNewProduct(false)} title="New savings product">
+        <div className="space-y-4">
+          <Field label="Name">{(id) => <Input id={id} value={p.name} onChange={(e) => setP({ ...p, name: e.target.value })} />}</Field>
+          <Field label="Description">{(id) => <Input id={id} value={p.description} onChange={(e) => setP({ ...p, description: e.target.value })} />}</Field>
+          <div className="grid grid-cols-3 gap-3">
+            <Field label="Min balance">{(id) => <Input id={id} inputMode="decimal" value={p.minBalance} onChange={(e) => setP({ ...p, minBalance: e.target.value })} />}</Field>
+            <Field label="Lock days">{(id) => <Input id={id} inputMode="numeric" value={p.lockDays} onChange={(e) => setP({ ...p, lockDays: e.target.value })} />}</Field>
+            <Field label="Rate %" hint="Default 7%">{(id) => <Input id={id} inputMode="decimal" value={p.rate} onChange={(e) => setP({ ...p, rate: e.target.value })} placeholder="7" />}</Field>
+          </div>
+          {error && <Alert>{error}</Alert>}
+          <Button block loading={busy} onClick={create} disabled={!p.name}>Create</Button>
+        </div>
+      </Sheet>
+    </div>
+  );
+}
+
+function Settings() {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const { data: me } = useMe();
+  const { data, isLoading } = useQuery<{ items: { key: string; value: any; updated_at: string }[] }>({ queryKey: ['ops-settings'], queryFn: () => get('/api/admin/settings') });
+  const isAdmin = me?.user.roles.includes('admin');
+  if (isLoading || !data) return <PageLoader />;
+  const v = Object.fromEntries(data.items.map((i) => [i.key, i.value]));
+  const save = async (key: string, value: unknown) => {
+    try {
+      await put(`/api/admin/settings/${key}`, { value });
+      toast('Saved');
+      qc.invalidateQueries();
+    } catch (e: any) {
+      toast(e.message, 'bad');
+    }
+  };
+  return (
+    <div className="space-y-3">
+      <Card className="p-4">
+        <p className="font-semibold">Interest crediting</p>
+        <p className="text-sm text-sub">Interest accrues daily either way. It is only credited to real balances once finance has signed off how the interest pool is funded (BL-094).</p>
+        <div className="mt-3 flex items-center gap-3">
+          <Badge tone={v.interest_crediting_enabled ? 'good' : 'warn'}>{v.interest_crediting_enabled ? 'On' : 'Off — awaiting finance sign-off'}</Badge>
+          {isAdmin && <Button size="sm" variant="secondary" onClick={() => save('interest_crediting_enabled', !v.interest_crediting_enabled)}>Turn {v.interest_crediting_enabled ? 'off' : 'on'}</Button>}
+        </div>
+      </Card>
+      <Card className="grid grid-cols-2 gap-4 p-4 sm:grid-cols-4">
+        <Stat label="Default savings rate" value={pct(Number(v.default_savings_rate_bps))} />
+        <Stat label="Withholding tax" value={pct(Number(v.wht_rate_bps))} sub="confirm with tax adviser" />
+        <Stat label="Approval window" value={`${v.approval_ttl_hours} h`} />
+        <Stat label="Vote window" value={`${v.vote_ttl_hours} h`} />
+      </Card>
+      <Card className="p-4">
+        <p className="font-semibold">Platform loan caps</p>
+        <div className="mt-2 grid grid-cols-3 gap-4">
+          <Stat label="Max interest" value={`${pct(v.loan_caps.max_annual_rate_bps)} p.a.`} />
+          <Stat label="Max term" value={`${v.loan_caps.max_term_months} months`} />
+          <Stat label="Max penalty" value={`${pct(v.loan_caps.max_penalty_monthly_bps)}/mo`} />
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+function Audit() {
+  const [entity, setEntity] = useState('');
+  const { data, isLoading } = useQuery<{ items: any[] }>({ queryKey: ['ops-audit', entity], queryFn: () => get(`/api/ops/audit${entity ? `?entity=${entity}` : ''}`) });
+  const entities = ['', 'ledger_transactions', 'outflow_requests', 'approvals', 'group_members', 'official_seats', 'groups', 'loans', 'kyc_reviews', 'savings_product_rates', 'platform_settings', 'users'];
+  return (
+    <div className="space-y-3">
+      <select aria-label="Filter by entity" className="h-10 rounded-xl border border-line bg-surface px-3 text-sm" value={entity} onChange={(e) => setEntity(e.target.value)}>
+        {entities.map((e) => <option key={e} value={e}>{e || 'All entities'}</option>)}
+      </select>
+      <p className="text-xs text-sub">Append-only: the database rejects any update or delete on this log.</p>
+      {isLoading ? <PageLoader /> : (
+        <Card className="divide-y divide-line">
+          {data?.items.map((a) => (
+            <details key={a.id} className="px-4 py-2.5 text-sm">
+              <summary className="cursor-pointer list-none">
+                <span className="font-medium">{a.action}</span> <span className="text-sub">{a.entity_type}</span>
+                <span className="float-right text-xs text-sub">{a.actor ?? 'system'} · {dateTime(a.occurred_at)}</span>
+              </summary>
+              <pre className="mt-2 max-h-60 overflow-auto rounded-lg bg-muted p-2 text-[11px]">{JSON.stringify(a.details, null, 2)}</pre>
+            </details>
+          ))}
+        </Card>
+      )}
+    </div>
+  );
+}
+
+function Messages() {
+  const { data, isLoading } = useQuery<{ items: any[] }>({ queryKey: ['ops-messages'], queryFn: () => get('/api/ops/messages'), refetchInterval: 5000 });
+  if (isLoading) return <PageLoader />;
+  return (
+    <div className="space-y-2">
+      <p className="text-xs text-sub">Outgoing SMS and email (simulated until the SMS provider contract is signed). Codes are masked here.</p>
+      <Card className="divide-y divide-line">
+        {data?.items.map((m, i) => (
+          <div key={i} className="px-4 py-2.5 text-sm">
+            <p className="text-xs text-sub"><Badge>{m.channel}</Badge> {m.recipient} · {dateTime(m.created_at)}</p>
+            <p className="mt-1">{m.body}</p>
+          </div>
+        ))}
+      </Card>
+    </div>
+  );
+}

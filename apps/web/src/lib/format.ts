@@ -1,0 +1,64 @@
+/** Amounts arrive as integer cents. */
+export function kes(cents: number | null | undefined, opts: { sign?: boolean; decimals?: boolean } = {}) {
+  const v = (cents ?? 0) / 100;
+  const s = Math.abs(v).toLocaleString('en-KE', {
+    minimumFractionDigits: opts.decimals ? 2 : 0,
+    maximumFractionDigits: 2,
+  });
+  const sign = opts.sign ? (v > 0 ? '+' : v < 0 ? '−' : '') : v < 0 ? '−' : '';
+  return `${sign}KES ${s}`;
+}
+
+const TZ = 'Africa/Nairobi';
+
+export function date(d: string | Date | null | undefined) {
+  if (!d) return '';
+  const dt = typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) ? new Date(`${d}T12:00:00Z`) : new Date(d);
+  return dt.toLocaleDateString('en-KE', { day: 'numeric', month: 'short', year: 'numeric', timeZone: TZ });
+}
+
+export function dateTime(d: string | Date | null | undefined) {
+  if (!d) return '';
+  return new Date(d).toLocaleString('en-KE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: TZ });
+}
+
+/** Relative to the app clock (which may be fast-forwarded in the demo). */
+export function timeLeft(until: string | Date, now: Date = new Date()) {
+  const ms = new Date(until).getTime() - now.getTime();
+  if (ms <= 0) return 'expired';
+  const h = Math.floor(ms / 3600000);
+  if (h >= 48) return `${Math.floor(h / 24)} days left`;
+  if (h >= 1) return `${h} h left`;
+  return `${Math.max(1, Math.floor(ms / 60000))} min left`;
+}
+
+export function pct(bps: number | null | undefined) {
+  return `${((bps ?? 0) / 100).toLocaleString('en-KE', { maximumFractionDigits: 2 })}%`;
+}
+
+export const SEAT_LABEL: Record<string, string> = { chairperson: 'Chairperson', treasurer: 'Treasurer', secretary: 'Secretary' };
+
+export function initials(name?: string | null) {
+  return (name ?? '?')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]!.toUpperCase())
+    .join('');
+}
+
+export const KIND_LABEL: Record<string, string> = {
+  contribution: 'Contribution',
+  savings_deposit: 'Deposit',
+  savings_withdrawal: 'Withdrawal',
+  payout: 'Payout',
+  payout_refund: 'Refund',
+  member_transfer: 'Sent to member',
+  pot_transfer: 'Pot transfer',
+  loan_disbursement: 'Loan disbursed',
+  loan_repayment: 'Loan repayment',
+  savings_offset: 'Savings offset',
+  interest_credit: 'Interest',
+  reversal: 'Reversal',
+  adjustment: 'Adjustment',
+};

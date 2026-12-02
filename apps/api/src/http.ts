@@ -90,7 +90,7 @@ export function installPolicy(app: FastifyInstance) {
   app.addHook('preHandler', async (req) => {
     const policy = req.routeOptions.config?.policy;
     if (!req.url.startsWith('/api/')) return;
-    if (!policy) throw forbidden();
+    if (!policy) throw notFound();
     if (policy.auth === 'public') {
       if (policy.demoOnly && !config.demoMode) throw notFound();
       const s = await loadSession(req);

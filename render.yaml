@@ -1,0 +1,29 @@
+# Render blueprint for the WalletPro Lumina demo (staging).
+# In Render: New > Blueprint > pick this repository > Apply.
+services:
+  - type: web
+    name: walletpro-lumina
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    autoDeploy: true
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: walletpro-db
+          property: connectionString
+      - key: APP_SECRET
+        generateValue: true
+      - key: DEMO_MODE
+        value: "true"
+      - key: NODE_ENV
+        value: production
+
+databases:
+  - name: walletpro-db
+    plan: free
+    region: frankfurt
+    databaseName: walletpro
+    postgresMajorVersion: "16"

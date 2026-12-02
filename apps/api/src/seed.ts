@@ -114,6 +114,13 @@ export async function seed() {
     await q(c, `insert into partner_statement_lines (channel, receipt, amount) values ('mpesa_c2b',$1,2000000)`, [receipt]);
     await post(c, { kind: 'savings_deposit', key: `seed:${receipt}`, description: 'Deposit to Flexi Save', userId: ids.wanjiku, externalRef: receipt, lines: [{ accountId: await systemAccount(c, 'MPESA_FLOAT'), amount: -2000000 }, { accountId: acct.id, amount: 2000000 }] });
 
+    // Grace saves too (and consented to a savings offset on her loan), so overdue offset can be shown.
+    const gAcct = await one(c, `insert into accounts (kind, name, owner_user_id) values ('savings','Grace Njeri: Flexi Save',$1) returning id`, [ids.grace]);
+    await q(c, `insert into savings_accounts (user_id, product_id, account_id) values ($1,$2,$3)`, [ids.grace, flexi.id, gAcct.id]);
+    const gReceipt = mpesaReceipt();
+    await q(c, `insert into partner_statement_lines (channel, receipt, amount) values ('mpesa_c2b',$1,500000)`, [gReceipt]);
+    await post(c, { kind: 'savings_deposit', key: `seed:${gReceipt}`, description: 'Deposit to Flexi Save', userId: ids.grace, externalRef: gReceipt, lines: [{ accountId: await systemAccount(c, 'MPESA_FLOAT'), amount: -500000 }, { accountId: gAcct.id, amount: 500000 }] });
+
     await q(c, `insert into notifications (user_id, kind, title, body, link) select id, 'welcome', 'Welcome to WalletPro Lumina', 'This is demo data. Sign in as any persona from the demo panel.', '/' from users`);
   });
 }

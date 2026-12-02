@@ -1,24 +1,57 @@
 # WalletPro Lumina
 
-Social finance for groups, chamas, SACCOs and welfare organizations:
-shared wallets, group savings, loans and transparent approvals.
+Social finance for groups, chamas, SACCOs and welfare organizations: shared wallets, group savings,
+loans and transparent approvals.
 
 ## Repository layout
 
 | Folder | What it is |
 |---|---|
-| [`apps/website`](apps/website) | Public marketing website (Vite, React, Tailwind) |
+| [`apps/api`](apps/api) | Backend: Node 22, TypeScript, Fastify, PostgreSQL 16 (ledger, groups, payments, savings, loans, ops) |
+| [`apps/web`](apps/web) | The WalletPro web app: React, Vite, Tailwind; mobile-first, with an operations console |
+| [`apps/website`](apps/website) | Public marketing website |
+| [`docs/DEMO.md`](docs/DEMO.md) | Step-by-step demo script |
+| [`docs/BACKLOG-STATUS.md`](docs/BACKLOG-STATUS.md) | Where each Jira backlog item stands |
 
-The WalletPro app itself (backend, database, web app and admin console) will be
-added alongside the website as the Jira backlog (`SCRUM` project, BL-001 onwards)
-is built.
+## Run the app locally
 
-## Website quick start
+Needs Node 22 and PostgreSQL 16.
 
 ```sh
-cd apps/website
+createdb walletpro
 npm install
-npm run dev
+npm run build -w apps/web        # the API serves the built web app
+PORT=3001 npm run dev -w apps/api
 ```
 
-See [`apps/website/README.md`](apps/website/README.md) for more.
+Open <http://localhost:3001>. In development `DEMO_MODE` is on: demo data is seeded on first start,
+every persona's PIN is `1357`, and the **Demo** button switches persona, shows simulated SMS and
+fast-forwards the clock. For live-reload of the web app, also run `npm run dev -w apps/web`
+(<http://localhost:5173>, proxies `/api` to port 3001).
+
+## Tests
+
+```sh
+createdb walletpro_test
+npm test
+```
+
+56 tests run against a real PostgreSQL database and follow the Jira acceptance criteria.
+
+## Deploy (staging / demo)
+
+`render.yaml` is a Render blueprint: a Docker web service plus a PostgreSQL database in Frankfurt.
+In Render choose **New → Blueprint**, pick this repository and apply. Every push to `main` redeploys.
+
+| Variable | Purpose |
+|---|---|
+| `DATABASE_URL` | PostgreSQL connection string |
+| `APP_SECRET` | Root secret for derived encryption and token keys (required in production) |
+| `DEMO_MODE` | `true` enables the seeded demo data and demo tools. Never set it on a real-money environment. |
+| `METRICS_TOKEN` | Optional bearer token for `/metrics` |
+
+## Simulated integrations
+
+M-Pesa (Daraja STK push and B2C), the SMS/email provider and the KYC partner are simulated in
+`apps/api/src/mpesa.ts`, `apps/api/src/notify.ts` and `apps/api/src/modules/auth.ts`. The real
+integrations replace those senders; callbacks, idempotency and ledger postings stay as they are.

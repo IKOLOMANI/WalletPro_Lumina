@@ -1,0 +1,49 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: 214 33% 97%;
+  --surface: 0 0% 100%;
+  --muted: 214 30% 94%;
+  --line: 214 24% 88%;
+  --ink: 213 52% 14%;
+  --sub: 214 16% 42%;
+  --brand: 210 100% 20%;
+  --brand-fg: 0 0% 100%;
+  --brand-soft: 210 80% 94%;
+  --good: 145 63% 30%;
+  --good-soft: 140 55% 93%;
+  --warn: 32 92% 36%;
+  --warn-soft: 40 95% 92%;
+  --bad: 0 70% 45%;
+  --bad-soft: 0 85% 95%;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: 214 40% 7%;
+    --surface: 214 33% 11%;
+    --muted: 214 28% 16%;
+    --line: 214 22% 22%;
+    --ink: 210 30% 94%;
+    --sub: 214 14% 66%;
+    --brand: 208 90% 62%;
+    --brand-fg: 214 50% 8%;
+    --brand-soft: 210 50% 18%;
+    --good: 145 55% 55%;
+    --good-soft: 145 40% 14%;
+    --warn: 38 90% 60%;
+    --warn-soft: 38 50% 14%;
+    --bad: 0 80% 66%;
+    --bad-soft: 0 45% 16%;
+    color-scheme: dark;
+  }
+}
+
+html, body, #root { min-height: 100%; }
+body { @apply bg-bg text-ink antialiased; font-feature-settings: 'tnum' 1, 'cv11' 1; }
+.tabular { font-variant-numeric: tabular-nums; }
+.safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+:focus-visible { outline: 2px solid hsl(var(--brand)); outline-offset: 2px; }

@@ -1,0 +1,171 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { CalendarClock, FlaskConical, MessageSquare, Play, UserRound } from 'lucide-react';
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { get, post } from '@/lib/api';
+import { date, dateTime } from '@/lib/format';
+import { useMe, useToast } from '@/lib/hooks';
+import { Avatar, Badge, Button, Sheet, Tabs } from './ui';
+
+type Persona = { id: string; full_name: string; phone: string; roles: string[]; kyc_status: string; seats: string | null };
+
+export function PersonaList({ onDone }: { onDone?: () => void }) {
+  const qc = useQueryClient();
+  const nav = useNavigate();
+  const toast = useToast();
+  const { data: me } = useMe();
+  const [busy, setBusy] = useState<string | null>(null);
+  const { data } = useQuery<{ items: Persona[] }>({ queryKey: ['personas'], queryFn: () => get('/api/demo/personas') });
+  const signInAs = async (p: Persona) => {
+    setBusy(p.id);
+    try {
+      await post('/api/demo/login', { userId: p.id });
+      await qc.resetQueries();
+      toast(`Signed in as ${p.full_name}`, 'brand');
+      onDone?.();
+      nav(p.roles.length ? '/ops' : '/');
+    } finally {
+      setBusy(null);
+    }
+  };
+  return (
+    <ul className="divide-y divide-line">
+      {data?.items.map((p) => (
+        <li key={p.id}>
+          <button onClick={() => signInAs(p)} disabled={!!busy} className="flex w-full items-center gap-3 py-3 text-left hover:bg-muted/50 disabled:opacity-60">
+            <Avatar name={p.full_name} />
+            <span className="min-w-0 flex-1">
+              <span className="flex items-center gap-2 font-semibold">
+                {p.full_name}
+                {me?.user.id === p.id && <Badge tone="brand">You</Badge>}
+              </span>
+              <span className="block truncate text-xs text-sub">
+                {p.seats ? p.seats.replace(/\(([a-z]+)\)/g, (_, s) => `(${s[0].toUpperCase()}${s.slice(1)})`) : p.roles.length ? p.roles.join(', ') : 'Member'}
+                {p.kyc_status !== 'verified' && ' · KYC in review'}
+              </span>
+            </span>
+            {busy === p.id && <span className="text-xs text-sub">Signing in…</span>}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function SmsInbox({ phone }: { phone: string }) {
+  const { data } = useQuery<{ items: { body: string; created_at: string }[] }>({
+    queryKey: ['sms', phone],
+    queryFn: () => get(`/api/demo/sms?phone=${encodeURIComponent(phone)}`),
+    refetchInterval: 2000,
+    enabled: !!phone,
+  });
+  if (!data?.items.length) return <p className="py-4 text-center text-sm text-sub">No messages to {phone} yet.</p>;
+  return (
+    <ul className="space-y-2">
+      {data.items.map((m, i) => (
+        <li key={i} className="rounded-2xl rounded-tl-sm bg-muted px-3.5 py-2.5 text-sm">
+          <p>{m.body}</p>
+          <p className="mt-1 text-[11px] text-sub">{dateTime(m.created_at)}</p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function ClockTools() {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const [busy, setBusy] = useState<string | null>(null);
+  const { data: clock } = useQuery<{ now: string; offset_seconds: number }>({ queryKey: ['clock'], queryFn: () => get('/api/demo/clock') });
+  const act = async (label: string, fn: () => Promise<unknown>) => {
+    setBusy(label);
+    try {
+      await fn();
+      await qc.invalidateQueries();
+      toast(label, 'brand');
+    } catch (e: any) {
+      toast(e.message, 'bad');
+    } finally {
+      setBusy(null);
+    }
+  };
+  const jump = (days: number, hours = 0) => act(`Moved forward ${days ? `${days} day${days === 1 ? '' : 's'}` : `${hours} hours`}`, () => post('/api/demo/clock/advance', { days, hours }));
+  return (
+    <div className="space-y-4">
+      <div className="rounded-xl bg-muted p-3.5">
+        <p className="text-xs font-medium uppercase tracking-wide text-sub">App date</p>
+        <p className="text-lg font-semibold">{clock ? date(clock.now) : '…'}</p>
+        {!!clock?.offset_seconds && <p className="text-xs text-sub">{Math.round(clock.offset_seconds / 86400)} days ahead of real time</p>}
+      </div>
+      <p className="text-sm text-sub">Fast-forward to show approval expiry (72 h), interest accrual and overdue loans. Time can only move forward.</p>
+      <div className="grid grid-cols-2 gap-2">
+        <Button variant="secondary" loading={busy?.includes('1 day')} onClick={() => jump(1)}>+1 day</Button>
+        <Button variant="secondary" loading={busy?.includes('73 hours')} onClick={() => jump(0, 73)}>+73 hours</Button>
+        <Button variant="secondary" loading={busy?.includes('31 days')} onClick={() => jump(31)}>+31 days</Button>
+        <Button variant="secondary" loading={busy?.includes('65 days')} onClick={() => jump(65)}>+65 days</Button>
+      </div>
+      <div className="grid grid-cols-1 gap-2 border-t border-line pt-4">
+        <Button variant="secondary" loading={busy === 'Scheduled jobs ran'} onClick={() => act('Scheduled jobs ran', () => post('/api/demo/jobs/run'))}>
+          <Play className="h-4 w-4" aria-hidden /> Run scheduled jobs now
+        </Button>
+        <Button variant="secondary" loading={busy === 'Unmatched partner line added'} onClick={() => act('Unmatched partner line added', async () => { await post('/api/demo/recon/inject'); await post('/api/ops/recon/run').catch(() => post('/api/demo/jobs/run')); })}>
+          Add an unmatched M-Pesa statement line
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+export default function DemoPanel({ inline }: { inline?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState<'people' | 'sms' | 'clock'>('people');
+  const { data: me } = useMe();
+  return (
+    <>
+      {inline ? (
+        <button onClick={() => setOpen(true)} className="flex items-center gap-1 rounded-lg bg-ink px-2.5 py-1.5 text-xs font-semibold text-bg" aria-label="Open demo tools">
+          <FlaskConical className="h-3.5 w-3.5" aria-hidden /> Demo
+        </button>
+      ) : (
+        <button
+          onClick={() => setOpen(true)}
+          className="fixed bottom-6 right-6 z-40 flex items-center gap-2 rounded-full bg-ink px-4 py-2.5 text-sm font-semibold text-bg shadow-lg"
+          aria-label="Open demo tools"
+        >
+          <FlaskConical className="h-4 w-4" aria-hidden /> Demo
+        </button>
+      )}
+      <Sheet open={open} onClose={() => setOpen(false)} title="Demo tools">
+        <Tabs
+          value={tab}
+          onChange={setTab}
+          items={[
+            { value: 'people', label: 'Switch person' },
+            { value: 'sms', label: 'SMS inbox' },
+            { value: 'clock', label: 'Clock & jobs' },
+          ]}
+        />
+        <div className="mt-4">
+          {tab === 'people' && (
+            <>
+              <p className="mb-1 flex items-center gap-2 text-sm text-sub"><UserRound className="h-4 w-4" aria-hidden /> Every persona's PIN is 1357.</p>
+              <PersonaList onDone={() => setOpen(false)} />
+            </>
+          )}
+          {tab === 'sms' && (
+            <>
+              <p className="mb-3 flex items-center gap-2 text-sm text-sub"><MessageSquare className="h-4 w-4" aria-hidden /> Simulated SMS to {me?.user.phone}</p>
+              <SmsInbox phone={me?.user.phone ?? ''} />
+            </>
+          )}
+          {tab === 'clock' && (
+            <>
+              <p className="mb-3 flex items-center gap-2 text-sm text-sub"><CalendarClock className="h-4 w-4" aria-hidden /> Demo clock</p>
+              <ClockTools />
+            </>
+          )}
+        </div>
+      </Sheet>
+    </>
+  );
+}
