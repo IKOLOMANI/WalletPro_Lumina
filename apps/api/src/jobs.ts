@@ -4,6 +4,7 @@ import { expireOutflows } from './modules/outflows.js';
 import { accrueInterest, creditMonthlyInterest } from './modules/savings.js';
 import { applyPenalties, overdueAndOffset, sendLoanReminders } from './modules/loans.js';
 import { reconcile } from './modules/ops.js';
+import { sendOutbox } from './messaging.js';
 
 /** Close votes whose 72 hours are up (BL-026, BL-062). */
 async function closeDueProposals(): Promise<number> {
@@ -47,6 +48,7 @@ export async function runJobs(): Promise<Record<string, unknown>> {
     await step('loanReminders', sendLoanReminders);
     await step('overdueAndOffset', overdueAndOffset);
     await step('reconcile', reconcile);
+    await step('sendOutbox', () => sendOutbox());
     const lastRetention = await one(pool, `select max(run_at) > app_now() - interval '1 day' as recent from job_runs where job = 'retention'`);
     if (!lastRetention.recent) {
       await step('retention', retention);
