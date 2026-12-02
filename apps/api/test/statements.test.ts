@@ -113,6 +113,7 @@ describe('SCRUM-51 importing a real M-Pesa statement for reconciliation', () => 
     const refs = [stkA.receipt ?? 'TLKAAAA001', stkB.checkout_request_id, payout.partner_ref];
     assert.ok(ex.every((e) => !refs.includes(e.receipt)), `matched lines raised no exception: ${JSON.stringify(ex)}`);
     assert.ok(ex.some((e) => e.kind === 'missing_in_ledger' && e.receipt === 'TLKXXXX006'), 'the stranger\'s payment is flagged');
+    assert.match((await one(pool, `select note from partner_statement_lines where mpesa_receipt = 'TLKXXXX006'`)).note, /unmatched: no ledger entry or matching M-Pesa request/);
 
     const again = await ok(opsUser, 'POST', '/api/ops/statements/mpesa', { csv });
     assert.equal(again.inserted, 0);
@@ -121,6 +122,26 @@ describe('SCRUM-51 importing a real M-Pesa statement for reconciliation', () => 
     assert.equal(list.items.length, 2);
     assert.equal(list.items[1].file_name, 'ORG_174379_Statement.csv');
 
+    for (const k of Object.keys(ENV)) delete process.env[k];
+  });
+
+  test('two status-query payments that look alike are left for ops, with the reason on the line', async () => {
+    daraja();
+    const g = await activeGroup(0);
+    const ids: string[] = [];
+    for (let i = 0; i < 2; i++) ids.push((await ok(g.chair, 'POST', `/api/groups/${g.id}/contributions`, { amount: 300 })).checkout.checkout_request_id);
+    await advance(1);
+    await resolveStuckStk();
+    const created = (await one(pool, `select created_at from mpesa_stk_requests where checkout_request_id = $1`, [ids[0]])).created_at;
+    const phone = g.chair.phone.slice(1);
+    const csv = [
+      'Receipt No.,Completion Time,Initiation Time,Details,Transaction Status,Paid In,Withdrawn,Balance,Balance Confirmed,Reason Type,Other Party Info,Linked Transaction ID,A/C No.',
+      `TLKTWIN001,${nairobi(new Date(new Date(created).getTime() + 60_000))},,Pay Bill Online,Completed,300.00,,,true,Pay Bill Online,${phone} - CHAIR,,WalletPro`,
+    ].join('\n');
+    const r = await ok(await user({ roles: ['ops'] }), 'POST', '/api/ops/statements/mpesa', { csv });
+    assert.equal(r.unmatched, 1);
+    assert.match((await one(pool, `select note from partner_statement_lines where mpesa_receipt = 'TLKTWIN001'`)).note, /2 status-query payments match/);
+    assert.equal((await q(pool, `select 1 from mpesa_stk_requests where checkout_request_id = any($1) and receipt is not null`, [ids])).length, 0, 'no receipt guessed');
     for (const k of Object.keys(ENV)) delete process.env[k];
   });
 

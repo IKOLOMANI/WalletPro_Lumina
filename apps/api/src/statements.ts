@@ -127,17 +127,20 @@ function partyPhone(info: string): { full: string | null; last3: string | null }
   return { full: /^\d{9}$/.test(digits) ? `+254${digits}` : null, last3: /\d{3}$/.test(digits) ? digits.slice(-3) : null };
 }
 
-/** The ledger reference this M-Pesa receipt reconciles against, or null if the ledger has none. */
-async function ledgerRef(c: pg.PoolClient, r: StatementRow, kind: 'c2b' | 'b2c'): Promise<string | null> {
-  if (await maybe(c, `select 1 from ledger_transactions where external_ref = $1 limit 1`, [r.receipt])) return r.receipt;
+/**
+ * The ledger reference this M-Pesa receipt reconciles against. `why` says why there is none, and is
+ * kept on the statement line so operations can see it next to the reconciliation exception.
+ */
+async function ledgerRef(c: pg.PoolClient, r: StatementRow, kind: 'c2b' | 'b2c'): Promise<{ ref: string | null; why?: string }> {
+  if (await maybe(c, `select 1 from ledger_transactions where external_ref = $1 limit 1`, [r.receipt])) return { ref: r.receipt };
   if (kind === 'b2c') {
     const p = await maybe(c, `select partner_ref from payouts where mpesa_receipt = $1`, [r.receipt]);
-    return p?.partner_ref ?? null;
+    return p ? { ref: p.partner_ref } : { ref: null, why: 'no payout with this M-Pesa receipt' };
   }
   const stk = await maybe(c, `select t.external_ref from mpesa_stk_requests s join ledger_transactions t on t.id = s.ledger_txn_id where s.receipt = $1`, [r.receipt]);
-  if (stk) return stk.external_ref;
+  if (stk) return { ref: stk.external_ref };
   // Settled by the status query before the receipt was known: match one request by amount, time and payer.
-  if (!r.completedAt) return null;
+  if (!r.completedAt) return { ref: null, why: 'no ledger entry, and no completion time to match on' };
   const phone = partyPhone(r.otherParty);
   const cands = await q(
     c,
@@ -148,9 +151,12 @@ async function ledgerRef(c: pg.PoolClient, r: StatementRow, kind: 'c2b' | 'b2c')
     [r.paidIn, r.completedAt.toISOString()],
   );
   const match = cands.filter((s) => (phone.full ? s.phone === phone.full : phone.last3 ? s.phone.endsWith(phone.last3) : true));
-  if (match.length !== 1) return null;
-  await q(c, `update mpesa_stk_requests set receipt = $2 where id = $1`, [match[0].id, r.receipt]);
-  return match[0].external_ref;
+  if (match.length === 0) return { ref: null, why: 'no ledger entry or matching M-Pesa request' };
+  if (match.length > 1) return { ref: null, why: `${match.length} status-query payments match on amount, time and payer; match by hand` };
+  // `receipt is null` here too: a late callback may have set it since the select.
+  const set = await q(c, `update mpesa_stk_requests set receipt = $2 where id = $1 and receipt is null returning id`, [match[0].id, r.receipt]);
+  if (!set.length) return { ref: null, why: 'the matching request already has another receipt' };
+  return { ref: match[0].external_ref };
 }
 
 export type ImportSummary = { importId: string; rows: number; inserted: number; duplicates: number; matchedToLedger: number; unmatched: number; skipped: number; fees: number };
@@ -165,7 +171,7 @@ export async function importMpesaStatement(csv: string, opts: { fileName?: strin
       const kind = classify(r);
       if (r.status.toLowerCase() !== 'completed' || kind === 'other') { skipped++; continue; }
       if (kind === 'fee') { fees += r.withdrawn; skipped++; continue; }
-      const ref = await ledgerRef(c, r, kind);
+      const { ref, why } = await ledgerRef(c, r, kind);
       ref ? matched++ : unmatched++;
       pending.push({
         channel: kind === 'c2b' ? 'mpesa_c2b' : 'mpesa_b2c',
@@ -173,15 +179,18 @@ export async function importMpesaStatement(csv: string, opts: { fileName?: strin
         amount: kind === 'c2b' ? r.paidIn : -r.withdrawn,
         at: r.completedAt,
         receipt: r.receipt,
-        note: `${r.reasonType || r.details}`.slice(0, 200),
+        note: `${r.reasonType || r.details}${why ? ` | unmatched: ${why}` : ''}`.slice(0, 300),
       });
     }
+    // reduce, not Math.min(...times): a big statement would overflow the call stack.
     const times = rows.map((r) => r.completedAt?.getTime()).filter((t): t is number => !!t);
+    const first = times.reduce((a, b) => Math.min(a, b), Infinity);
+    const last = times.reduce((a, b) => Math.max(a, b), -Infinity);
     const imp = await one(
       c,
       `insert into statement_imports (source, file_name, imported_by, rows_total, inserted, duplicates, skipped, fees, period_from, period_to)
        values ('mpesa_org_portal_csv', $1, $2, $3, 0, 0, $4, $5, $6, $7) returning id`,
-      [opts.fileName ?? null, opts.actorId, rows.length, skipped, fees, times.length ? new Date(Math.min(...times)) : null, times.length ? new Date(Math.max(...times)) : null],
+      [opts.fileName ?? null, opts.actorId, rows.length, skipped, fees, times.length ? new Date(first) : null, times.length ? new Date(last) : null],
     );
     for (const p of pending) {
       const ins = await q(
