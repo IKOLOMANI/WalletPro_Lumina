@@ -1,4 +1,4 @@
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type pg from 'pg';
 import PDFDocument from 'pdfkit';
 import { z } from 'zod';
@@ -7,13 +7,13 @@ import { maybe, one, pool, q, tx } from '../db.js';
 import { AppError, bad, conflict, me, notFound, parse } from '../http.js';
 import { kes, post, systemAccount } from '../ledger.js';
 import { kesAmount } from '../money.js';
-import { handleStkCallback, initiateStk, onStkSuccess, simulateCustomer } from '../mpesa.js';
+import { assertCallbackSource, CALLBACK_KEY, callbackSourceIp, handleB2cResult, handleB2cTimeout, handleStkCallback, initiateStk, logCallback, onStkSuccess, simulateCustomer } from '../mpesa.js';
 import { notifyGroup } from '../notify.js';
 import { hmac, normalisePhone } from '../security.js';
 import { evaluateMonitoring } from '../monitoring.js';
 import { requireMember } from './groups.js';
 
-export const CALLBACK_KEY = () => hmac('mpesa-callback').slice(0, 24);
+export { CALLBACK_KEY };
 
 // Group contribution confirmed by M-Pesa -> credit the group wallet.
 onStkSuccess('group_contribution', async (c, stk, receipt) => {
@@ -90,12 +90,26 @@ export default async function walletRoutes(app: FastifyInstance) {
     return { stk };
   });
 
-  // Daraja calls this URL. It carries a secret key in the query string and is idempotent.
-  app.post('/api/mpesa/stk/callback', { config: { policy: { auth: 'public' } } }, async (req) => {
-    if ((req.query as any)?.key !== CALLBACK_KEY()) throw new AppError(401, 'BAD_KEY', 'Invalid callback key');
-    const r = await handleStkCallback(req.body);
-    return { ResultCode: 0, ResultDesc: r.duplicate ? 'Duplicate ignored' : 'Accepted' };
-  });
+  // Daraja calls these URLs. They carry a secret key in the query string (and, when
+  // MPESA_CALLBACK_IPS is set, must come from Safaricom's addresses). All are idempotent.
+  const callback = (kind: 'stk' | 'b2c_result' | 'b2c_timeout', handle: (body: any) => Promise<{ status: string; duplicate?: boolean; ref?: string }>) =>
+    async (req: FastifyRequest) => {
+      const ip = callbackSourceIp(req.headers['x-forwarded-for'], req.socket.remoteAddress);
+      assertCallbackSource((req.query as any)?.key, ip, kind);
+      const body: any = req.body;
+      const ref = body?.Body?.stkCallback?.CheckoutRequestID ?? body?.Result?.OriginatorConversationID ?? null;
+      try {
+        const r = await handle(body);
+        await logCallback(kind, r.ref ?? ref, ip, r.duplicate ? `duplicate (${r.status})` : r.status, body);
+        return { ResultCode: 0, ResultDesc: r.duplicate ? 'Duplicate ignored' : 'Accepted' };
+      } catch (e) {
+        await logCallback(kind, typeof ref === 'string' ? ref : null, ip, `rejected: ${(e as Error).message}`, body);
+        throw e;
+      }
+    };
+  app.post('/api/mpesa/stk/callback', { config: { policy: { auth: 'public' } } }, callback('stk', handleStkCallback));
+  app.post('/api/mpesa/b2c/result', { config: { policy: { auth: 'public' } } }, callback('b2c_result', handleB2cResult));
+  app.post('/api/mpesa/b2c/timeout', { config: { policy: { auth: 'public' } } }, callback('b2c_timeout', handleB2cTimeout));
 
   // Demo only: the simulated phone where the customer approves or cancels the STK prompt.
   app.post('/api/demo/mpesa/:checkoutId', { config: { policy: { auth: 'public', demoOnly: true } } }, async (req) => {

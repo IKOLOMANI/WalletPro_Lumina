@@ -16,8 +16,12 @@ import loanRoutes from './modules/loans.js';
 import opsRoutes from './modules/ops.js';
 import demoRoutes from './modules/demo.js';
 import { metricsRoutes } from './metrics.js';
+import { mpesaMode } from './mpesa.js';
 
 export async function buildServer(opts: { logger?: boolean } = {}) {
+  // Fails start-up on partial or unsafe M-Pesa settings (names the missing variables only).
+  const mpesa = mpesaMode();
+  if (opts.logger) console.log(`[mpesa] provider: ${mpesa}`);
   const app = Fastify({ logger: opts.logger ?? false, trustProxy: true, bodyLimit: 5 * 1024 * 1024 });
   await app.register(cookie);
   installPolicy(app);
