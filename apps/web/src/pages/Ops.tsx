@@ -199,6 +199,22 @@ function Recon() {
       setBusy(false);
     }
   };
+  const [importing, setImporting] = useState(false);
+  // SCRUM-51: CSV exported from the M-Pesa org portal (Organisation statement).
+  const importStatement = async (file: File | undefined) => {
+    if (!file) return;
+    setImporting(true);
+    try {
+      const r = await post('/api/ops/statements/mpesa', { csv: await file.text(), fileName: file.name });
+      toast(`${r.inserted} new line(s) · ${r.duplicates} already imported · ${r.unmatched} not in ledger`, r.unmatched ? 'bad' : 'good');
+      await post('/api/ops/recon/run');
+      qc.invalidateQueries();
+    } catch (e) {
+      toast((e as Error).message || 'Could not import the statement', 'bad');
+    } finally {
+      setImporting(false);
+    }
+  };
   const resolve = async () => {
     await post(`/api/ops/recon/exceptions/${resolving.id}/resolve`, { resolution: text });
     toast('Marked resolved');
@@ -215,7 +231,11 @@ function Recon() {
         <Stat label="Last run" value={last ? dateTime(last.created_at) : 'Never'} />
         <Stat label="Matched" value={last?.matched ?? 0} />
         <Stat label="Open exceptions" value={data.exceptions.filter((e: any) => e.status === 'open').length} tone={data.exceptions.some((e: any) => e.status === 'open') ? 'bad' : 'good'} />
-        <Button className="ml-auto" variant="secondary" loading={busy} onClick={runNow}><RefreshCw className="h-4 w-4" aria-hidden /> Run now</Button>
+        <label className={cx('ml-auto inline-flex cursor-pointer items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm font-medium focus-within:ring-2', importing && 'opacity-60')}>
+          <input type="file" accept=".csv,text/csv" className="sr-only" disabled={importing} onChange={(e) => { void importStatement(e.target.files?.[0]); e.target.value = ''; }} />
+          {importing ? 'Importing…' : 'Import M-Pesa statement'}
+        </label>
+        <Button variant="secondary" loading={busy} onClick={runNow}><RefreshCw className="h-4 w-4" aria-hidden /> Run now</Button>
       </Card>
       <p className="text-xs text-sub">Runs automatically every few minutes, comparing M-Pesa and bank statements with the ledger. New mismatches notify the operations team immediately.</p>
       {data.exceptions.length ? (
