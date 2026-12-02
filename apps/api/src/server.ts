@@ -16,8 +16,12 @@ import loanRoutes from './modules/loans.js';
 import opsRoutes from './modules/ops.js';
 import demoRoutes from './modules/demo.js';
 import { metricsRoutes } from './metrics.js';
+import { smileConfig } from './kyc.js';
 
 export async function buildServer(opts: { logger?: boolean } = {}) {
+  // Fails start-up on a partial or unsafe KYC partner config (names the missing variables only).
+  const smile = smileConfig(process.env, config.demoMode);
+  if (opts.logger) console.log(`[kyc] provider: ${smile ? `smile_id (${smile.env}, job type ${smile.jobType})` : 'simulator'}`);
   const app = Fastify({ logger: opts.logger ?? false, trustProxy: true, bodyLimit: 5 * 1024 * 1024 });
   await app.register(cookie);
   installPolicy(app);
