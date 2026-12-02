@@ -83,3 +83,9 @@ Callback URLs (each carries a secret `?key=` derived from `APP_SECRET`; the serv
 `/api/mpesa/stk/callback`, `/api/mpesa/b2c/result`, `/api/mpesa/b2c/timeout`. Every callback is
 kept in `mpesa_callbacks`. B2C payouts are sent only after the debit commits, at most once.
 M-Pesa moves whole shillings, so amounts with cents are refused while Daraja is on.
+
+**Statements for reconciliation.** In the ops console (Reconciliation → *Import M-Pesa statement*),
+or `POST /api/ops/statements/mpesa` with `{ csv, fileName }`, import the Organisation statement CSV
+exported from the M-Pesa org portal (one per shortcode: collections paybill and B2C). Completed
+customer payments and B2C payouts become `partner_statement_lines` keyed by the ledger's reference;
+charges and transfers are skipped; re-importing is harmless. Then reconciliation runs as before.
