@@ -2,9 +2,10 @@ import { after, afterEach, before, beforeEach, describe, test } from 'node:test'
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, privateDecrypt, constants } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
-import { activeGroup, advance, call, ok, one, pool, q, setup, teardown, walletBalance } from './helpers.js';
+import { activeGroup, advance, call, ok, one, pool, q, setup, teardown, user, walletBalance } from './helpers.js';
+import { tx } from '../src/db.js';
 import { darajaConfig, darajaTimestamp, securityCredential, setDarajaFetch } from '../src/daraja.js';
-import { CALLBACK_KEY, dispatchQueuedPayouts, resolveStuckStk, stkCallbackBody } from '../src/mpesa.js';
+import { CALLBACK_KEY, dispatchQueuedPayouts, initiateStk, resolveStuckStk, stkCallbackBody } from '../src/mpesa.js';
 
 let app: FastifyInstance;
 before(async () => { app = await setup(); });
@@ -163,13 +164,70 @@ describe('SCRUM-24 Daraja STK push', () => {
     assert.equal(calls('/stkpush/').at(-1)!.headers.Authorization, 'Bearer tok-2');
   });
 
-  test('a refused push returns a friendly error and records nothing', async () => {
+  test('a refused push returns a friendly error and leaves nothing pending', async () => {
     const g = await activeGroup(0);
     routes['/mpesa/stkpush/v1/processrequest'] = () => json(400, { requestId: 'x', errorCode: '400.002.02', errorMessage: 'Bad Request - Invalid PhoneNumber' });
     const r = await call(g.chair, 'POST', `/api/groups/${g.id}/contributions`, { amount: 100 });
     assert.equal(r.status, 502);
     assert.equal(r.body.error.code, 'MPESA_UNAVAILABLE');
-    assert.equal((await one(pool, `select count(*)::int as n from mpesa_stk_requests where user_id = $1`, [g.chair.id])).n, 0);
+    const rows = await q(pool, `select status, push_state from mpesa_stk_requests where user_id = $1`, [g.chair.id]);
+    assert.deepEqual(rows, [{ status: 'failed', push_state: 'refused' }]);
+  });
+
+  test('the request row is committed before the push: a transaction that fails afterwards cannot lose the payment', async () => {
+    const g = await activeGroup(0);
+    let checkout = '';
+    await assert.rejects(
+      tx(g.chair.id, async (c) => {
+        checkout = (await initiateStk(c, { userId: g.chair.id, phone: g.chair.phone, amount: 90000, purpose: 'group_contribution', groupId: g.id })).checkout_request_id;
+        throw new Error('something after the push failed');
+      }),
+      /something after the push failed/,
+    );
+    const stk = await one(pool, `select * from mpesa_stk_requests where checkout_request_id = $1`, [checkout]);
+    assert.equal(stk.push_state, 'sent');
+    const r = await stkCallback(stkCallbackBody(checkout, true, stk.amount, stk.phone, 'TLK0000010', undefined, stk.merchant_request_id));
+    assert.equal(r.status, 200);
+    assert.equal(await walletBalance(g.id), 90000, 'the customer paid, so the group is credited');
+  });
+
+  test('a callback that arrives before the CheckoutRequestID is recorded is still credited, once', async () => {
+    const g = await activeGroup(0);
+    const push = routes['/mpesa/stkpush/v1/processrequest'];
+    routes['/mpesa/stkpush/v1/processrequest'] = (b, n) => {
+      const res: any = push(b, n);
+      raced = stkCallback(stkCallbackBody(res.body.CheckoutRequestID, true, b.Amount * 100, `+${b.PhoneNumber}`, 'TLK0000011', undefined, res.body.MerchantRequestID));
+      return res;
+    };
+    let raced: Promise<{ status: number }> = Promise.resolve({ status: 0 });
+    // The mock answers synchronously, so the callback is delivered while initiateStk still waits.
+    const r = await ok(g.chair, 'POST', `/api/groups/${g.id}/contributions`, { amount: 400 });
+    assert.equal((await raced).status, 200);
+    const stk = await one(pool, `select * from mpesa_stk_requests where id = $1`, [r.checkout.id]);
+    assert.equal(stk.checkout_request_id, r.checkout.checkout_request_id);
+    assert.equal(stk.status, 'succeeded');
+    assert.equal(await walletBalance(g.id), 40000);
+  });
+
+  test('a push with no answer can still be credited by its callback, and is parked if none comes', async () => {
+    const g = await activeGroup(0);
+    routes['/mpesa/stkpush/v1/processrequest'] = () => 'network';
+    const r = await call(g.chair, 'POST', `/api/groups/${g.id}/contributions`, { amount: 600 });
+    assert.equal(r.status, 502);
+    assert.equal(r.body.error.code, 'MPESA_UNCONFIRMED');
+    const row = await one(pool, `select * from mpesa_stk_requests where user_id = $1 order by created_at desc limit 1`, [g.chair.id]);
+    assert.equal(row.push_state, 'sending');
+    // Safaricom did send the prompt and the customer paid: the callback names a CheckoutRequestID we never saw.
+    const cb = await stkCallback(stkCallbackBody('ws_CO_NEVER_SEEN_1', true, 60000, g.chair.phone, 'TLK0000012', undefined, 'mr-x'));
+    assert.equal(cb.status, 200);
+    assert.equal(await walletBalance(g.id), 60000);
+    assert.equal((await one(pool, `select checkout_request_id from mpesa_stk_requests where id = $1`, [row.id])).checkout_request_id, 'ws_CO_NEVER_SEEN_1');
+
+    await call(g.chair, 'POST', `/api/groups/${g.id}/contributions`, { amount: 700 });
+    const lost = await one(pool, `select id from mpesa_stk_requests where user_id = $1 and amount = 70000`, [g.chair.id]);
+    await advance(1);
+    await resolveStuckStk();
+    assert.deepEqual(await one(pool, `select status, result_code from mpesa_stk_requests where id = $1`, [lost.id]), { status: 'failed', result_code: -3 });
   });
 
   test('cents are refused before calling M-Pesa', async () => {
@@ -201,8 +259,11 @@ describe('SCRUM-24 hardened STK callbacks', () => {
     assert.equal(await walletBalance(g.id), 150000);
     const row = await one(pool, `select status, receipt, resolved_by, callback_count from mpesa_stk_requests where id = $1`, [stk.id]);
     assert.deepEqual(row, { status: 'succeeded', receipt: 'TLK1234567', resolved_by: 'callback', callback_count: 2 });
-    const logged = await q(pool, `select outcome from mpesa_callbacks where ref = $1 order by id`, [stk.checkout_request_id]);
+    const logged = await q(pool, `select outcome, body from mpesa_callbacks where ref = $1 order by id`, [stk.checkout_request_id]);
     assert.deepEqual(logged.map((l) => l.outcome), ['succeeded', 'duplicate (succeeded)']);
+    const stored = JSON.stringify(logged[0].body);
+    assert.ok(!stored.includes(stk.phone.slice(1)), 'full payer number is not kept');
+    assert.match(stored, /254\d{3}\*\*\*\d{3}/);
   });
 
   test('a wrong URL key is rejected without touching the payment', async () => {
@@ -210,6 +271,17 @@ describe('SCRUM-24 hardened STK callbacks', () => {
     const r = await stkCallback(stkCallbackBody(stk.checkout_request_id, true, stk.amount, stk.phone, 'TLK0000001', undefined, stk.merchant_request_id), 'wrong-key-wrong-key-xxxx');
     assert.equal(r.status, 401);
     assert.equal(await walletBalance(g.id), 0);
+  });
+
+  test('the allowlist uses the address the trusted proxy saw, not a forged X-Forwarded-For', async () => {
+    process.env.MPESA_CALLBACK_IPS = 'safaricom';
+    const { g, stk } = await pending();
+    const body = stkCallbackBody(stk.checkout_request_id, true, stk.amount, stk.phone, 'TLK0000013', undefined, stk.merchant_request_id);
+    const send = (xff: string) => app.inject({ method: 'POST', url: `/api/mpesa/stk/callback?key=${CALLBACK_KEY()}`, payload: body, remoteAddress: '10.0.0.1', headers: { 'x-forwarded-for': xff } });
+    assert.equal((await send('196.201.214.200, 203.0.113.50')).statusCode, 403, 'forged left-most entry is ignored');
+    assert.equal(await walletBalance(g.id), 0);
+    assert.equal((await send('203.0.113.50, 196.201.214.200')).statusCode, 200);
+    assert.equal(await walletBalance(g.id), 150000);
   });
 
   test('with MPESA_CALLBACK_IPS set, only Safaricom addresses are accepted', async () => {
@@ -293,11 +365,14 @@ describe('SCRUM-24 STK status query for stuck requests', () => {
     // Queried again only after a minute.
     assert.equal((await resolveStuckStk() as any).checked, 0);
 
+    const opsUser = await user({ roles: ['ops'] });
     const stk = await one(pool, `select * from mpesa_stk_requests where checkout_request_id = $1`, [paid]);
-    const late = await stkCallback(stkCallbackBody(paid, true, stk.amount, stk.phone, 'TLK0000008', undefined, stk.merchant_request_id));
+    // The late callback disagrees on the amount: nothing more is credited, and operations are told.
+    const late = await stkCallback(stkCallbackBody(paid, true, 90000, stk.phone, 'TLK0000008', undefined, stk.merchant_request_id));
     assert.equal(late.body.ResultDesc, 'Duplicate ignored');
     assert.equal(await walletBalance(g.id), 70000);
     assert.equal((await one(pool, `select receipt from mpesa_stk_requests where id = $1`, [stk.id])).receipt, 'TLK0000008');
+    await until(async () => (await q(pool, `select 1 from notifications where user_id = $1 and body like '%late callback%'`, [opsUser.id])).length === 1);
   });
 
   test('does nothing for the simulator', async () => {
@@ -391,6 +466,8 @@ describe('SCRUM-33 Daraja B2C payouts', () => {
     await advance(1);
     await dispatchQueuedPayouts();
     assert.equal(calls('/b2c/').length, 1, 'not resent');
+    const alerts = await q(pool, `select 1 from notifications n join users u on u.id = n.user_id where 'ops' = any(u.roles) and n.body like $1`, [`%${p.partner_ref}%no answer%`]);
+    assert.equal(alerts.length, (await q(pool, `select id from users where 'ops' = any(roles)`)).length, 'each ops user alerted once');
     assert.equal(await walletBalance(g.id), 420000);
 
     await b2cCallback('timeout', { Result: { ResultType: 0, ResultCode: 1, ResultDesc: 'The service request timed out.', OriginatorConversationID: p.partner_ref, ConversationID: 'AG_X' } });

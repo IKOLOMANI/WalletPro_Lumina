@@ -7,7 +7,7 @@ import { maybe, one, pool, q, tx } from '../db.js';
 import { AppError, bad, conflict, me, notFound, parse } from '../http.js';
 import { kes, post, systemAccount } from '../ledger.js';
 import { kesAmount } from '../money.js';
-import { assertCallbackSource, CALLBACK_KEY, handleB2cResult, handleB2cTimeout, handleStkCallback, initiateStk, logCallback, onStkSuccess, simulateCustomer } from '../mpesa.js';
+import { assertCallbackSource, CALLBACK_KEY, callbackSourceIp, handleB2cResult, handleB2cTimeout, handleStkCallback, initiateStk, logCallback, onStkSuccess, simulateCustomer } from '../mpesa.js';
 import { notifyGroup } from '../notify.js';
 import { hmac, normalisePhone } from '../security.js';
 import { evaluateMonitoring } from '../monitoring.js';
@@ -94,15 +94,16 @@ export default async function walletRoutes(app: FastifyInstance) {
   // MPESA_CALLBACK_IPS is set, must come from Safaricom's addresses). All are idempotent.
   const callback = (kind: 'stk' | 'b2c_result' | 'b2c_timeout', handle: (body: any) => Promise<{ status: string; duplicate?: boolean; ref?: string }>) =>
     async (req: FastifyRequest) => {
-      assertCallbackSource((req.query as any)?.key, req.ip, kind);
+      const ip = callbackSourceIp(req.headers['x-forwarded-for'], req.socket.remoteAddress);
+      assertCallbackSource((req.query as any)?.key, ip, kind);
       const body: any = req.body;
       const ref = body?.Body?.stkCallback?.CheckoutRequestID ?? body?.Result?.OriginatorConversationID ?? null;
       try {
         const r = await handle(body);
-        await logCallback(kind, r.ref ?? ref, req.ip, r.duplicate ? `duplicate (${r.status})` : r.status, body);
+        await logCallback(kind, r.ref ?? ref, ip, r.duplicate ? `duplicate (${r.status})` : r.status, body);
         return { ResultCode: 0, ResultDesc: r.duplicate ? 'Duplicate ignored' : 'Accepted' };
       } catch (e) {
-        await logCallback(kind, typeof ref === 'string' ? ref : null, req.ip, `rejected: ${(e as Error).message}`, body);
+        await logCallback(kind, typeof ref === 'string' ? ref : null, ip, `rejected: ${(e as Error).message}`, body);
         throw e;
       }
     };
