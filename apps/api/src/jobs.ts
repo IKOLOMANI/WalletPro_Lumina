@@ -1,10 +1,10 @@
 import { one, pool, q, tx } from './db.js';
 import { closeIfDecided } from './proposals.js';
+import { resolvePendingKyc } from './modules/auth.js';
 import { expireOutflows } from './modules/outflows.js';
 import { accrueInterest, creditMonthlyInterest } from './modules/savings.js';
 import { applyPenalties, overdueAndOffset, sendLoanReminders } from './modules/loans.js';
 import { reconcile } from './modules/ops.js';
-import { resolvePendingKyc } from './modules/auth.js';
 
 /** Close votes whose 72 hours are up (BL-026, BL-062). */
 async function closeDueProposals(): Promise<number> {
@@ -42,8 +42,8 @@ export async function runJobs(): Promise<Record<string, unknown>> {
     };
     await step('expireOutflows', expireOutflows);
     await step('closeDueProposals', closeDueProposals);
-    await step('kycPartnerPoll', resolvePendingKyc);
     await step('accrueInterest', accrueInterest);
+    await step('kycPartnerPoll', resolvePendingKyc);
     await step('creditMonthlyInterest', creditMonthlyInterest);
     await step('applyPenalties', applyPenalties);
     await step('loanReminders', sendLoanReminders);
