@@ -16,7 +16,7 @@ export default {
         good: { DEFAULT: 'hsl(var(--good))', soft: 'hsl(var(--good-soft))' },
         warn: { DEFAULT: 'hsl(var(--warn))', soft: 'hsl(var(--warn-soft))' },
         bad: { DEFAULT: 'hsl(var(--bad))', soft: 'hsl(var(--bad-soft))' },
-        mpesa: '#3aa335',
+        mpesa: '#2e7d32',
       },
       borderRadius: { xl: '0.875rem', '2xl': '1.25rem' },
       boxShadow: { card: '0 1px 2px rgb(0 0 0 / 0.04), 0 4px 16px -4px rgb(0 0 0 / 0.08)' },

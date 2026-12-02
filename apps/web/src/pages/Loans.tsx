@@ -38,7 +38,7 @@ function LoanSummaryCard({ d }: { d: any }) {
         </div>
         {l.status === 'active' && d.totals && (
           <div className="mt-3 space-y-1.5">
-            <Progress value={paid} max={l.principal} tone="good" />
+            <Progress value={paid} max={l.principal} tone="good" label="Principal repaid" />
             <div className="flex justify-between text-xs text-sub">
               <span>{kes(paid)} of principal repaid</span>
               <span>Next due {date(d.totals.next_due)}</span>

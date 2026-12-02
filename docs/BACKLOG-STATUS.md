@@ -29,8 +29,8 @@ Third-party services are **simulated** behind one function each until contracts 
 | SCRUM-51 | BL-071 Daily reconciliation | Built | Runs every few minutes; exceptions notify ops immediately. |
 | SCRUM-52 | BL-072 Consent, DSR, retention | Built | Consent per purpose, data export, erasure request, daily retention job. |
 | SCRUM-53 | BL-073 Monitoring and STR | Built | 3 rules; STR filing with reference, audited. |
-| SCRUM-54 | BL-074 WCAG 2.1 AA audit | Not yet | Labels, focus styles and contrast designed in; formal audit still to run. |
-| SCRUM-55 | BL-075 Load test | Not yet | Section 4.7 targets not available in this repository. |
+| SCRUM-54 | BL-074 WCAG 2.1 AA audit | Automated audit passed | axe-core (WCAG 2.0/2.1 A and AA) on 11 key screens, light and dark: 0 violations after fixing contrast and progress-bar labels. A manual screen-reader pass is still recommended. |
+| SCRUM-55 | BL-075 Load test | First pass | 2,000 requests at 25 concurrent on demo data: balance read p95 48 ms (target 500 ms), history first page p95 36 ms (target 1 s). Needs a rerun at the section 4.7 volumes, which are not in this repository. |
 | SCRUM-56–60 | BL-080–084 Web app and admin console | Built | Mobile-first, desktop layout, 2-tap approvals, savings/loan screens, ops/admin console. |
 | SCRUM-61 | BL-090 Legal and licensing sign-off | Needs counsel | Not a code task. Lending should not go live before it. |
 | SCRUM-62 | BL-091 Security review and pen test | Needs a vendor | Not a code task. |

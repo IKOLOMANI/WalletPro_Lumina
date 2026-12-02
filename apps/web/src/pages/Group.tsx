@@ -267,7 +267,7 @@ function Votes({ data }: { data: Summary }) {
             <p className="mt-1 text-xs text-sub">Proposed by {p.created_by_name} · {dateTime(p.created_at)}</p>
             <div className="mt-3 space-y-1">
               <div className="flex justify-between text-xs text-sub"><span>{t.yes ?? 0} for · {t.no ?? 0} against</span><span>{t.cast ?? 0} of {t.eligible ?? 0} voted · quorum 50%</span></div>
-              <Progress value={t.yes ?? 0} max={Math.max(1, t.eligible ?? 1)} tone="good" />
+              <Progress value={t.yes ?? 0} max={Math.max(1, t.eligible ?? 1)} tone="good" label="Votes in favour" />
             </div>
             {p.status === 'open' && (
               p.my_vote !== null && p.my_vote !== undefined ? <p className="mt-3 text-sm font-medium text-sub">You voted {p.my_vote ? 'for' : 'against'}.</p>
@@ -509,7 +509,7 @@ function Pots({ data, onContribute }: { data: Summary; onContribute: () => void 
             <Badge>by {date(p.deadline)}</Badge>
           </div>
           <p className="mt-2 text-sm"><strong className="tabular">{kes(p.balance)}</strong> <span className="text-sub">of {kes(p.target_amount)}</span></p>
-          <div className="mt-2"><Progress value={p.balance} max={p.target_amount} tone={p.balance >= p.target_amount ? 'good' : 'brand'} /></div>
+          <div className="mt-2"><Progress label={`${p.name} saved so far`} value={p.balance} max={p.target_amount} tone={p.balance >= p.target_amount ? 'good' : 'brand'} /></div>
           <p className="mt-2 text-xs text-sub">Withdrawals from a pot need all three officials, like any payout.</p>
         </Card>
       )) : <Card><Empty icon={<Target className="h-6 w-6" />} title="No savings pots">Pots let the group save towards a target, like a December party or land deposit.</Empty></Card>}

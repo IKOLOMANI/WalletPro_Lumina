@@ -202,10 +202,10 @@ export function SectionTitle({ children, action }: { children: ReactNode; action
   );
 }
 
-export function Progress({ value, max, tone = 'brand' }: { value: number; max: number; tone?: 'brand' | 'good' }) {
+export function Progress({ value, max, tone = 'brand', label = 'Progress' }: { value: number; max: number; tone?: 'brand' | 'good'; label?: string }) {
   const pct = Math.max(0, Math.min(100, (value / Math.max(1, max)) * 100));
   return (
-    <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
+    <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={label} aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
       <div className={cx('h-full rounded-full transition-all', tone === 'good' ? 'bg-good' : 'bg-brand')} style={{ width: `${pct}%` }} />
     </div>
   );
