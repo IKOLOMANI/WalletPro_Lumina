@@ -38,14 +38,15 @@ function summarise(samples: Sample[], wallMs: number) {
 }
 
 async function prepareMembers(): Promise<Member[]> {
-  // Up to 150 groups from each size class (by number of ledger entries), one member each.
+  // Up to 150 groups from each size class by number of ledger entries (bottom 70%, next 25%,
+  // top 5%, the same split as the seed), one member each.
   const rows = await q(
     pool,
     `with g as (
        select g.id, (select count(*) from ledger_entries e join accounts a on a.id = e.account_id where a.owner_group_id = g.id)::int as entries
          from groups g where g.status = 'active'),
      ranked as (
-       select id, entries, ntile(3) over (order by entries) as tier from g),
+       select id, entries, case when percent_rank() over (order by entries) < 0.70 then 1 when percent_rank() over (order by entries) < 0.95 then 2 else 3 end as tier from g),
      picked as (
        select *, row_number() over (partition by tier order by md5(id::text)) as rn from ranked)
      select p.id, p.entries, case p.tier when 1 then 'small' when 2 then 'medium' else 'large' end as size,

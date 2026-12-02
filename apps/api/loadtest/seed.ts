@@ -4,8 +4,8 @@
  *   DATABASE_URL=postgres://.../walletpro_load npm run loadtest:seed -w apps/api
  *
  * Shape (defaults; scale with LOADTEST_GROUPS and LOADTEST_TXN_SCALE):
- *   5,000 groups, about 75,000 members, about 1.1 million ledger transactions and
- *   2.2 million ledger entries spread over two years. Group sizes are skewed like real chamas:
+ *   5,000 groups, about 71,000 members, about 1.6 million ledger transactions and
+ *   3.2 million ledger entries spread over two years. Group sizes are skewed like real chamas:
  *   most groups are small, a few are very large. Entries of different groups are interleaved in
  *   time, as in production, so a group's history is spread across the whole ledger.
  *

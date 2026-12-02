@@ -11,8 +11,14 @@ export async function metricsRoutes(app: FastifyInstance) {
     if (token && req.headers.authorization !== `Bearer ${token}`) return reply.status(401).send('unauthorized');
     const m = await one(
       pool,
-      `select (select coalesce(sum(amount),0) from ledger_entries) as ledger_sum,
-              (select count(*) from accounts a where a.balance <> (select coalesce(sum(amount),0) from ledger_entries e where e.account_id = a.id)) as balance_mismatch,
+      // SCRUM-55: one pass over ledger_entries for both ledger checks. The per-account
+      // subquery it replaces took 10 s at 3.2M entries (over the scrape timeout); this takes 0.25 s.
+      `with sums as (select account_id, sum(amount) as s from ledger_entries group by account_id),
+            ledger as (select coalesce(sum(sums.s), 0) as ledger_sum,
+                              count(*) filter (where a.balance <> coalesce(sums.s, 0)) as balance_mismatch
+                         from accounts a full join sums on sums.account_id = a.id)
+       select (select ledger_sum from ledger) as ledger_sum,
+              (select balance_mismatch from ledger) as balance_mismatch,
               (select count(*) from mpesa_stk_requests where status = 'failed') as stk_failed,
               (select count(*) from mpesa_stk_requests where status = 'succeeded') as stk_succeeded,
               (select count(*) from mpesa_stk_requests where status = 'pending' and created_at < app_now() - interval '10 minutes') as stk_stuck,
