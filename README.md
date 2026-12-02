@@ -55,3 +55,31 @@ In Render choose **New → Blueprint**, pick this repository and apply. Every pu
 M-Pesa (Daraja STK push and B2C), the SMS/email provider and the KYC partner are simulated in
 `apps/api/src/mpesa.ts`, `apps/api/src/notify.ts` and `apps/api/src/modules/auth.ts`. The real
 integrations replace those senders; callbacks, idempotency and ledger postings stay as they are.
+With no partner variables set, the simulators run exactly as before.
+
+### M-Pesa (Safaricom Daraja)
+
+Set the core variables to switch STK push from the simulator to Daraja (`apps/api/src/daraja.ts`).
+A partial set stops the server at start-up and names what is missing.
+
+| Variable | Purpose |
+|---|---|
+| `MPESA_ENV` | `sandbox` (default) or `production`. Production refuses `DEMO_MODE=true` and requires B2C. |
+| `MPESA_CONSUMER_KEY`, `MPESA_CONSUMER_SECRET` | Daraja app credentials (OAuth) |
+| `MPESA_SHORTCODE` | Paybill, or the Buy Goods store number, used for STK push |
+| `MPESA_PASSKEY` | Lipa Na M-Pesa Online passkey for that shortcode |
+| `MPESA_TRANSACTION_TYPE` | `CustomerPayBillOnline` (default) or `CustomerBuyGoodsOnline` |
+| `MPESA_PARTY_B` | Till number for Buy Goods (defaults to `MPESA_SHORTCODE`) |
+| `MPESA_ACCOUNT_REFERENCE` | Shown on the customer's prompt, max 12 chars (default `WalletPro`) |
+| `PUBLIC_BASE_URL` | Public https origin Safaricom calls back, e.g. `https://app.walletpro.co.ke` |
+| `MPESA_B2C_SHORTCODE` | B2C (disbursement) shortcode |
+| `MPESA_B2C_INITIATOR_NAME` | B2C API initiator username |
+| `MPESA_B2C_SECURITY_CREDENTIAL` | Initiator password encrypted with Safaricom's certificate (base64), or set `MPESA_B2C_INITIATOR_PASSWORD` + `MPESA_B2C_CERT` (PEM) and it is computed |
+| `MPESA_B2C_COMMAND_ID` | `BusinessPayment` (default), `SalaryPayment` or `PromotionPayment` |
+| `MPESA_CALLBACK_IPS` | Optional allowlist for callbacks: `safaricom` (published list) or comma-separated IPs |
+| `MPESA_STK_QUERY_AFTER_SECONDS` | Query Daraja about STK requests with no callback after this long (default 120) |
+
+Callback URLs (each carries a secret `?key=` derived from `APP_SECRET`; the server builds them):
+`/api/mpesa/stk/callback`, `/api/mpesa/b2c/result`, `/api/mpesa/b2c/timeout`. Every callback is
+kept in `mpesa_callbacks`. B2C payouts are sent only after the debit commits, at most once.
+M-Pesa moves whole shillings, so amounts with cents are refused while Daraja is on.
