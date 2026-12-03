@@ -1,0 +1,141 @@
+# WalletPro Lumina alert rules (SCRUM-9 / BL-005).
+#
+# Every series used here comes from the API's /metrics endpoint (apps/api/src/metrics.ts).
+# The values are counts read from PostgreSQL at scrape time, exposed as gauges; the
+# *_total ones only grow, so increase() over them is safe.
+#
+# Severities:
+#   critical - money may be wrong. Page now, stop payouts until understood.
+#   page     - customers are affected (payments or payouts not completing). Page now.
+#   ticket   - needs a person during working hours.
+#
+# Unit tests: infra/alerts.test.yml (promtool test rules), run in CI.
+# Runbook: infra/README.md.
+groups:
+  - name: walletpro-ledger
+    rules:
+      - alert: WalletProLedgerImbalance
+        expr: walletpro_ledger_sum_cents != 0
+        labels:
+          severity: critical
+          team: platform
+        annotations:
+          summary: Ledger entries no longer sum to zero
+          description: The sum of all ledger entries is not zero, so money has been created or destroyed. Freeze payouts and follow the ledger imbalance runbook.
+          runbook_url: https://github.com/ikolomani/walletpro_lumina/blob/main/infra/README.md#walletproledgerimbalance
+
+      - alert: WalletProBalanceCacheMismatch
+        expr: walletpro_ledger_balance_mismatch_accounts > 0
+        labels:
+          severity: critical
+          team: platform
+        annotations:
+          summary: Account balances differ from their ledger entries
+          description: At least one account's cached balance differs from the sum of its ledger entries. Balances shown to members may be wrong.
+          runbook_url: https://github.com/ikolomani/walletpro_lumina/blob/main/infra/README.md#walletprobalancecachemismatch
+
+  - name: walletpro-payments
+    rules:
+      # Customers cancel or have too little balance all the time, so a single failure is
+      # normal. Page when failures are both frequent and a large share of all callbacks.
+      - alert: WalletProStkCallbackFailures
+        expr: |
+          increase(walletpro_stk_callbacks_failed_total[15m]) >= 5
+          and
+          increase(walletpro_stk_callbacks_failed_total[15m])
+            / clamp_min(
+                increase(walletpro_stk_callbacks_failed_total[15m])
+                + increase(walletpro_stk_callbacks_succeeded_total[15m]),
+                1
+              )
+            > 0.25
+        for: 5m
+        labels:
+          severity: page
+          team: platform
+        annotations:
+          summary: M-Pesa STK payments are failing
+          description: More than a quarter of STK push callbacks in the last 15 minutes reported failure (at least 5). Check Daraja status and the callback logs.
+          runbook_url: https://github.com/ikolomani/walletpro_lumina/blob/main/infra/README.md#walletprostkcallbackfailures
+
+      # Daraja always answers an STK push, even on timeout. A request still pending after
+      # 10 minutes means callbacks are not reaching us: members may have paid without credit.
+      - alert: WalletProStkCallbacksMissing
+        expr: walletpro_stk_pending_stuck > 0
+        for: 5m
+        labels:
+          severity: page
+          team: platform
+        annotations:
+          summary: STK push callbacks are not arriving
+          description: STK push requests have waited more than 10 minutes for a callback. Members may have paid without being credited. Check the callback URL and reconciliation.
+          runbook_url: https://github.com/ikolomani/walletpro_lumina/blob/main/infra/README.md#walletprostkcallbacksmissing
+
+      - alert: WalletProPayoutsStuck
+        expr: walletpro_payouts_stuck > 0
+        for: 5m
+        labels:
+          severity: page
+          team: platform
+        annotations:
+          summary: Payouts are stuck in processing
+          description: Payouts have been processing for more than 30 minutes without a result from M-Pesa B2C or the bank. Funds have left the wallet but not reached the recipient.
+          runbook_url: https://github.com/ikolomani/walletpro_lumina/blob/main/infra/README.md#walletpropayoutsstuck
+
+      - alert: WalletProPayoutFailures
+        expr: increase(walletpro_payouts_failed_total[1h]) >= 5
+        labels:
+          severity: ticket
+          team: platform
+        annotations:
+          summary: Several payouts failed in the last hour
+          description: At least 5 payouts failed and were returned to their wallets in the last hour. Check the failure reasons in the ops console.
+          runbook_url: https://github.com/ikolomani/walletpro_lumina/blob/main/infra/README.md#walletpropayoutfailures
+
+      - alert: WalletProReconExceptionsOpen
+        expr: walletpro_recon_exceptions_open > 0
+        for: 1h
+        labels:
+          severity: ticket
+          team: platform
+        annotations:
+          summary: Reconciliation exceptions are open
+          description: Reconciliation found partner statement lines that do not match the ledger, and they have been open for over an hour. Resolve them in the ops console.
+          runbook_url: https://github.com/ikolomani/walletpro_lumina/blob/main/infra/README.md#walletproreconexceptionsopen
+
+  - name: walletpro-availability
+    rules:
+      # If /metrics cannot be scraped, none of the alerts above can fire.
+      - alert: WalletProApiDown
+        expr: up{job="walletpro-api"} == 0
+        for: 2m
+        labels:
+          severity: page
+          team: platform
+        annotations:
+          summary: WalletPro API cannot be scraped
+          description: Prometheus cannot scrape /metrics. The API may be down, and the money alerts are blind until it is back.
+          runbook_url: https://github.com/ikolomani/walletpro_lumina/blob/main/infra/README.md#walletproapidown
+
+      - alert: WalletProMetricsAbsent
+        expr: absent(up{job="walletpro-api"})
+        for: 5m
+        labels:
+          severity: page
+          team: platform
+        annotations:
+          summary: No WalletPro API scrape target
+          description: Prometheus has no walletpro-api target at all, so no WalletPro alert can fire. Check the scrape configuration.
+          runbook_url: https://github.com/ikolomani/walletpro_lumina/blob/main/infra/README.md#walletprometricsabsent
+
+      # The metrics query reads the ledger; if it gets slow, scrapes start timing out.
+      - alert: WalletProMetricsSlow
+        expr: scrape_duration_seconds{job="walletpro-api"} > 5
+        for: 10m
+        labels:
+          severity: ticket
+          team: platform
+        annotations:
+          summary: The /metrics endpoint is slow
+          description: Scraping /metrics has taken more than 5 seconds for 10 minutes. The ledger checks behind it may need an index or a cheaper query.
+          runbook_url: https://github.com/ikolomani/walletpro_lumina/blob/main/infra/README.md#walletprometricsslow

@@ -33,6 +33,22 @@ jobs:
       - name: Build
         run: npm run build
 
+  monitoring:
+    # SCRUM-9: alert rules, their unit tests and the monitoring config must stay valid.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Prometheus config and alert rules
+        run: docker run --rm -v "$PWD/infra:/infra" -w /infra --entrypoint promtool prom/prometheus:v2.53.2 check config prometheus.yml
+      - name: Alert rule unit tests (alerts fire on callback failures, stuck payouts, ledger imbalance)
+        run: docker run --rm -v "$PWD/infra:/infra" -w /infra --entrypoint promtool prom/prometheus:v2.53.2 test rules alerts.test.yml
+      - name: Check Alertmanager config
+        run: docker run --rm -v "$PWD/infra:/infra" -w /infra --entrypoint amtool prom/alertmanager:v0.27.0 check-config alertmanager.yml
+      - name: Check Grafana dashboard JSON and compose file
+        run: |
+          python3 -m json.tool infra/grafana/dashboards/walletpro.json > /dev/null
+          docker compose -f infra/docker-compose.monitoring.yml config --quiet
+
   e2e:
     # docs/DEMO.md walkthrough in a real browser at iPhone and desktop sizes, with axe-core
     # accessibility checks (apps/web/e2e). Each project seeds its own demo database.

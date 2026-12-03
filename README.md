@@ -63,6 +63,11 @@ In Render choose **New → Blueprint**, pick this repository and apply. Every pu
 | `DEMO_MODE` | `true` enables the seeded demo data and demo tools. Never set it on a real-money environment. |
 | `METRICS_TOKEN` | Optional bearer token for `/metrics` |
 
+## Monitoring
+
+Alert rules, a Grafana dashboard and a local Prometheus/Alertmanager/Grafana stack live in
+`infra/`; see `infra/README.md` for how to run them and the alert runbook.
+
 ## Simulated integrations
 
 M-Pesa (Daraja STK push and B2C), the SMS/email provider and the KYC partner are simulated in
