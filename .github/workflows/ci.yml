@@ -33,6 +33,43 @@ jobs:
       - name: Build
         run: npm run build
 
+  e2e:
+    # docs/DEMO.md walkthrough in a real browser at iPhone and desktop sizes, with axe-core
+    # accessibility checks (apps/web/e2e). Each project seeds its own demo database.
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      E2E_ADMIN_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+        working-directory: apps/web
+      - name: Demo walkthrough (Playwright + axe)
+        run: npx playwright test --trace retain-on-failure
+        working-directory: apps/web
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            apps/web/playwright-report
+            apps/web/test-results
+          retention-days: 7
+
   website:
     runs-on: ubuntu-latest
     defaults:
