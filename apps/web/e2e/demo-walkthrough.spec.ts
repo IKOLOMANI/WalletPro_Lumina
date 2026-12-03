@@ -293,6 +293,9 @@ test('6. Sign up live: OTP from the on-screen SMS inbox → profile → PIN → 
   await page.getByLabel('New PIN').fill('2580');
   await page.getByLabel('Confirm PIN').fill('2580');
   await page.getByRole('button', { name: 'Set PIN' }).click();
+  // Wait for the PIN to be saved (the app routes away from this step) before navigating,
+  // otherwise /verify can load first and bounce back to an empty PIN form.
+  await expect(page.getByRole('heading', { name: 'Create a PIN' })).toBeHidden();
 
   await page.goto('/verify');
   await expect(page.getByRole('heading', { name: 'Verify your identity' })).toBeVisible();
