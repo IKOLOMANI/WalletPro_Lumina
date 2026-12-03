@@ -119,7 +119,7 @@ export function LoanPage() {
       {!!data.schedule.length && (
         <>
           <SectionTitle>Repayment schedule</SectionTitle>
-          <Card className="overflow-x-auto">
+          <Card className="overflow-x-auto" tabIndex={0} role="region" aria-label="Repayment schedule">
             <table className="w-full min-w-[520px] text-sm">
               <thead className="text-left text-xs uppercase tracking-wide text-sub">
                 <tr className="border-b border-line">

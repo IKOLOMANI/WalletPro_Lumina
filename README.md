@@ -38,6 +38,19 @@ npm test
 
 56 tests run against a real PostgreSQL database and follow the Jira acceptance criteria.
 
+End-to-end: `apps/web/e2e` walks through every step of [`docs/DEMO.md`](docs/DEMO.md) in Chromium at
+iPhone and desktop sizes, with axe-core WCAG 2.1 AA checks on key screens. It builds nothing itself and
+creates its own databases (`walletpro_e2e_iphone`, `walletpro_e2e_desktop`), so run it after a build:
+
+```sh
+npm run build
+npx playwright install chromium   # once
+npm run e2e -w apps/web
+```
+
+`E2E_ADMIN_DATABASE_URL` (default `postgres://postgres@127.0.0.1:5432/postgres`) must be allowed to
+create databases. CI runs the same suite on every pull request.
+
 ## Deploy (staging / demo)
 
 `render.yaml` is a Render blueprint: a Docker web service plus a PostgreSQL database in Frankfurt.
