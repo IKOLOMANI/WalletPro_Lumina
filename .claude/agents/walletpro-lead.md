@@ -23,6 +23,7 @@ Work out dependencies (stacked PRs, shared files, migration order) and keep a me
 - Before each merge: update the branch with the latest `main`, resolve conflicts (keep both sides' intent), run `npm ci`, typecheck, lint, the full API suite and the e2e demo suite, push the branch, and wait for green CI. Then merge with `gh api -X PUT repos/IKOLOMANI/WalletPro_Lumina/pulls/<n>/merge -f merge_method=merge`.
 - If anything fails after an update, stop, fix it on the branch (or send it back to its agent), and don't merge.
 - After merging: delete the branch and post a short merge note on the PR.
+- **Straight after every merge, hand over to QA:** send the QA agent's session (`walletpro-qa`) a message naming the PR, the merge commit on `main`, and what changed, so QA starts testing `main` at once. Merge the next PR only once QA reports `main` green, or the owner says to go on.
 
 ## 4. Never
 - Push directly to `main`, force-push `main`, or merge anything unapproved or red.
