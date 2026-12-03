@@ -1,0 +1,30 @@
+# Alertmanager routing for WalletPro Lumina (SCRUM-9 / BL-005).
+# Receivers have no destinations here so the file holds no secrets and the local stack
+# works offline: alerts show at http://localhost:9093. To page people, add a receiver
+# config that reads its URL or key from a file (slack_configs.api_url_file,
+# webhook_configs.url_file, ...) mounted from the secret store. See infra/README.md.
+route:
+  receiver: ops-queue
+  group_by: [alertname, environment]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    # Money may be wrong: tell someone immediately and keep reminding.
+    - matchers: ['severity="critical"']
+      receiver: oncall
+      group_wait: 0s
+      repeat_interval: 30m
+    - matchers: ['severity="page"']
+      receiver: oncall
+      repeat_interval: 1h
+
+receivers:
+  - name: oncall
+  - name: ops-queue
+
+inhibit_rules:
+  # While the API cannot be scraped, the stale data alerts are noise.
+  - source_matchers: ['alertname="WalletProApiDown"']
+    target_matchers: ['team="platform"', 'alertname!="WalletProApiDown"']
+    equal: [instance]

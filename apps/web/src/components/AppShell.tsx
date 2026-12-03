@@ -81,7 +81,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
       <div className="min-w-0 flex-1">
         {/* Mobile header */}
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-surface/90 px-4 backdrop-blur lg:hidden">
-          <NavLink to="/" aria-label="Home">
+          <NavLink to="/" aria-label="WalletPro Lumina home">
             <Logo />
           </NavLink>
           <div className="flex items-center gap-1">

@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowDownLeft, ArrowUpRight, Copy, Download, HandCoins, LogOut, Plus, Send, Target, UserPlus, Vote } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { get, post, put } from '@/lib/api';
 import { date, dateTime, kes, KIND_LABEL, pct, SEAT_LABEL, timeLeft } from '@/lib/format';
@@ -223,7 +223,20 @@ function Activity({ groupId }: { groupId: string }) {
 }
 
 function Requests({ groupId }: { groupId: string }) {
-  const { data, isLoading } = useQuery<{ items: any[] }>({ queryKey: ['outflows', groupId], queryFn: () => get(`/api/groups/${groupId}/outflows`) });
+  const qc = useQueryClient();
+  // While a payout is with the partner ("Sending…"), poll until it completes or fails, then
+  // refresh the wallet so the hold and balance change on screen without a reload.
+  const { data, isLoading } = useQuery<{ items: any[] }>({
+    queryKey: ['outflows', groupId],
+    queryFn: () => get(`/api/groups/${groupId}/outflows`),
+    refetchInterval: (q) => (q.state.data?.items.some((r) => r.status === 'processing') ? 2000 : false),
+  });
+  const sending = data?.items.filter((r) => r.status === 'processing').length ?? 0;
+  const wasSending = useRef(sending);
+  useEffect(() => {
+    if (sending < wasSending.current) qc.invalidateQueries({ queryKey: ['group', groupId] });
+    wasSending.current = sending;
+  }, [sending, groupId, qc]);
   if (isLoading) return <PageLoader />;
   if (!data?.items.length) return <Card><Empty title="No payout requests">Officials create requests; all three must approve before money moves.</Empty></Card>;
   return <div className="space-y-3">{data.items.map((r) => <RequestCard key={r.id} r={r} />)}</div>;
