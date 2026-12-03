@@ -1,10 +1,10 @@
-# Demo day checklist (CEO demo, Friday 4 December)
+# Demo day checklist (CEO demo, today 3 December, 7 pm Nairobi)
 
 One page. The script itself is [`DEMO.md`](DEMO.md); this is what to do around it.
 
 **Demo link:** <https://walletpro-lumina.onrender.com>
 
-## The day before
+## Before the demo (merge freeze from 5 pm Nairobi)
 - [ ] **Freeze merges.** Render deploys every merge to `main` straight to the demo service. After the
       final demo-fix merge, merge nothing until the demo is over.
 - [ ] Check CI on `main` is green, including the `e2e` job (the whole DEMO.md walkthrough at phone and
@@ -59,7 +59,7 @@ Do **not** press **+73 hours** before §3: it closes Brian's loan vote.
 | "Session expired" | 15-minute idle timeout. Tap the persona under **Demo personas** on the sign-in page; no PIN needed. |
 | A payout stays on "Sending…" | Wait 5 s; it completes on its own. Opening the request also refreshes it. |
 
-**Fallback: run it on the laptop** (needs Node 22 and PostgreSQL 16; prepare the day before):
+**Fallback: run it on the laptop** (needs Node 22 and PostgreSQL 16; set it up well before the demo):
 ```sh
 createdb -h 127.0.0.1 -U postgres walletpro   # once
 npm ci && npm run build

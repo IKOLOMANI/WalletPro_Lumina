@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { Loader2, X } from 'lucide-react';
 import { forwardRef, useEffect, useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { initials } from '@/lib/format';
 
 export const cx = clsx;
@@ -146,7 +147,10 @@ export function Sheet({ open, onClose, title, children, wide }: { open: boolean;
     };
   }, [open, onClose]);
   if (!open) return null;
-  return (
+  // Rendered on <body>: a sheet opened from inside the sticky header (Demo button on a phone)
+  // would otherwise be positioned against the header, whose backdrop-filter makes it the
+  // containing block for position: fixed, and end up off-screen.
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label={title}>
       <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={onClose} />
       <div className={cx('relative max-h-[92vh] w-full overflow-y-auto rounded-t-2xl bg-surface p-5 shadow-2xl safe-bottom sm:rounded-2xl', wide ? 'sm:max-w-2xl' : 'sm:max-w-md')}>
@@ -158,7 +162,8 @@ export function Sheet({ open, onClose, title, children, wide }: { open: boolean;
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

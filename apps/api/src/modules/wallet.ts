@@ -39,19 +39,27 @@ onStkSuccess('group_contribution', async (c, stk, receipt) => {
 
 /** BL-032: the group's full history, identical for every member, newest first, keyset-paginated. */
 export async function groupHistory(c: pg.PoolClient | pg.Pool, groupId: string, opts: { before?: number; limit?: number; from?: string; to?: string }) {
+  // SCRUM-55: take the newest entries of each group account from the (account_id, id desc)
+  // index first, then join only that page. Joining every entry before sorting grew with the
+  // group's whole history (78 ms for 4,400 entries and climbing); this stays flat.
   const rows = await q(
     c,
     `select e.id as cursor, t.id, t.kind, t.description, t.external_ref, t.created_at, e.amount, a.kind as account_kind, a.name as account_name,
             u.full_name as by_name, t.reverses_id,
             (select r.id from ledger_transactions r where r.reverses_id = t.id) as reversed_by
-       from ledger_entries e
+       from accounts a
+       cross join lateral (
+         select le.id, le.transaction_id, le.amount
+           from ledger_entries le join ledger_transactions lt on lt.id = le.transaction_id
+          where le.account_id = a.id
+            and ($2::bigint is null or le.id < $2)
+            and ($3::date is null or (lt.created_at at time zone 'Africa/Nairobi')::date >= $3)
+            and ($4::date is null or (lt.created_at at time zone 'Africa/Nairobi')::date <= $4)
+          order by le.id desc
+          limit $5) e
        join ledger_transactions t on t.id = e.transaction_id
-       join accounts a on a.id = e.account_id
        left join users u on u.id = t.user_id
       where a.owner_group_id = $1
-        and ($2::bigint is null or e.id < $2)
-        and ($3::date is null or (t.created_at at time zone 'Africa/Nairobi')::date >= $3)
-        and ($4::date is null or (t.created_at at time zone 'Africa/Nairobi')::date <= $4)
       order by e.id desc
       limit $5`,
     [groupId, opts.before ?? null, opts.from ?? null, opts.to ?? null, opts.limit ?? 25],

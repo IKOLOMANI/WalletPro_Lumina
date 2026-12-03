@@ -33,7 +33,8 @@ Open the demo link on a phone (or a laptop with the browser narrowed). Everythin
    the request shows **Completed**.
 4. Optional failure case: as an official, **Payout** to `0711 000 999` → approve as all three →
    it fails, the money returns to the wallet, and every member sees the reason.
-5. Point out: requests expire after 72 hours (Demo → Clock → **+73 hours** shows it).
+5. Point out: requests expire after 72 hours. **Don't fast-forward yet** — it would also close Brian's
+   72-hour loan vote, which section 3 needs. Expiry is shown in section 4.
 
 ## 3. Loans (3 min)
 1. As Wanjiku: **Votes** tab → Brian's KES 8,000 school-fees loan → **For**.
@@ -43,11 +44,13 @@ Open the demo link on a phone (or a laptop with the browser narrowed). Everythin
 4. Show the eligibility rules: Brian → group → **Borrow** → try KES 200,000 — the 50%-of-free-balance
    rule fails and says exactly why.
 
-## 4. Time travel: interest and arrears (2 min)
-1. Demo → Clock & jobs → **+31 days**, then **+65 days**.
-2. As **Grace**: her loan is flagged 30+ days overdue, penalties were added, and because she consented
+## 4. Time travel: expiry, interest and arrears (2 min)
+1. As Wanjiku: **Payout** KES 1,500 to any number (e.g. `0722 000 111`) and leave it waiting.
+2. Demo → Clock & jobs → **+31 days**: the request on the **Requests** tab now shows **Expired**
+   (the 72-hour approval window passed). Then **+65 days**.
+3. As **Grace**: her loan is flagged 30+ days overdue, penalties were added, and because she consented
    at application, the arrears were taken from her savings (penalties → interest → principal).
-3. As **Wanjiku**: **Savings** → Flexi Save → **Statement** for last month: gross interest, 15% withholding tax, net credited.
+4. As **Wanjiku**: **Savings** → Flexi Save → **Statement**, pick last month: gross interest, 15% withholding tax, net credited.
 
 ## 5. Operations console (2 min) — switch to **David**
 1. **Overview**: ledger balanced (every transaction sums to zero), funds, loans, open items.
