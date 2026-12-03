@@ -7,6 +7,7 @@ import { runJobs } from '../jobs.js';
 import { handleStkCallback, mpesaReceipt, stkCallbackBody } from '../mpesa.js';
 import { hmac, newToken, normalisePhone } from '../security.js';
 import { onboardingStep } from './auth.js';
+import { resetDemoData } from '../seed.js';
 
 /**
  * Demo-only helpers (DEMO_MODE=true). They let one presenter play every role:
@@ -62,6 +63,15 @@ export default async function demoRoutes(app: FastifyInstance) {
   });
 
   app.post('/api/demo/jobs/run', { config: demo }, async () => runJobs());
+
+  // Put the demo back to freshly seeded data and the real-time clock (e.g. the morning of a demo).
+  // Admin only, so a viewer of the demo link can't wipe it mid-presentation. Signs everyone out.
+  app.post('/api/demo/reset', { config: { policy: { auth: 'user', roles: ['admin'] } } }, async (_req, reply) => {
+    if (!config.demoMode) throw notFound();
+    await resetDemoData();
+    reply.clearCookie(SESSION_COOKIE, { path: '/' });
+    return { ok: true };
+  });
 
   // Re-deliver an M-Pesa callback to show it is credited only once.
   app.post('/api/demo/mpesa/:checkoutId/replay', { config: demo }, async (req) => {
