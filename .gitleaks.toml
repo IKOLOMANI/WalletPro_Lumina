@@ -11,6 +11,7 @@ description = "Documented placeholders that are not secrets"
 regexes = [
   '''dev-only-secret-change-me''',            # apps/api/src/config.ts fallback; production refuses to start without APP_SECRET
   '''test-secret''',                          # apps/api/test/env.ts
+  '''dlr-key-test-1234''',                    # apps/api/test/outbox.test.ts (Africa's Talking delivery-report key, test only)
   '''local-compose-only''',                   # infra/docker-compose.monitoring.yml (local stack)
   '''postgres://postgres(:postgres)?@(localhost|127\.0\.0\.1|db):5432''',  # local and CI databases
 ]
