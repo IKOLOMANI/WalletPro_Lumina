@@ -2,6 +2,8 @@
 
 One page. The script itself is [`DEMO.md`](DEMO.md); this is what to do around it.
 
+**Demo link:** <https://walletpro-lumina.onrender.com>
+
 ## The day before
 - [ ] **Freeze merges.** Render deploys every merge to `main` straight to the demo service. After the
       final demo-fix merge, merge nothing until the demo is over.
