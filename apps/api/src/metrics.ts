@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { config } from './config.js';
 import { one, pool } from './db.js';
 
 /**
@@ -28,7 +29,9 @@ export async function metricsRoutes(app: FastifyInstance) {
               (select count(*) from recon_exceptions where status = 'open') as recon_open,
               (select count(*) from monitoring_alerts where status = 'open') as alerts_open,
               (select count(*) from users where kyc_status = 'in_review') as kyc_queue,
-              (select count(*) from outflow_requests where status = 'pending') as requests_pending`,
+              (select count(*) from outflow_requests where status = 'pending') as requests_pending,
+              (select count(*) from users where national_id_enc is not null and get_byte(national_id_enc, 0) <> $1) as pii_old_key`,
+      [config.pii.active],
     );
     const lines = [
       ['walletpro_ledger_sum_cents', 'Sum of all ledger entries; must be 0', m.ledger_sum],
@@ -43,6 +46,8 @@ export async function metricsRoutes(app: FastifyInstance) {
       ['walletpro_monitoring_alerts_open', 'Open transaction monitoring alerts', m.alerts_open],
       ['walletpro_kyc_review_queue', 'Users waiting for manual KYC review', m.kyc_queue],
       ['walletpro_outflow_requests_pending', 'Outflow requests awaiting approval', m.requests_pending],
+      ['walletpro_pii_rows_on_old_key', 'Rows with PII still encrypted under a key older than the active one', m.pii_old_key],
+      ['walletpro_pii_active_key_version', 'Version of the key that encrypts new PII', config.pii.active],
     ];
     reply.header('content-type', 'text/plain; version=0.0.4');
     return lines.map(([name, help, v]) => `# HELP ${name} ${help}\n# TYPE ${name} gauge\n${name} ${Number(v)}`).join('\n') + '\n';

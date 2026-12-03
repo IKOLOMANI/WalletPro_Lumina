@@ -38,6 +38,19 @@ npm test
 
 56 tests run against a real PostgreSQL database and follow the Jira acceptance criteria.
 
+End-to-end: `apps/web/e2e` walks through every step of [`docs/DEMO.md`](docs/DEMO.md) in Chromium at
+iPhone and desktop sizes, with axe-core WCAG 2.1 AA checks on key screens. It builds nothing itself and
+creates its own databases (`walletpro_e2e_iphone`, `walletpro_e2e_desktop`), so run it after a build:
+
+```sh
+npm run build
+npx playwright install chromium   # once
+npm run e2e -w apps/web
+```
+
+`E2E_ADMIN_DATABASE_URL` (default `postgres://postgres@127.0.0.1:5432/postgres`) must be allowed to
+create databases. CI runs the same suite on every pull request.
+
 ## Deploy (staging / demo)
 
 `render.yaml` is a Render blueprint: a Docker web service plus a PostgreSQL database in Frankfurt.
@@ -49,6 +62,19 @@ In Render choose **New → Blueprint**, pick this repository and apply. Every pu
 | `APP_SECRET` | Root secret for derived encryption and token keys (required in production) |
 | `DEMO_MODE` | `true` enables the seeded demo data and demo tools. Never set it on a real-money environment. |
 | `METRICS_TOKEN` | Optional bearer token for `/metrics` |
+| `PII_ENC_KEYS` | Optional extra PII encryption keys, `"2:<base64 32 bytes>,..."`; the highest encrypts new data |
+| `PII_ENC_ACTIVE` | Optional: the key version that encrypts new data, for staged rollouts |
+| `PII_HASH_KEY` | Optional base64 32-byte key for national ID hashes; pin it before rotating `APP_SECRET` |
+| `PII_REENCRYPT_BATCH` | Rows the re-encryption job moves per run (default 500) |
+
+Secrets come from the host's secret store, never from the repository. `docs/SECRETS.md` lists
+every secret and how to rotate it; CI runs gitleaks on every push, and
+`pip install pre-commit && pre-commit install` runs it before each commit.
+
+## Monitoring
+
+Alert rules, a Grafana dashboard and a local Prometheus/Alertmanager/Grafana stack live in
+`infra/`; see `infra/README.md` for how to run them and the alert runbook.
 
 ## Simulated integrations
 

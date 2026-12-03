@@ -1,5 +1,5 @@
 import { createCipheriv, createDecipheriv, createHmac, randomBytes, randomInt, scrypt as _scrypt, timingSafeEqual } from 'node:crypto';
-import { config } from './config.js';
+import { config, type PiiKeyring } from './config.js';
 
 function scrypt(pw: string, salt: Buffer, len: number): Promise<Buffer> {
   return new Promise((resolve, reject) => _scrypt(pw, salt, len, (err, key) => (err ? reject(err) : resolve(key))));
@@ -30,19 +30,29 @@ export function hashNationalId(id: string): string {
   return hmac(id.trim().toUpperCase(), config.keys.piiHash);
 }
 
-/** ...and the raw value is AES-256-GCM encrypted, with a version byte so keys can rotate. */
-export function encryptPii(plain: string): Buffer {
+/**
+ * ...and the raw value is AES-256-GCM encrypted. Layout: version byte | 12-byte IV | 16-byte
+ * tag | ciphertext. The version names the key (config.pii), so keys can rotate (BL-006).
+ */
+export function encryptPii(plain: string, keyring: PiiKeyring = config.pii, version = keyring.active): Buffer {
+  const key = keyring.keys.get(version);
+  if (!key) throw new Error(`PII key version ${version} is not configured`);
   const iv = randomBytes(12);
-  const c = createCipheriv('aes-256-gcm', config.keys.piiEncryption, iv);
+  const c = createCipheriv('aes-256-gcm', key, iv);
   const body = Buffer.concat([c.update(plain, 'utf8'), c.final()]);
-  return Buffer.concat([Buffer.from([1]), iv, c.getAuthTag(), body]);
+  return Buffer.concat([Buffer.from([version]), iv, c.getAuthTag(), body]);
 }
 
-export function decryptPii(blob: Buffer): string {
-  const iv = blob.subarray(1, 13);
-  const tag = blob.subarray(13, 29);
-  const d = createDecipheriv('aes-256-gcm', config.keys.piiEncryption, iv);
-  d.setAuthTag(tag);
+export function piiKeyVersion(blob: Buffer): number {
+  return blob[0];
+}
+
+export function decryptPii(blob: Buffer, keyring: PiiKeyring = config.pii): string {
+  const version = piiKeyVersion(blob);
+  const key = keyring.keys.get(version);
+  if (!key) throw new Error(`PII key version ${version} is not configured; it may have been retired before re-encryption finished`);
+  const d = createDecipheriv('aes-256-gcm', key, blob.subarray(1, 13));
+  d.setAuthTag(blob.subarray(13, 29));
   return Buffer.concat([d.update(blob.subarray(29)), d.final()]).toString('utf8');
 }
 

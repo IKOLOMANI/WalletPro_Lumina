@@ -6,6 +6,22 @@ on:
   pull_request:
 
 jobs:
+  secrets:
+    # SCRUM-10: fail the build if a secret is committed anywhere in the history.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: gitleaks (full history)
+        run: |
+          docker run --rm -v "$PWD:/repo" --entrypoint sh zricethezav/gitleaks:v8.21.2 -c \
+            'git config --global --add safe.directory /repo && gitleaks git --config /repo/.gitleaks.toml --redact --verbose --no-banner /repo'
+      - name: gitleaks (working tree)
+        run: |
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.21.2 \
+            dir --config /repo/.gitleaks.toml --redact --verbose --no-banner /repo
+
   app:
     runs-on: ubuntu-latest
     services:
@@ -32,6 +48,59 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
+
+  monitoring:
+    # SCRUM-9: alert rules, their unit tests and the monitoring config must stay valid.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Prometheus config and alert rules
+        run: docker run --rm -v "$PWD/infra:/infra" -w /infra --entrypoint promtool prom/prometheus:v2.53.2 check config prometheus.yml
+      - name: Alert rule unit tests (alerts fire on callback failures, stuck payouts, ledger imbalance)
+        run: docker run --rm -v "$PWD/infra:/infra" -w /infra --entrypoint promtool prom/prometheus:v2.53.2 test rules alerts.test.yml
+      - name: Check Alertmanager config
+        run: docker run --rm -v "$PWD/infra:/infra" -w /infra --entrypoint amtool prom/alertmanager:v0.27.0 check-config alertmanager.yml
+      - name: Check Grafana dashboard JSON and compose file
+        run: |
+          python3 -m json.tool infra/grafana/dashboards/walletpro.json > /dev/null
+          docker compose -f infra/docker-compose.monitoring.yml config --quiet
+
+  e2e:
+    # docs/DEMO.md walkthrough in a real browser at iPhone and desktop sizes, with axe-core
+    # accessibility checks (apps/web/e2e). Each project seeds its own demo database.
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      E2E_ADMIN_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+        working-directory: apps/web
+      - name: Demo walkthrough (Playwright + axe)
+        run: npx playwright test --trace retain-on-failure
+        working-directory: apps/web
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            apps/web/playwright-report
+            apps/web/test-results
+          retention-days: 7
 
   website:
     runs-on: ubuntu-latest

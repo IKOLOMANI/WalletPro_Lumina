@@ -1,0 +1,16 @@
+# Pre-commit hooks (SCRUM-10 / BL-006). One-time setup:
+#   pip install pre-commit && pre-commit install
+# Every commit is then scanned for secrets before it is created. CI runs the same gitleaks
+# config over the full history, so a skipped hook is still caught.
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.21.2
+    hooks:
+      - id: gitleaks
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: detect-private-key
+      - id: check-added-large-files
+        args: ['--maxkb=1024']
+      - id: check-merge-conflict
