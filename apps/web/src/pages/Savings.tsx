@@ -177,11 +177,11 @@ export function StatementPage() {
             {data.interest.pending ? (
               <p className="text-sm">Accrued so far: <strong>{kes(data.interest.gross, { decimals: true })}</strong>. It is credited after the month ends, less withholding tax.</p>
             ) : (
-              <dl className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-3 gap-3">
                 <Stat label="Gross" value={kes(data.interest.gross, { decimals: true })} />
                 <Stat label={`Tax (${pct(data.interest.wht_rate_bps)})`} value={kes(data.interest.tax, { decimals: true })} />
                 <Stat label="Net credited" value={kes(data.interest.net, { decimals: true })} tone="good" />
-              </dl>
+              </div>
             )}
             {!!data.accruals.length && <p className="mt-3 text-xs text-sub">{data.accruals.length} daily accruals, rounded to the cent, at {pct(data.accruals[data.accruals.length - 1].annual_rate_bps)} a year.</p>}
           </Card>

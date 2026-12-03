@@ -38,6 +38,19 @@ npm test
 
 56 tests run against a real PostgreSQL database and follow the Jira acceptance criteria.
 
+End-to-end: `apps/web/e2e` walks through every step of [`docs/DEMO.md`](docs/DEMO.md) in Chromium at
+iPhone and desktop sizes, with axe-core WCAG 2.1 AA checks on key screens. It builds nothing itself and
+creates its own databases (`walletpro_e2e_iphone`, `walletpro_e2e_desktop`), so run it after a build:
+
+```sh
+npm run build
+npx playwright install chromium   # once
+npm run e2e -w apps/web
+```
+
+`E2E_ADMIN_DATABASE_URL` (default `postgres://postgres@127.0.0.1:5432/postgres`) must be allowed to
+create databases. CI runs the same suite on every pull request.
+
 ## Deploy (staging / demo)
 
 `render.yaml` is a Render blueprint: a Docker web service plus a PostgreSQL database in Frankfurt.
@@ -57,6 +70,11 @@ In Render choose **New → Blueprint**, pick this repository and apply. Every pu
 Secrets come from the host's secret store, never from the repository. `docs/SECRETS.md` lists
 every secret and how to rotate it; CI runs gitleaks on every push, and
 `pip install pre-commit && pre-commit install` runs it before each commit.
+
+## Monitoring
+
+Alert rules, a Grafana dashboard and a local Prometheus/Alertmanager/Grafana stack live in
+`infra/`; see `infra/README.md` for how to run them and the alert runbook.
 
 ## Simulated integrations
 

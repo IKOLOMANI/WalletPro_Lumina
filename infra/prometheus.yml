@@ -1,0 +1,31 @@
+# Prometheus for WalletPro Lumina (SCRUM-9 / BL-005). Used by docker-compose.monitoring.yml.
+# For staging or production, point the target at the deployed API and give Prometheus the
+# METRICS_TOKEN (see the authorization block below and infra/README.md).
+global:
+  scrape_interval: 30s
+  evaluation_interval: 30s
+
+rule_files:
+  - alerts.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ['alertmanager:9093']
+
+scrape_configs:
+  - job_name: walletpro-api
+    metrics_path: /metrics
+    scrape_timeout: 10s
+    # When METRICS_TOKEN is set on the API, mount the token as a file and uncomment:
+    # authorization:
+    #   type: Bearer
+    #   credentials_file: /etc/prometheus/secrets/metrics_token
+    static_configs:
+      - targets: ['api:3000']
+        labels:
+          environment: local
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ['localhost:9090']
