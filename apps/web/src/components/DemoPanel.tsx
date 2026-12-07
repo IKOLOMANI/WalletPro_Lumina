@@ -72,6 +72,38 @@ export function SmsInbox({ phone }: { phone: string }) {
   );
 }
 
+/** Admin only: back to freshly seeded demo data and the real-time clock. Two taps, signs everyone out. */
+function ResetDemo() {
+  const qc = useQueryClient();
+  const nav = useNavigate();
+  const toast = useToast();
+  const { data: me } = useMe();
+  const [armed, setArmed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  if (!me?.user.roles.includes('admin')) return null;
+  const reset = async () => {
+    if (!armed) return setArmed(true);
+    setBusy(true);
+    try {
+      await post('/api/demo/reset');
+      qc.clear();
+      toast('Demo data reset. Sign in again (PIN 1357).', 'brand');
+      nav('/signin');
+    } catch (e: any) {
+      toast(e.message, 'bad');
+    } finally {
+      setBusy(false);
+      setArmed(false);
+    }
+  };
+  return (
+    <div className="space-y-2 border-t border-line pt-4">
+      <p className="text-sm text-sub">Reset puts every group, balance, vote and the clock back to the starting demo data. Use it before a demo, not during one.</p>
+      <Button variant="danger" block loading={busy} onClick={reset}>{armed ? 'Tap again to wipe and re-seed' : 'Reset demo data'}</Button>
+    </div>
+  );
+}
+
 function ClockTools() {
   const qc = useQueryClient();
   const toast = useToast();
@@ -112,6 +144,7 @@ function ClockTools() {
           Add an unmatched M-Pesa statement line
         </Button>
       </div>
+      <ResetDemo />
     </div>
   );
 }

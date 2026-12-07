@@ -1,7 +1,9 @@
 import type pg from 'pg';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { config } from './config.js';
 import { one, pool, q, today, tx } from './db.js';
+import { migrate } from './migrate.js';
 import { ensurePersonalWallet, post, systemAccount } from './ledger.js';
 import { mpesaReceipt } from './mpesa.js';
 import { evaluateMonitoring } from './monitoring.js';
@@ -123,6 +125,30 @@ export async function seed() {
 
     await q(c, `insert into notifications (user_id, kind, title, body, link) select id, 'welcome', 'Welcome to WalletPro Lumina', 'This is demo data. Sign in as any persona from the demo panel.', '/' from users`);
   });
+}
+
+/**
+ * Put the demo back to a freshly deployed state: drop every table, re-run the migrations and
+ * seed again. Used before a demo, because one walkthrough uses the seed up (votes, approvals,
+ * KYC review) and the demo clock only moves forward. DEMO_MODE only: never where real money moves.
+ * Holds the scheduler's advisory lock so no job runs against a half-rebuilt schema.
+ */
+export async function resetDemoData() {
+  if (!config.demoMode) throw new Error('resetDemoData refused: DEMO_MODE is off');
+  const c = await pool.connect();
+  try {
+    await c.query('select pg_advisory_lock(424242)');
+    try {
+      await c.query('drop schema public cascade; create schema public;');
+      await migrate(() => {});
+      await seed();
+    } finally {
+      await c.query('select pg_advisory_unlock(424242)');
+    }
+  } finally {
+    c.release();
+  }
+  console.log(`Demo data reset and re-seeded (PIN for every persona: ${DEMO_PIN})`);
 }
 
 export async function seedIfEmpty() {
