@@ -147,13 +147,14 @@ test('3.3 Brian sees his schedule and repays with M-Pesa', async () => {
   await expect(loan.getByText('Active')).toBeVisible({ timeout: 20_000 });
   await loan.click();
   await expect(page.getByRole('heading', { name: 'Repayment schedule' }).or(page.getByText('Repayment schedule'))).toBeVisible();
-  await expect(page.getByRole('table')).toContainText('Principal');
-  await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(4);
+  const schedule = page.getByRole('table', { name: 'Repayment schedule' }).or(page.getByRole('list', { name: 'Repayment schedule' }));
+  await expect(schedule).toContainText('Principal');
+  await expect(schedule.locator('tbody tr, li')).toHaveCount(4);
   await expectAccessible(page, 'Loan detail');
   await page.getByRole('button', { name: 'Repay with M-Pesa' }).click();
   const sheet = page.getByRole('dialog', { name: 'Repay loan' });
   await sheet.getByLabel('Amount').fill('2000');
-  await sheet.getByRole('button', { name: 'Pay with M-Pesa' }).click();
+  await sheet.getByRole('button', { name: /^Pay KES [\d,]+ with M-Pesa$/ }).click();
   const stk = page.getByRole('dialog', { name: 'Repay with M-Pesa' });
   await stk.getByLabel('Enter M-PESA PIN').fill('4321');
   await stk.getByRole('button', { name: 'Send' }).click();
@@ -165,7 +166,7 @@ test('3.3 Brian sees his schedule and repays with M-Pesa', async () => {
 test('3.4 Eligibility: KES 200,000 fails the 50%-of-free-balance rule and says why', async () => {
   await openGroup(page);
   await page.getByRole('link', { name: 'Borrow' }).click();
-  await expect(page.getByRole('heading', { name: 'Apply for a loan' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Borrow from/ })).toBeVisible();
   await page.getByRole('textbox', { name: 'Amount' }).fill('200000');
   await page.getByLabel('What is it for?').fill('Big plans');
   await expect(page.getByLabel('Failed').first()).toBeVisible();
@@ -195,7 +196,9 @@ test('4.2–4.3 +31 days: request Expired; +65 days: Grace overdue, penalties, s
   await loan.click();
   await expect(page.getByText(/More than 30 days overdue/)).toBeVisible();
   // Penalties were charged on the overdue instalments…
-  await expect(page.getByRole('table').getByRole('row').filter({ hasText: 'overdue' }).first()).toContainText(/KES [\d,.]+\s*overdue$/);
+  const schedule = page.getByRole('table', { name: 'Repayment schedule' }).or(page.getByRole('list', { name: 'Repayment schedule' }));
+  const overdueRow = schedule.locator('tbody tr, li').filter({ hasText: /overdue/i }).first();
+  await expect(overdueRow.locator('[data-penalty]')).toContainText(/KES [\d,.]+/);
   // …and the consented offset paid penalties → interest → principal from savings.
   await expect(page.getByText(/From savings \(consented offset\) · penalties KES [\d,.]+ → interest KES [\d,.]+ → principal/).first()).toBeVisible();
 });
@@ -206,12 +209,10 @@ test('4.4 Wanjiku: Flexi Save statement for last month shows gross, 15% tax, net
   await expectAccessible(page, 'Savings');
   const flexi = page.locator('div.p-4', { hasText: 'Flexi Save' }).first();
   await flexi.getByRole('link', { name: 'Statement' }).click();
-  await expect(page.getByRole('heading', { name: 'Statement' })).toBeVisible();
-  const month = page.getByLabel('Month');
-  const current = await month.inputValue();
-  const [y, m] = current.split('-').map(Number);
-  const prev = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`;
-  await month.fill(prev);
+  await expect(page.getByRole('heading', { name: /statement/i })).toBeVisible();
+  // Month chip → month sheet → the previous month (second in the list).
+  await page.getByRole('button', { name: /^Month:/ }).click();
+  await page.getByRole('dialog', { name: 'Statement month' }).locator('li button').nth(1).click();
   await expect(page.getByText('Gross')).toBeVisible();
   await expect(page.getByText('Tax (15%)')).toBeVisible();
   await expect(page.getByText('Net credited')).toBeVisible();
