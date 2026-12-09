@@ -2,122 +2,42 @@
 @tailwind components;
 @tailwind utilities;
 
-/* WalletPro Design System - Modern, trustworthy, community-focused */
-
+/* WalletPro "Lumina" tokens — same values as the web app (docs/design/mockups/tokens.css). */
 @layer base {
   :root {
-    /* Brand Colors - Dark Blue & White Theme */
-    --background: 0 0% 100%;
-    --foreground: 210 100% 20%;
-    
-    --card: 0 0% 100%;
-    --card-foreground: 210 100% 20%;
-    
-    --popover: 0 0% 100%;
-    --popover-foreground: 210 100% 20%;
-    
-    /* Primary: WalletPro Dark Blue */
-    --primary: 210 100% 20%;
-    --primary-foreground: 0 0% 100%;
-    --primary-light: 210 100% 85%;
-    --primary-dark: 210 100% 15%;
-    
-    /* Secondary & Accent */
-    --secondary: 210 20% 96%;
-    --secondary-foreground: 210 100% 20%;
-    
-    --muted: 210 20% 96%;
-    --muted-foreground: 210 50% 40%;
-    
-    --accent: 210 100% 95%;
-    --accent-foreground: 210 100% 20%;
-    
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 100%;
-    
-    --border: 210 20% 88%;
-    --input: 210 20% 88%;
-    --ring: 210 100% 20%;
-    
-    --radius: 0.75rem;
-    
-    /* WalletPro Custom Design Tokens */
-    --gradient-hero: linear-gradient(135deg, hsl(210, 100%, 20%) 0%, hsl(210, 100%, 15%) 100%);
-    --gradient-card: linear-gradient(145deg, hsl(0, 0%, 100%) 0%, hsl(210, 20%, 98%) 100%);
-    --gradient-feature: linear-gradient(120deg, hsl(210, 100%, 96%) 0%, hsl(210, 100%, 98%) 100%);
-    
-    /* Shadows */
-    --shadow-soft: 0 4px 6px -1px hsl(210, 100%, 20%, 0.1), 0 2px 4px -2px hsl(210, 100%, 20%, 0.05);
-    --shadow-medium: 0 10px 15px -3px hsl(210, 100%, 20%, 0.1), 0 4px 6px -4px hsl(210, 100%, 20%, 0.05);
-    --shadow-large: 0 20px 25px -5px hsl(210, 100%, 20%, 0.1), 0 8px 10px -6px hsl(210, 100%, 20%, 0.05);
-    --shadow-glow: 0 0 30px hsl(210, 100%, 20%, 0.15);
-    
-    /* Transitions */
-    --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    --transition-bounce: all 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
-
-    --sidebar-background: 0 0% 98%;
-
-    --sidebar-foreground: 240 5.3% 26.1%;
-
-    --sidebar-primary: 240 5.9% 10%;
-
-    --sidebar-primary-foreground: 0 0% 98%;
-
-    --sidebar-accent: 240 4.8% 95.9%;
-
-    --sidebar-accent-foreground: 240 5.9% 10%;
-
-    --sidebar-border: 220 13% 91%;
-
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --brand-50: 238 240 251; --brand-100: 220 224 247; --brand-200: 185 192 238; --brand-300: 142 153 224;
+    --brand-400: 99 112 207; --brand-500: 66 80 189; --brand-600: 50 64 166; --brand-700: 40 52 137;
+    --brand-800: 31 40 107; --brand-900: 23 29 79; --brand-950: 15 19 54;
+    --gold-50: 255 248 230; --gold-100: 253 237 196; --gold-300: 248 206 110; --gold-400: 245 185 65; --gold-500: 233 162 31; --gold-800: 122 74 0;
+    --n-0: 255 255 255; --n-25: 249 248 246; --n-50: 243 242 239; --n-100: 233 231 226; --n-200: 216 213 206;
+    --n-300: 186 182 173; --n-400: 140 136 128; --n-500: 107 104 98; --n-600: 82 79 74; --n-700: 58 56 52; --n-900: 24 23 21;
+    --pos-50: 231 246 238; --pos-500: 22 163 90; --pos-700: 14 122 67;
+    --neg-50: 254 237 236; --neg-500: 229 72 59; --neg-700: 180 35 24;
+    --mpesa: 35 133 47; --mpesa-50: 232 245 233;
+    --canvas: var(--n-25); --surface: var(--n-0); --sunken: var(--n-50); --line: var(--n-100);
+    --ink: var(--n-900); --ink-2: var(--n-600); --ink-3: var(--n-500);
+    --radius: 12px;
+    color-scheme: light;
   }
 
-  .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-
-    --primary: 210 40% 98%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 212.7 26.8% 83.9%;
-    --sidebar-background: 240 5.9% 10%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 224.3 76.3% 48%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
-  }
+  html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body { @apply bg-canvas font-sans text-ink antialiased; font-feature-settings: "tnum" 1; }
+  :focus-visible { outline: 2px solid rgb(var(--brand-500)); outline-offset: 2px; border-radius: 6px; }
+  ::selection { background: rgb(var(--gold-300)); color: rgb(var(--brand-950)); }
 }
 
-@layer base {
-  * {
-    @apply border-border;
-  }
-
-  body {
-    @apply bg-background text-foreground;
-  }
+@layer components {
+  .prose-lumina { @apply text-body text-ink-2; }
+  .prose-lumina h2 { @apply mt-10 text-title text-ink; }
+  .prose-lumina h3 { @apply mt-8 text-heading text-ink; }
+  .prose-lumina p { @apply mt-4; }
+  .prose-lumina ul { @apply mt-4 list-disc space-y-2 pl-6; }
+  .prose-lumina ol { @apply mt-4 list-decimal space-y-2 pl-6; }
+  .prose-lumina strong { @apply font-bold text-ink; }
+  .prose-lumina a { @apply font-semibold text-brand-600 underline underline-offset-2; }
+  .prose-lumina table { @apply mt-4 w-full overflow-hidden rounded-md text-small; }
+  .prose-lumina th { @apply bg-sunken px-3 py-2 text-left font-bold text-ink; }
+  .prose-lumina td { @apply border-t border-line px-3 py-2; }
+  .prose-lumina blockquote { @apply mt-6 rounded-md border-l-4 border-gold-400 bg-gold-50 px-4 py-3 text-ink; }
 }
