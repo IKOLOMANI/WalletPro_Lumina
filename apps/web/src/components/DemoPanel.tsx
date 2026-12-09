@@ -154,13 +154,22 @@ function ClockTools() {
  * item at the bottom of the desktop sidebar (system.md §4 Navigation).
  */
 /** `compact`: a 48 px icon button, for headers that are already full (group top bar). */
-export default function DemoPanel({ trigger, compact }: { trigger: 'header' | 'sidebar'; compact?: boolean }) {
+export default function DemoPanel({ trigger, compact }: { trigger: 'header' | 'sidebar' | 'card'; compact?: boolean }) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<'people' | 'sms' | 'clock'>('people');
   const { data: me } = useMe();
   return (
     <>
-      {trigger === 'header' && compact ? (
+      {trigger === 'card' ? (
+        <section className="rounded-lg border-2 border-dashed border-brand-200 bg-brand-50 p-4">
+          <p className="flex items-center gap-2 font-bold text-brand-700"><FlaskConical className="h-5 w-5" aria-hidden /> Demo tools</p>
+          <div className="mt-3 grid grid-cols-3 gap-2">
+            {([['people', 'Switch person'], ['sms', 'SMS inbox'], ['clock', 'Clock']] as const).map(([t, label]) => (
+              <button key={t} type="button" onClick={() => { setTab(t); setOpen(true); }} className="min-h-12 rounded-md bg-surface px-2 text-small font-semibold text-ink shadow-e1 hover:bg-sunken">{label}</button>
+            ))}
+          </div>
+        </section>
+      ) : trigger === 'header' && compact ? (
         <button onClick={() => setOpen(true)} className="grid h-12 w-12 place-items-center rounded-full text-brand-700 hover:bg-brand-50" aria-label="Open demo tools">
           <FlaskConical className="h-6 w-6" strokeWidth={1.75} aria-hidden />
         </button>
