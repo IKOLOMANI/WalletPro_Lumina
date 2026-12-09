@@ -99,6 +99,9 @@ test('2.4 Failed payout to 0711 000 999 returns the money and every member sees 
   for (const who of ['wanjiku', 'otieno', 'amina'] as const) {
     await switchTo(page, who);
     await page.getByRole('link', { name: 'Approvals' }).first().click();
+    // Screens load on demand, so wait for the list to settle before counting what is in it.
+    await expect(page.getByRole('heading', { name: 'Approvals', exact: true })).toBeVisible();
+    await expect(page.getByLabel('Loading')).toHaveCount(0);
     const pending = page.getByRole('link', { name: /Demo failure case/ });
     if ((await pending.count()) === 0) continue; // the requester may already have approved
     await page.locator('div.p-4', { has: pending }).getByRole('button', { name: 'Approve' }).click();
