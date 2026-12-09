@@ -11,7 +11,8 @@ import { Alert, Badge, Button, ButtonLink, Card, Empty, ErrorState, Field, Input
 type Account = { id: string; product: string; description: string; balance: number; available: number; annual_rate_bps: number; accrued_unpaid: number; interest_paid_net: number; tax_withheld: number; locked_until: string | null; min_balance: number; lock_days: number };
 type Product = { id: string; name: string; description: string; min_balance: number; lock_days: number; annual_rate_bps: number };
 
-export function SavingsPage() {
+/** `embedded`: shown inside the Money tab, which supplies the page title. */
+export function SavingsPage({ embedded }: { embedded?: boolean } = {}) {
   const qc = useQueryClient();
   const toast = useToast();
   const { now } = useClock();
@@ -35,7 +36,7 @@ export function SavingsPage() {
   };
   return (
     <div>
-      <h1 className="text-2xl font-bold tracking-tight">Savings</h1>
+      {!embedded && <h1 className="text-title">Savings</h1>}
       <p className="mt-1 text-ink-2">Your own money, separate from any group. Interest accrues daily and is paid monthly.</p>
 
       <Card className="mt-4 flex items-center gap-3 p-4">

@@ -52,16 +52,17 @@ export function buttonClass({ variant = 'primary', size = 'md', block }: StylePr
 /** The white "M-PESA" chip at the start of M-Pesa buttons. Decorative: the label says M-Pesa. */
 function MpesaChip() {
   return (
-    <span aria-hidden className="rounded-sm bg-white px-1.5 py-0.5 text-xs font-extrabold leading-none tracking-wide text-mpesa">
+    <span aria-hidden className="shrink-0 whitespace-nowrap rounded-sm bg-white px-1.5 py-1 text-xs font-extrabold leading-none tracking-wide text-mpesa">
       M-PESA
     </span>
   );
 }
 
-function Content({ variant, loading, children }: { variant?: ButtonVariant; loading?: boolean; children: ReactNode }) {
+// The chip needs room: md and lg M-Pesa buttons only (small ones sit in tight rows).
+function Content({ variant, size, loading, children }: { variant?: ButtonVariant; size?: ButtonSize; loading?: boolean; children: ReactNode }) {
   return (
     <>
-      {loading ? <Loader2 className="h-5 w-5 shrink-0 animate-spin" aria-hidden /> : variant === 'mpesa' && <MpesaChip />}
+      {loading ? <Loader2 className="h-5 w-5 shrink-0 animate-spin" aria-hidden /> : variant === 'mpesa' && size !== 'sm' && <MpesaChip />}
       {children}
     </>
   );
@@ -71,7 +72,7 @@ export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & StyleProps &
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(({ variant, size, block, loading, className, children, disabled, ...rest }, ref) => (
   <button ref={ref} disabled={disabled || loading} aria-busy={loading || undefined} className={buttonClass({ variant, size, block }, className)} {...rest}>
-    <Content variant={variant} loading={loading}>
+    <Content variant={variant} size={size} loading={loading}>
       {children}
     </Content>
   </button>
@@ -81,7 +82,7 @@ Button.displayName = 'Button';
 /** An in-app link styled as a button. Use instead of wrapping a <Button> in a <Link>. */
 export const ButtonLink = forwardRef<HTMLAnchorElement, LinkProps & StyleProps>(({ variant, size, block, className, children, ...rest }, ref) => (
   <Link ref={ref} className={buttonClass({ variant, size, block }, className)} {...rest}>
-    <Content variant={variant}>{children}</Content>
+    <Content variant={variant} size={size}>{children}</Content>
   </Link>
 ));
 ButtonLink.displayName = 'ButtonLink';
@@ -89,7 +90,7 @@ ButtonLink.displayName = 'ButtonLink';
 /** A plain anchor (downloads, API exports) styled as a button. */
 export const ButtonAnchor = forwardRef<HTMLAnchorElement, AnchorHTMLAttributes<HTMLAnchorElement> & StyleProps>(({ variant, size, block, className, children, ...rest }, ref) => (
   <a ref={ref} className={buttonClass({ variant, size, block }, className)} {...rest}>
-    <Content variant={variant}>{children}</Content>
+    <Content variant={variant} size={size}>{children}</Content>
   </a>
 ));
 ButtonAnchor.displayName = 'ButtonAnchor';

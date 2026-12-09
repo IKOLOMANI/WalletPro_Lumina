@@ -50,13 +50,14 @@ function LoanSummaryCard({ d }: { d: any }) {
   );
 }
 
-export function LoansPage() {
+/** `embedded`: shown inside the Money tab, which supplies the page title. */
+export function LoansPage({ embedded }: { embedded?: boolean } = {}) {
   const { data, isPending, isError, error, refetch, isFetching } = useQuery<{ items: any[] }>({ queryKey: ['loans'], queryFn: () => get('/api/loans') });
   const groups = useQuery<{ groups: any[] }>({ queryKey: ['groups'], queryFn: () => get('/api/groups') });
   const active = groups.data?.groups.filter((g) => g.status === 'active') ?? [];
   return (
     <div>
-      <h1 className="text-2xl font-bold tracking-tight">Loans</h1>
+      {!embedded && <h1 className="text-title">Loans</h1>}
       <p className="mt-1 text-ink-2">Borrow from your group's pool. Members vote, and all three officials release the money.</p>
       <div className="mt-5 space-y-3">
         {isPending ? <Card><SkeletonList rows={2} /></Card> : isError ? (

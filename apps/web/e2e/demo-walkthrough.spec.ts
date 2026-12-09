@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { advanceClock, closeSheet, expectAccessible, openDemo, openGroup, signIn, switchTo } from './helpers';
+import { advanceClock, closeSheet, expectAccessible, openDemo, openGroup, openMoney, signIn, switchTo } from './helpers';
 
 /**
  * docs/DEMO.md, step by step, at phone and desktop sizes. Steps depend on each other
@@ -140,7 +140,7 @@ test('3.2 Loan release: all three officials approve in Approvals', async () => {
 
 test('3.3 Brian sees his schedule and repays with M-Pesa', async () => {
   await switchTo(page, 'brian');
-  await page.getByRole('link', { name: 'Loans' }).first().click();
+  await openMoney(page, 'Loans');
   const loan = page.getByRole('link', { name: /School fees/ });
   await expect(loan.getByText('Active')).toBeVisible({ timeout: 20_000 });
   await loan.click();
@@ -187,7 +187,7 @@ test('4.2–4.3 +31 days: request Expired; +65 days: Grace overdue, penalties, s
   await advanceClock(page, '+65 days');
 
   await switchTo(page, 'grace');
-  await page.getByRole('link', { name: 'Loans' }).first().click();
+  await openMoney(page, 'Loans');
   const loan = page.getByRole('link', { name: /vegetable stall/i });
   await expect(loan.getByText('30+ days overdue')).toBeVisible();
   await loan.click();
@@ -200,7 +200,7 @@ test('4.2–4.3 +31 days: request Expired; +65 days: Grace overdue, penalties, s
 
 test('4.4 Wanjiku: Flexi Save statement for last month shows gross, 15% tax, net', async () => {
   await switchTo(page, 'wanjiku');
-  await page.getByRole('link', { name: 'Savings' }).first().click();
+  await openMoney(page, 'Savings');
   await expectAccessible(page, 'Savings');
   const flexi = page.locator('div.p-4', { hasText: 'Flexi Save' }).first();
   await flexi.getByRole('link', { name: 'Statement' }).click();

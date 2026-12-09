@@ -149,23 +149,23 @@ function ClockTools() {
   );
 }
 
-export default function DemoPanel({ inline }: { inline?: boolean }) {
+/**
+ * Demo tools (DEMO_MODE only). Never floats over content: a 40 px pill in the mobile header, an
+ * item at the bottom of the desktop sidebar (system.md §4 Navigation).
+ */
+export default function DemoPanel({ trigger }: { trigger: 'header' | 'sidebar' }) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<'people' | 'sms' | 'clock'>('people');
   const { data: me } = useMe();
   return (
     <>
-      {inline ? (
-        <button onClick={() => setOpen(true)} className="flex items-center gap-1 rounded-sm bg-ink px-2.5 py-1.5 text-caption font-semibold text-canvas" aria-label="Open demo tools">
-          <FlaskConical className="h-3.5 w-3.5" aria-hidden /> Demo
+      {trigger === 'header' ? (
+        <button onClick={() => setOpen(true)} className="flex h-10 items-center gap-1.5 rounded-full bg-brand-50 px-3.5 text-small font-bold text-brand-700 hover:bg-brand-100" aria-label="Open demo tools">
+          <FlaskConical className="h-4 w-4" aria-hidden /> Demo
         </button>
       ) : (
-        <button
-          onClick={() => setOpen(true)}
-          className="fixed bottom-6 right-6 z-40 flex items-center gap-2 rounded-full bg-ink px-4 py-2.5 text-sm font-semibold text-canvas shadow-e2"
-          aria-label="Open demo tools"
-        >
-          <FlaskConical className="h-4 w-4" aria-hidden /> Demo
+        <button onClick={() => setOpen(true)} className="flex h-12 w-full items-center gap-3 rounded-md px-3 text-body font-semibold text-gold-300 hover:bg-white/5" aria-label="Open demo tools">
+          <FlaskConical className="h-5 w-5" strokeWidth={1.75} aria-hidden /> Demo tools
         </button>
       )}
       <Sheet open={open} onClose={() => setOpen(false)} title="Demo tools">
