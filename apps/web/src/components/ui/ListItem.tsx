@@ -14,11 +14,13 @@ type ListItemProps = {
   /** Makes the whole row a link, with a chevron. */
   to?: string;
   onClick?: () => void;
+  /** Show the chevron on tappable rows (default). Turn off where an amount needs the room. */
+  chevron?: boolean;
   className?: string;
 };
 
 /** One row in a list card (system.md §4 Card / list). The whole row is the target. */
-export function ListItem({ title, meta, leading, trailing, to, onClick, className }: ListItemProps) {
+export function ListItem({ title, meta, leading, trailing, to, onClick, chevron = true, className }: ListItemProps) {
   const body = (
     <>
       {leading && <span className="shrink-0">{leading}</span>}
@@ -27,7 +29,7 @@ export function ListItem({ title, meta, leading, trailing, to, onClick, classNam
         {meta && <span className="mt-0.5 block truncate text-caption text-ink-3">{meta}</span>}
       </span>
       {trailing && <span className="shrink-0 text-right">{trailing}</span>}
-      {(to || onClick) && <ChevronRight className="h-5 w-5 shrink-0 text-ink-3" aria-hidden />}
+      {(to || onClick) && chevron && <ChevronRight className="h-5 w-5 shrink-0 text-ink-3" aria-hidden />}
     </>
   );
   const cls = cx('flex min-h-[72px] w-full items-center gap-3 px-4 py-3.5 text-left', (to || onClick) && 'transition hover:bg-sunken/60', className);

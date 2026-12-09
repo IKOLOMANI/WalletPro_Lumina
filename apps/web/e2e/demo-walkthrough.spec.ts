@@ -29,7 +29,8 @@ test('1. The group: home, wallet, contribute KES 5,000 through simulated M-Pesa'
   await expectAccessible(page, 'Home');
 
   await openGroup(page);
-  for (const label of ['Available', 'On hold', 'Lent out']) await expect(page.getByText(label, { exact: true })).toBeVisible();
+  for (const label of ['Available', 'On hold']) await expect(page.getByText(label, { exact: true })).toBeVisible();
+  await expect(page.getByText(/lent to members/)).toBeVisible();
   await expect(page.getByRole('tab', { name: /Activity/ })).toHaveAttribute('aria-selected', 'true');
   await expectAccessible(page, 'Group');
   const before = await availableKes(page);
@@ -84,7 +85,7 @@ test('2. Three-official approvals: welfare payout 1 → 2 → 3 of 3, then Compl
 
 async function requestPayout(p: Page, amount: string, phone: string, reason: string) {
   await openGroup(p);
-  await p.getByRole('button', { name: 'Payout' }).click();
+  await p.getByRole('button', { name: 'Payout', exact: true }).click();
   const sheet = p.getByRole('dialog', { name: 'Request a payout' });
   await sheet.getByLabel('Amount').fill(amount);
   await sheet.getByLabel('M-Pesa number').fill(phone);

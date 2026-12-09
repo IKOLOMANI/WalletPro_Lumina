@@ -153,13 +153,18 @@ function ClockTools() {
  * Demo tools (DEMO_MODE only). Never floats over content: a 40 px pill in the mobile header, an
  * item at the bottom of the desktop sidebar (system.md §4 Navigation).
  */
-export default function DemoPanel({ trigger }: { trigger: 'header' | 'sidebar' }) {
+/** `compact`: a 48 px icon button, for headers that are already full (group top bar). */
+export default function DemoPanel({ trigger, compact }: { trigger: 'header' | 'sidebar'; compact?: boolean }) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<'people' | 'sms' | 'clock'>('people');
   const { data: me } = useMe();
   return (
     <>
-      {trigger === 'header' ? (
+      {trigger === 'header' && compact ? (
+        <button onClick={() => setOpen(true)} className="grid h-12 w-12 place-items-center rounded-full text-brand-700 hover:bg-brand-50" aria-label="Open demo tools">
+          <FlaskConical className="h-6 w-6" strokeWidth={1.75} aria-hidden />
+        </button>
+      ) : trigger === 'header' ? (
         <button onClick={() => setOpen(true)} className="flex h-10 items-center gap-1.5 rounded-full bg-brand-50 px-3.5 text-small font-bold text-brand-700 hover:bg-brand-100" aria-label="Open demo tools">
           <FlaskConical className="h-4 w-4" aria-hidden /> Demo
         </button>

@@ -1,12 +1,13 @@
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowDownLeft, ArrowUpRight, Copy, Download, HandCoins, LogOut, Plus, Send, Target, UserPlus, Vote } from 'lucide-react';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { ArrowDownLeft, ArrowLeft, ArrowUpRight, CalendarDays, Check, ChevronDown, Copy, Download, FileText, HandCoins, LogOut, MoreVertical, Plus, Send, ShieldCheck, Target, UserPlus, Vote } from 'lucide-react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { get, post, put } from '@/lib/api';
-import { date, dateTime, kes, KIND_LABEL, pct, SEAT_LABEL, timeLeft } from '@/lib/format';
-import { useAction, useClock, useMe, useToast } from '@/lib/hooks';
+import { date, dateTime, dayLabel, kes, KIND_LABEL, pct, phone, SEAT_LABEL, time, timeLeft } from '@/lib/format';
+import { useAction, useClock, useHealth, useMe, useToast } from '@/lib/hooks';
+import DemoPanel from '@/components/DemoPanel';
 import { StkSheet, type Checkout } from '@/components/Mpesa';
-import { Alert, Avatar, Badge, Button, ButtonAnchor, Card, Empty, Field, Input, PageLoader, Progress, SectionTitle, Select, Sheet, Stat, Tabs, cx } from '@/components/ui';
+import { Alert, Avatar, Badge, Button, ButtonAnchor, ButtonLink, Card, EmptyState, ErrorState, Field, GroupAvatar, HeroCard, HeroSkeleton, Input, ListIcon, ListItem, Money, Progress, SectionTitle, Select, Sheet, Skeleton, SkeletonList, Stat, Tabs, cx } from '@/components/ui';
 import { GroupStatus } from './Home';
 import { RequestCard } from './Approvals';
 
@@ -24,78 +25,96 @@ type Summary = {
 
 type Tab = 'activity' | 'requests' | 'votes' | 'members' | 'loans' | 'pots';
 
+type MenuPanel = 'loans' | 'pots' | 'leave' | null;
+
 export default function GroupPage() {
   const { id } = useParams();
   const [params, setParams] = useSearchParams();
-  const tab = (params.get('tab') as Tab) || 'activity';
-  const { data, isLoading, error } = useQuery<Summary, Error>({ queryKey: ['group', id], queryFn: () => get(`/api/groups/${id}`), retry: false });
-  const [sheet, setSheet] = useState<null | 'contribute' | 'payout' | 'invite'>(null);
+  const raw = params.get('tab');
+  // Loans and Pots moved from tabs to the group menu (group.md); old links open those panels.
+  const tab: Tab = raw === 'requests' || raw === 'votes' || raw === 'members' ? raw : 'activity';
+  const panel: MenuPanel = raw === 'loans' || raw === 'pots' ? raw : null;
+  const { data, isPending, isError, error, refetch, isFetching } = useQuery<Summary, Error>({ queryKey: ['group', id], queryFn: () => get(`/api/groups/${id}`), retry: false });
+  const [sheet, setSheet] = useState<null | 'contribute' | 'payout' | 'invite' | 'menu'>(null);
+  const [menuPanel, setMenuPanel] = useState<MenuPanel>(null);
   const [checkout, setCheckout] = useState<Checkout | null>(null);
+  const openPanel = panel ?? menuPanel;
+  const closePanel = () => {
+    setMenuPanel(null);
+    if (panel) setParams({}, { replace: true });
+  };
 
-  if (isLoading) return <PageLoader />;
-  if (error || !data) return <Card className="p-6"><Alert>{error?.message ?? 'Group not found'}</Alert></Card>;
+  if (isPending) return <GroupSkeleton />;
+  if (isError) return <Card><ErrorState title="We couldn't load this group" error={error} onRetry={() => refetch()} retrying={isFetching} /></Card>;
   const g = data.group;
   const active = g.status === 'active';
   const isOfficial = !!data.mySeat;
+  const role = data.mySeat ? SEAT_LABEL[data.mySeat] : 'Member';
+  const canInvite = !active || isOfficial;
 
   return (
     <div>
-      <div className="flex items-start justify-between gap-3">
+      <GroupHeader name={g.name} caption={`${role} · ${data.members.length} members`} status={g.status} onMenu={() => setSheet('menu')} />
+
+      <div className="grid gap-5 lg:grid-cols-[1fr_1.1fr] lg:gap-8">
+        <div className="min-w-0 space-y-4">
+          <WalletHero data={data} />
+          {!active && <OfficialsSetup data={data} />}
+          {active && !data.allSeatsFilled && <Alert tone="warn">An official seat is vacant. Payouts are paused until members vote someone in (Votes tab).</Alert>}
+          {active && (
+            <>
+              <Button variant="mpesa" size="lg" block onClick={() => setSheet('contribute')}>Contribute</Button>
+              <div className="flex gap-2 sm:gap-3">
+                <ButtonLink to={`/groups/${g.id}/borrow`} variant="secondary" className="flex-1 !px-2"><HandCoins className="h-5 w-5" aria-hidden /> Borrow</ButtonLink>
+                {isOfficial && <Button variant="secondary" className="flex-1 !px-2" onClick={() => setSheet('payout')}><ArrowUpRight className="h-5 w-5" aria-hidden /> Payout</Button>}
+                {canInvite && <Button variant="secondary" className="flex-1 !px-2" onClick={() => setSheet('invite')}><UserPlus className="h-5 w-5" aria-hidden /> Invite</Button>}
+              </div>
+            </>
+          )}
+          {!active && canInvite && <Button variant="secondary" block onClick={() => setSheet('invite')}><UserPlus className="h-5 w-5" aria-hidden /> Invite members</Button>}
+          {/* [API] "December contributions · 4 of 5 paid" needs per-member paid status; hidden until then. */}
+        </div>
+
         <div className="min-w-0">
-          <h1 className="truncate text-2xl font-bold tracking-tight">{g.name}</h1>
-          <p className="text-ink-2">{g.purpose}</p>
+          <div className="sticky top-0 z-10 -mx-4 bg-canvas px-4 lg:mx-0 lg:px-0">
+            <Tabs
+              label="Group"
+              value={tab}
+              onChange={(t) => setParams(t === 'activity' ? {} : { tab: t }, { replace: true })}
+              items={[
+                { value: 'activity', label: 'Activity' },
+                { value: 'requests', label: 'Requests', count: data.pending.requests },
+                { value: 'votes', label: 'Votes', count: data.pending.proposals },
+                { value: 'members', label: 'Members' },
+              ]}
+            />
+          </div>
+          <div className="mt-4" role="tabpanel" aria-label={tab}>
+            {tab === 'activity' && <Activity groupId={g.id} />}
+            {tab === 'requests' && <Requests groupId={g.id} canCreate={active && isOfficial} onNew={() => setSheet('payout')} />}
+            {tab === 'votes' && <Votes data={data} />}
+            {tab === 'members' && <Members data={data} />}
+          </div>
         </div>
-        <GroupStatus status={g.status} />
       </div>
 
-      <Card className="mt-4 overflow-hidden">
-        <div className="bg-brand-700 p-5 text-white">
-          <p className="text-sm opacity-80">Group wallet</p>
-          <p className="mt-1 text-3xl font-bold tabular">{kes(data.wallet.balance)}</p>
-          <p className="mt-1 text-sm opacity-80">
-            {kes(g.contribution_amount)} {g.contribution_frequency} · {data.members.length} members{data.mySeat && <> · you are {SEAT_LABEL[data.mySeat]}</>}
-          </p>
-        </div>
-        <div className="grid grid-cols-3 divide-x divide-line">
-          <div className="p-3.5"><Stat label="Available" value={kes(data.wallet.available)} /></div>
-          <div className="p-3.5"><Stat label="On hold" value={kes(data.wallet.reserved)} sub="pending requests" /></div>
-          <div className="p-3.5"><Stat label="Lent out" value={kes(data.wallet.loans_outstanding)} /></div>
-        </div>
-      </Card>
-
-      {!active && <OfficialsSetup data={data} />}
-      {active && !data.allSeatsFilled && <div className="mt-3"><Alert tone="warn">An official seat is vacant. Payouts are paused until members vote someone in (Votes tab).</Alert></div>}
-
-      <div className="mt-4 grid grid-cols-4 gap-2">
-        <ActionButton icon={ArrowDownLeft} label="Contribute" onClick={() => setSheet('contribute')} disabled={!active} />
-        <ActionButton icon={ArrowUpRight} label="Payout" onClick={() => setSheet('payout')} disabled={!active || !isOfficial} />
-        <ActionButton icon={HandCoins} label="Borrow" to={`/groups/${g.id}/borrow`} disabled={!active} />
-        <ActionButton icon={UserPlus} label="Invite" onClick={() => setSheet('invite')} disabled={active && !isOfficial} />
-      </div>
-
-      <div className="mt-5">
-        <Tabs
-          value={tab}
-          onChange={(t) => setParams({ tab: t }, { replace: true })}
-          items={[
-            { value: 'activity', label: 'Activity' },
-            { value: 'requests', label: 'Requests', count: data.pending.requests },
-            { value: 'votes', label: 'Votes', count: data.pending.proposals },
-            { value: 'members', label: 'Members' },
-            { value: 'loans', label: 'Loans' },
-            { value: 'pots', label: 'Pots' },
-          ]}
-        />
-      </div>
-      <div className="mt-4">
-        {tab === 'activity' && <Activity groupId={g.id} />}
-        {tab === 'requests' && <Requests groupId={g.id} />}
-        {tab === 'votes' && <Votes data={data} />}
-        {tab === 'members' && <Members data={data} />}
-        {tab === 'loans' && <GroupLoans data={data} />}
-        {tab === 'pots' && <Pots data={data} onContribute={() => setSheet('contribute')} />}
-      </div>
-
+      <GroupMenu
+        open={sheet === 'menu'}
+        data={data}
+        canInvite={canInvite}
+        onClose={() => setSheet(null)}
+        onPick={(p) => {
+          setSheet(p === 'invite' ? 'invite' : null);
+          if (p !== 'invite') setMenuPanel(p);
+        }}
+      />
+      <Sheet open={openPanel === 'loans'} onClose={closePanel} title="Group loans" caption={g.name} wide>
+        <GroupLoans data={data} />
+      </Sheet>
+      <Sheet open={openPanel === 'pots'} onClose={closePanel} title="Savings pots" caption={g.name} wide>
+        <Pots data={data} onContribute={() => { closePanel(); setSheet('contribute'); }} />
+      </Sheet>
+      <LeaveSheet open={openPanel === 'leave'} data={data} onClose={closePanel} />
       <ContributeSheet open={sheet === 'contribute'} data={data} onClose={() => setSheet(null)} onCheckout={(c) => { setSheet(null); setCheckout(c); }} />
       <PayoutSheet open={sheet === 'payout'} data={data} onClose={() => setSheet(null)} />
       <InviteSheet open={sheet === 'invite'} groupId={g.id} onClose={() => setSheet(null)} />
@@ -104,15 +123,117 @@ export default function GroupPage() {
   );
 }
 
-function ActionButton({ icon: Icon, label, onClick, to, disabled }: { icon: typeof Send; label: string; onClick?: () => void; to?: string; disabled?: boolean }) {
-  const inner = (
-    <span className={cx('flex flex-col items-center gap-1.5 rounded-lg border border-line bg-surface py-3 text-caption font-semibold shadow-e1 transition', disabled ? 'opacity-40' : 'hover:border-brand-600/40 active:scale-[0.97]')}>
-      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-50 text-brand-600"><Icon className="h-[18px] w-[18px]" aria-hidden /></span>
-      {label}
-    </span>
+/** Top bar: back, group name + "Role · N members", menu (group.md §1). Desktop: 56 px avatar + title. */
+function GroupHeader({ name, caption, status, onMenu }: { name: string; caption: string; status: string; onMenu: () => void }) {
+  const nav = useNavigate();
+  const { data: health } = useHealth();
+  return (
+    <header className="-mx-4 mb-4 flex items-center gap-1 px-2 pt-2 lg:mx-0 lg:mb-6 lg:gap-4 lg:px-0 lg:pt-8">
+      <button type="button" onClick={() => (history.length > 1 ? nav(-1) : nav('/groups'))} className="grid h-12 w-12 shrink-0 place-items-center rounded-full text-ink hover:bg-sunken lg:hidden" aria-label="Back">
+        <ArrowLeft className="h-6 w-6" strokeWidth={1.75} />
+      </button>
+      <span className="hidden lg:block"><GroupAvatar name={name} size={56} /></span>
+      <div className="min-w-0 flex-1">
+        <h1 className="truncate text-heading lg:text-title">{name}</h1>
+        <p className="flex items-center gap-2 text-caption text-ink-3 lg:text-small">
+          {caption}
+          {status !== 'active' && <GroupStatus status={status} />}
+        </p>
+      </div>
+      {health?.demoMode && <span className="lg:hidden"><DemoPanel trigger="header" compact /></span>}
+      <button type="button" onClick={onMenu} className="grid h-12 w-12 shrink-0 place-items-center rounded-full text-ink hover:bg-sunken lg:bg-surface lg:shadow-e1" aria-label="Group menu">
+        <MoreVertical className="h-6 w-6" strokeWidth={1.75} />
+      </button>
+    </header>
   );
-  if (to && !disabled) return <Link to={to}>{inner}</Link>;
-  return <button onClick={onClick} disabled={disabled} aria-disabled={disabled}>{inner}</button>;
+}
+
+/** Indigo wallet hero with the balance breakdown (system.md §4 Balance breakdown). */
+function WalletHero({ data }: { data: Summary }) {
+  const w = data.wallet;
+  const total = Math.max(1, w.available + w.reserved);
+  return (
+    <HeroCard label="Group wallet">
+      <Money cents={w.balance} size="xl" className="mt-1 block" />
+      {data.group.status !== 'active' && <p className="mt-2 text-small text-brand-200">This group starts when all three officials accept.</p>}
+      <div className="mt-5 flex h-2.5 gap-1 overflow-hidden" aria-hidden>
+        <span className="rounded-full bg-white" style={{ width: `${(w.available / total) * 100}%` }} />
+        {w.reserved > 0 && <span className="rounded-full bg-gold-400" style={{ width: `${(w.reserved / total) * 100}%` }} />}
+      </div>
+      <div className="mt-4 grid grid-cols-2 gap-4">
+        <div>
+          <p className="flex items-center gap-1.5 text-small text-brand-200"><span className="h-2 w-2 shrink-0 rounded-full bg-white" aria-hidden />Available</p>
+          <p className="text-body font-bold tabular sm:text-heading">{kes(w.available)}</p>
+        </div>
+        <div>
+          <p className="flex items-center gap-1.5 text-small text-brand-200"><span className="h-2 w-2 shrink-0 rounded-full bg-gold-400" aria-hidden />On hold</p>
+          <p className="text-body font-bold tabular sm:text-heading">{kes(w.reserved)}</p>
+        </div>
+      </div>
+      <div className="mt-4 space-y-2 border-t border-white/10 pt-4 text-small text-brand-200">
+        {w.loans_outstanding > 0 && <p>Plus {kes(w.loans_outstanding)} lent to members</p>}
+        <p className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 shrink-0 text-gold-300" aria-hidden />Every payout needs all 3 officials</p>
+      </div>
+    </HeroCard>
+  );
+}
+
+function GroupSkeleton() {
+  return (
+    <div className="pt-3 lg:pt-8" role="status" aria-label="Loading">
+      <div className="mb-4 flex items-center gap-3"><Skeleton className="h-12 w-12 rounded-md" /><span className="flex-1 space-y-2"><Skeleton className="h-5 w-1/2" /><Skeleton className="h-3 w-1/3" /></span></div>
+      <div className="grid gap-5 lg:grid-cols-[1fr_1.1fr] lg:gap-8">
+        <div className="space-y-4"><HeroSkeleton /><Skeleton className="h-14 w-full rounded-md" /></div>
+        <Card><SkeletonList rows={4} /></Card>
+      </div>
+    </div>
+  );
+}
+
+/** Group menu (⋮): loans, pots, invite, leave (group.md §Group menu). */
+function GroupMenu({ open, data, canInvite, onClose, onPick }: { open: boolean; data: Summary; canInvite: boolean; onClose: () => void; onPick: (p: 'loans' | 'pots' | 'invite' | 'leave') => void }) {
+  const items: { key: 'loans' | 'pots' | 'invite' | 'leave'; label: string; meta: string; icon: ReactNode; tone?: 'out' }[] = [
+    { key: 'loans', label: 'Group loans', meta: 'Loans, loan rules and applying', icon: <HandCoins aria-hidden /> },
+    { key: 'pots', label: 'Savings pots', meta: `${data.pots.length} pot${data.pots.length === 1 ? '' : 's'}`, icon: <Target aria-hidden /> },
+    ...(canInvite ? [{ key: 'invite' as const, label: 'Invite members', meta: 'By phone or share link', icon: <UserPlus aria-hidden /> }] : []),
+    { key: 'leave', label: 'Leave group', meta: 'Your savings stay yours', icon: <LogOut aria-hidden />, tone: 'out' },
+  ];
+  return (
+    <Sheet open={open} onClose={onClose} title="Group menu" caption={data.group.name}>
+      <ul className="-mx-5 divide-y divide-line">
+        {items.map((i) => (
+          <li key={i.key}>
+            <ListItem onClick={() => onPick(i.key)} leading={<ListIcon tone={i.tone ?? 'group'}>{i.icon}</ListIcon>} title={i.label} meta={i.meta} />
+          </li>
+        ))}
+      </ul>
+    </Sheet>
+  );
+}
+
+function LeaveSheet({ open, data, onClose }: { open: boolean; data: Summary; onClose: () => void }) {
+  const nav = useNavigate();
+  const qc = useQueryClient();
+  const toast = useToast();
+  const leave = async () => {
+    try {
+      await post(`/api/groups/${data.group.id}/leave`);
+      toast(`You left ${data.group.name}`, 'brand');
+      qc.invalidateQueries();
+      nav('/groups');
+    } catch (e: any) {
+      toast(e.message, 'bad');
+    }
+  };
+  return (
+    <Sheet open={open} onClose={onClose} title="Leave group" caption={data.group.name}>
+      <p className="text-small text-ink-2">Your personal savings stay yours. Any unpaid loan from this group stays on record and must still be repaid.{data.mySeat && ' Your official seat will become vacant and payouts will pause until it is filled.'}</p>
+      <div className="mt-5 grid grid-cols-2 gap-3">
+        <Button variant="secondary" onClick={onClose}>Cancel</Button>
+        <Button variant="danger" onClick={leave}><LogOut className="h-5 w-5" aria-hidden /> Leave</Button>
+      </div>
+    </Sheet>
+  );
 }
 
 function OfficialsSetup({ data }: { data: Summary }) {
@@ -168,61 +289,123 @@ function OfficialsSetup({ data }: { data: Summary }) {
 }
 
 // ---------------- Activity (BL-032, BL-034) ----------------
+type Txn = { cursor: number; id?: string; ledger_txn_id?: string; kind: string; description: string; amount: number; created_at: string; external_ref: string | null; account_kind: string; account_name: string; reverses_id: string | null; reversed_by: string | null };
+
+/** The last 12 calendar months, newest first, as { value: 'YYYY-MM', from, to, label }. */
+function recentMonths(now: Date) {
+  return Array.from({ length: 12 }, (_, i) => {
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1));
+    const end = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0));
+    const iso = (x: Date) => x.toISOString().slice(0, 10);
+    return { value: iso(d).slice(0, 7), from: iso(d), to: iso(end), label: d.toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }) };
+  });
+}
+
 function Activity({ groupId }: { groupId: string }) {
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
-  const qs = `${from ? `&from=${from}` : ''}${to ? `&to=${to}` : ''}`;
-  const q = useInfiniteQuery<{ items: any[]; nextCursor: number | null }>({
-    queryKey: ['history', groupId, from, to],
+  const { now } = useClock();
+  const months = recentMonths(now);
+  const [month, setMonth] = useState<string>(''); // '' = all time
+  const [picking, setPicking] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [detail, setDetail] = useState<Txn | null>(null);
+  const m = months.find((x) => x.value === month);
+  const qs = m ? `&from=${m.from}&to=${m.to}` : '';
+  const q = useInfiniteQuery<{ items: Txn[]; nextCursor: number | null }>({
+    queryKey: ['history', groupId, month],
     queryFn: ({ pageParam }) => get(`/api/groups/${groupId}/transactions?${pageParam ? `before=${pageParam}` : ''}${qs}`),
     initialPageParam: null as number | null,
     getNextPageParam: (last) => last.nextCursor,
   });
   const items = q.data?.pages.flatMap((p) => p.items) ?? [];
+  const days: [string, Txn[]][] = [];
+  for (const t of items) {
+    const d = dayLabel(t.created_at, now);
+    const last = days[days.length - 1];
+    if (last && last[0] === d) last[1].push(t);
+    else days.push([d, [t]]);
+  }
   return (
     <div>
-      <div className="mb-3 flex flex-wrap items-end gap-2">
-        <label className="text-caption text-ink-2">From<Input type="date" size="sm" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
-        <label className="text-caption text-ink-2">To<Input type="date" size="sm" value={to} onChange={(e) => setTo(e.target.value)} /></label>
-        <div className="ml-auto flex gap-2">
-          <ButtonAnchor href={`/api/groups/${groupId}/transactions/export?format=csv${qs}`} size="sm" variant="secondary"><Download className="h-4 w-4" aria-hidden /> CSV</ButtonAnchor>
-          <ButtonAnchor href={`/api/groups/${groupId}/transactions/export?format=pdf${qs}`} size="sm" variant="secondary"><Download className="h-4 w-4" aria-hidden /> PDF</ButtonAnchor>
-        </div>
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <button type="button" onClick={() => setPicking(true)} className="flex h-10 items-center gap-2 rounded-full bg-surface px-4 text-small font-semibold text-ink-2 shadow-e1 hover:text-ink">
+          <CalendarDays className="h-4 w-4 text-brand-600" aria-hidden />
+          {m ? m.label : 'All time'}
+          <ChevronDown className="h-4 w-4" aria-hidden />
+        </button>
+        <Button variant="ghost" className="-mr-3" onClick={() => setExporting(true)}><Download className="h-4 w-4" aria-hidden /> Statement</Button>
       </div>
-      {q.isLoading ? (
-        <PageLoader />
+      {q.isPending ? (
+        <Card><SkeletonList rows={4} /></Card>
+      ) : q.isError ? (
+        <Card><ErrorState title="We couldn't load the activity" error={q.error} onRetry={() => q.refetch()} retrying={q.isFetching} home={false} /></Card>
       ) : items.length ? (
-        <Card className="divide-y divide-line">
-          {items.map((t) => (
-            <div key={t.cursor} className="flex items-start gap-3 px-4 py-3">
-              <span className={cx('mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full', t.amount > 0 ? 'bg-pos-50 text-pos-700' : 'bg-sunken text-ink-2')}>
-                {t.amount > 0 ? <ArrowDownLeft className="h-4 w-4" aria-hidden /> : <ArrowUpRight className="h-4 w-4" aria-hidden />}
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className={cx('text-sm font-medium', t.reversed_by && 'line-through decoration-ink-2/60')}>{t.description}</p>
-                <p className="text-caption text-ink-2">
-                  {KIND_LABEL[t.kind] ?? t.kind} · {dateTime(t.created_at)}
-                  {t.external_ref && <> · {t.external_ref}</>}
-                  {t.account_kind === 'group_pot' && <> · {t.account_name.split(': ')[1]}</>}
-                </p>
-                {t.reverses_id && <Badge tone="warn" className="mt-1">Reverses an earlier entry</Badge>}
-                {t.reversed_by && <Badge tone="neutral" className="mt-1">Reversed</Badge>}
-              </div>
-              <p className={cx('whitespace-nowrap font-semibold tabular', t.amount > 0 ? 'text-pos-700' : 'text-ink')}>{kes(t.amount, { sign: true })}</p>
+        <Card className="pb-1">
+          {days.map(([d, list]) => (
+            <div key={d}>
+              <p className="px-4 pt-4 text-caption text-ink-3">{d}</p>
+              <ul className="divide-y divide-line">
+                {list.map((t) => (
+                  <li key={t.cursor}>
+                    <ListItem
+                      onClick={() => setDetail(t)}
+                      chevron={false}
+                      leading={<ListIcon tone={t.amount > 0 ? 'in' : 'neutral'}>{t.amount > 0 ? <ArrowDownLeft aria-hidden /> : <ArrowUpRight aria-hidden />}</ListIcon>}
+                      title={<span className={cx(t.reversed_by && 'line-through decoration-ink-3')}>{t.description}</span>}
+                      meta={`${KIND_LABEL[t.kind] ?? t.kind} · ${time(t.created_at)}${t.reversed_by ? ' · Reversed' : t.reverses_id ? ' · Reversal' : ''}`}
+                      trailing={<Money cents={t.amount} sign tone="auto" size="md" />}
+                    />
+                  </li>
+                ))}
+              </ul>
             </div>
           ))}
           {q.hasNextPage && (
-            <div className="p-3"><Button variant="ghost" block loading={q.isFetchingNextPage} onClick={() => q.fetchNextPage()}>Load more</Button></div>
+            <div className="p-3"><Button variant="secondary" block loading={q.isFetchingNextPage} onClick={() => q.fetchNextPage()}>Load more</Button></div>
           )}
         </Card>
       ) : (
-        <Card><Empty title="No transactions yet">Contributions, payouts and loans will appear here — the same list for every member.</Empty></Card>
+        <Card><EmptyState icon={<ArrowDownLeft />} title="No money has moved yet">Contributions appear here the moment M-Pesa confirms.</EmptyState></Card>
       )}
+
+      <Sheet open={picking} onClose={() => setPicking(false)} title="Show activity for">
+        <ul className="-mx-5 divide-y divide-line">
+          {[{ value: '', label: 'All time' }, ...months].map((x) => (
+            <li key={x.value}>
+              <button type="button" onClick={() => { setMonth(x.value); setPicking(false); }} className="flex min-h-12 w-full items-center justify-between px-5 py-3 text-left text-body hover:bg-sunken/60" aria-pressed={month === x.value}>
+                {x.label}
+                {month === x.value && <Check className="h-5 w-5 text-brand-600" aria-hidden />}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </Sheet>
+      <Sheet open={exporting} onClose={() => setExporting(false)} title="Download statement" caption={m ? m.label : 'All time'}>
+        <p className="text-small text-ink-2">The same list every member sees, for the period you chose.</p>
+        <div className="mt-4 grid grid-cols-2 gap-3">
+          <ButtonAnchor href={`/api/groups/${groupId}/transactions/export?format=pdf${qs}`} variant="secondary"><FileText className="h-5 w-5" aria-hidden /> PDF</ButtonAnchor>
+          <ButtonAnchor href={`/api/groups/${groupId}/transactions/export?format=csv${qs}`} variant="secondary"><Download className="h-5 w-5" aria-hidden /> CSV</ButtonAnchor>
+        </div>
+      </Sheet>
+      <Sheet open={!!detail} onClose={() => setDetail(null)} title={detail ? KIND_LABEL[detail.kind] ?? 'Transaction' : ''} caption={detail ? dateTime(detail.created_at) : undefined}>
+        {detail && (
+          <div>
+            <Money cents={detail.amount} sign tone="auto" size="lg" />
+            <p className="mt-1 text-body">{detail.description}</p>
+            <dl className="mt-4 divide-y divide-line rounded-md bg-sunken text-small">
+              {detail.external_ref && <div className="flex justify-between gap-3 px-4 py-3"><dt className="text-ink-2">M-Pesa receipt</dt><dd className="font-semibold">{detail.external_ref}</dd></div>}
+              <div className="flex justify-between gap-3 px-4 py-3"><dt className="text-ink-2">Account</dt><dd className="text-right font-semibold">{detail.account_name}</dd></div>
+              <div className="flex justify-between gap-3 px-4 py-3"><dt className="text-ink-2">Ledger reference</dt><dd className="font-mono text-caption">#{detail.cursor}</dd></div>
+            </dl>
+            {detail.reverses_id && <div className="mt-3"><Badge tone="warn">Reverses an earlier entry</Badge></div>}
+            {detail.reversed_by && <div className="mt-3"><Badge>Reversed by a later entry</Badge></div>}
+          </div>
+        )}
+      </Sheet>
     </div>
   );
 }
 
-function Requests({ groupId }: { groupId: string }) {
+function Requests({ groupId, canCreate, onNew }: { groupId: string; canCreate: boolean; onNew: () => void }) {
   const qc = useQueryClient();
   // While a payout is with the partner ("Sending…"), poll until it completes or fails, then
   // refresh the wallet so the hold and balance change on screen without a reload.
@@ -237,9 +420,14 @@ function Requests({ groupId }: { groupId: string }) {
     if (sending < wasSending.current) qc.invalidateQueries({ queryKey: ['group', groupId] });
     wasSending.current = sending;
   }, [sending, groupId, qc]);
-  if (isLoading) return <PageLoader />;
-  if (!data?.items.length) return <Card><Empty title="No payout requests">Officials create requests; all three must approve before money moves.</Empty></Card>;
-  return <div className="space-y-3">{data.items.map((r) => <RequestCard key={r.id} r={r} />)}</div>;
+  return (
+    <div className="space-y-3">
+      {canCreate && <Button variant="secondary" block onClick={onNew}><Plus className="h-5 w-5" aria-hidden /> New payout</Button>}
+      {isLoading ? <Card><SkeletonList rows={2} /></Card> : !data?.items.length ? (
+        <Card><EmptyState icon={<Send />} title="No payout requests">Officials create them; all three must approve before money moves.</EmptyState></Card>
+      ) : data.items.map((r) => <RequestCard key={r.id} r={r} />)}
+    </div>
+  );
 }
 
 // ---------------- Votes (BL-026, BL-062) ----------------
@@ -265,32 +453,41 @@ function Votes({ data }: { data: Summary }) {
       : `Make ${p.replacement_name} the ${SEAT_LABEL[p.seat]}`;
   return (
     <div className="space-y-3">
-      <div className="flex justify-end"><Button size="sm" variant="secondary" onClick={() => setOpen(true)}><Vote className="h-4 w-4" aria-hidden /> Propose a change</Button></div>
-      {isLoading && <PageLoader />}
-      {!isLoading && !list?.items.length && <Card><Empty title="No votes yet">Loan requests and governance changes are decided here by member vote.</Empty></Card>}
+      <div className="flex justify-end"><Button variant="ghost" className="-mr-3" onClick={() => setOpen(true)}><Vote className="h-4 w-4" aria-hidden /> Propose a change</Button></div>
+      {isLoading && <Card><SkeletonList rows={2} /></Card>}
+      {!isLoading && !list?.items.length && <Card><EmptyState icon={<Vote />} title="No votes yet">Loan requests and governance changes are decided here by member vote.</EmptyState></Card>}
       {list?.items.map((p) => {
         const t = p.tally ?? {};
         const isSubject = (p.kind !== 'replace_official' && p.subject_user_id === me?.user.id);
         return (
           <Card key={p.id} className="p-4">
             <div className="flex items-start justify-between gap-2">
-              <p className="font-semibold">{describe(p)}</p>
-              {p.status === 'open' ? <Badge tone="brand">{timeLeft(p.closes_at, now)}</Badge> : <Badge tone={p.status === 'passed' ? 'good' : 'bad'}>{p.status === 'passed' ? 'Passed' : 'Failed'}</Badge>}
+              <p className="font-bold">{describe(p)}</p>
+              {p.status === 'open' ? <Badge tone="warn">{timeLeft(p.closes_at, now)}</Badge> : <Badge tone={p.status === 'passed' ? 'good' : 'bad'}>{p.status === 'passed' ? 'Passed' : 'Failed'}</Badge>}
             </div>
-            <p className="mt-1 text-caption text-ink-2">Proposed by {p.created_by_name} · {dateTime(p.created_at)}</p>
-            <div className="mt-3 space-y-1">
-              <div className="flex justify-between text-caption text-ink-2"><span>{t.yes ?? 0} for · {t.no ?? 0} against</span><span>{t.cast ?? 0} of {t.eligible ?? 0} voted · quorum 50%</span></div>
-              <Progress value={t.yes ?? 0} max={Math.max(1, t.eligible ?? 1)} tone="good" label="Votes in favour" />
-            </div>
+            <p className="mt-1 text-caption text-ink-3">Proposed by {p.created_by_name} · {dateTime(p.created_at)}</p>
+            <TallyBar yes={t.yes ?? 0} no={t.no ?? 0} eligible={t.eligible ?? 0} />
+            <p className="mt-2 text-caption text-ink-2">{t.yes ?? 0} for · {t.no ?? 0} against · {Math.max(0, (t.eligible ?? 0) - (t.cast ?? 0))} to vote · needs 50% turnout</p>
             {p.status === 'open' && (
-              p.my_vote !== null && p.my_vote !== undefined ? <p className="mt-3 text-sm font-medium text-ink-2">You voted {p.my_vote ? 'for' : 'against'}.</p>
-                : isSubject ? <p className="mt-3 text-sm text-ink-2">You can't vote on this one.</p>
+              p.my_vote !== null && p.my_vote !== undefined ? <p className="mt-3 rounded-md bg-pos-50 px-4 py-3 text-small font-semibold text-pos-700">You voted {p.my_vote ? 'For' : 'Against'}.</p>
+                : isSubject ? <p className="mt-3 text-small text-ink-2">You can't vote on this one.</p>
                 : <div className="mt-3 grid grid-cols-2 gap-2"><Button variant="secondary" onClick={() => vote(p.id, false)}>Against</Button><Button variant="primary" onClick={() => vote(p.id, true)}>For</Button></div>
             )}
           </Card>
         );
       })}
       <ProposalSheet open={open} onClose={() => setOpen(false)} data={data} />
+    </div>
+  );
+}
+
+/** For (pos) / Against (neg) / not voted (sunken) as one bar. */
+function TallyBar({ yes, no, eligible }: { yes: number; no: number; eligible: number }) {
+  const total = Math.max(1, eligible);
+  return (
+    <div className="mt-3 flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-sunken" role="img" aria-label={`${yes} for, ${no} against, out of ${eligible} members`}>
+      {yes > 0 && <span className="bg-pos-500" style={{ width: `${(yes / total) * 100}%` }} />}
+      {no > 0 && <span className="bg-neg-500" style={{ width: `${(no / total) * 100}%` }} />}
     </div>
   );
 }
@@ -330,44 +527,27 @@ function ProposalSheet({ open, onClose, data }: { open: boolean; onClose: () => 
 
 // ---------------- Members (BL-021, BL-024, BL-025) ----------------
 function Members({ data }: { data: Summary }) {
-  const nav = useNavigate();
-  const qc = useQueryClient();
-  const toast = useToast();
-  const [confirm, setConfirm] = useState(false);
   const { data: me } = useMe();
-  const leave = async () => {
-    try {
-      await post(`/api/groups/${data.group.id}/leave`);
-      toast(`You left ${data.group.name}`, 'brand');
-      qc.invalidateQueries();
-      nav('/groups');
-    } catch (e: any) {
-      toast(e.message, 'bad');
-    }
-  };
+  const rank = (m: Summary['members'][number]) => (m.seat && m.seat_status === 'accepted' ? ['chairperson', 'treasurer', 'secretary'].indexOf(m.seat) : 9);
+  const list = [...data.members].sort((a, b) => rank(a) - rank(b) || a.full_name.localeCompare(b.full_name));
   return (
     <div>
-      <Card className="divide-y divide-line">
-        {data.members.map((m) => (
-          <div key={m.id} className="flex items-center gap-3 px-4 py-3">
-            <Avatar name={m.full_name} />
-            <div className="min-w-0 flex-1">
-              <p className="font-medium">{m.full_name}{m.id === me?.user.id && <span className="text-ink-2"> (you)</span>}</p>
-              <p className="text-caption text-ink-2">{m.phone} · joined {date(m.joined_at)}</p>
-            </div>
-            {m.seat && m.seat_status === 'accepted' && <Badge tone="brand">{SEAT_LABEL[m.seat]}</Badge>}
-            {m.seat && m.seat_status === 'nominated' && <Badge tone="warn">Nominated</Badge>}
-          </div>
-        ))}
+      <Card>
+        <ul className="divide-y divide-line">
+          {list.map((m) => (
+            <li key={m.id}>
+              <ListItem
+                leading={<Avatar name={m.full_name} />}
+                title={<>{m.full_name}{m.id === me?.user.id && <span className="font-normal text-ink-3"> (you)</span>}</>}
+                meta={`${phone(m.phone)} · joined ${date(m.joined_at)}`}
+                trailing={m.seat && m.seat_status === 'accepted' ? <Badge tone="brand">{SEAT_LABEL[m.seat]}</Badge> : m.seat && m.seat_status === 'nominated' ? <Badge tone="warn">Nominated</Badge> : undefined}
+              />
+            </li>
+          ))}
+        </ul>
       </Card>
       {data.group.status === 'active' && <OfficialsSummary data={data} />}
       <InvitationsList groupId={data.group.id} />
-      <SectionTitle>Leave</SectionTitle>
-      <Card className="p-4">
-        <p className="text-sm text-ink-2">Your personal savings stay yours. Any unpaid loan from this group stays on record and must still be repaid.{data.mySeat && ' Your official seat will become vacant and payouts will pause until it is filled.'}</p>
-        {!confirm ? <Button className="mt-3" variant="danger-ghost" onClick={() => setConfirm(true)}><LogOut className="h-4 w-4" aria-hidden /> Leave group</Button>
-          : <div className="mt-3 flex gap-2"><Button variant="secondary" onClick={() => setConfirm(false)}>Cancel</Button><Button variant="danger" onClick={leave}>Yes, leave {data.group.name}</Button></div>}
-      </Card>
     </div>
   );
 }
@@ -403,10 +583,14 @@ function InvitationsList({ groupId }: { groupId: string }) {
   const toast = useToast();
   const { data } = useQuery<{ items: any[] }>({ queryKey: ['invitations', groupId], queryFn: () => get(`/api/groups/${groupId}/invitations`) });
   if (!data?.items.length) return null;
+  const pending = data.items.filter((i) => i.status === 'pending').length;
   return (
-    <>
-      <SectionTitle>Invitations</SectionTitle>
-      <Card className="divide-y divide-line">
+    <details className="group mt-6">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between text-heading">
+        {pending ? `Pending invitations (${pending})` : 'Invitations'}
+        <ChevronDown className="h-5 w-5 text-ink-3 transition group-open:rotate-180" aria-hidden />
+      </summary>
+      <Card className="mt-2 divide-y divide-line">
         {data.items.slice(0, 10).map((i) => (
           <div key={i.id} className="flex items-center gap-3 px-4 py-3 text-sm">
             <div className="min-w-0 flex-1">
@@ -418,7 +602,7 @@ function InvitationsList({ groupId }: { groupId: string }) {
           </div>
         ))}
       </Card>
-    </>
+    </details>
   );
 }
 
@@ -442,9 +626,9 @@ function GroupLoans({ data }: { data: Summary }) {
           <Stat label="Penalty" value={`${pct(r.penalty_monthly_bps)}/mo`} />
         </div>
         <p className="mt-3 text-caption text-ink-2">Total lending is capped at 50% of the group's free balance. Every loan needs a member vote and all three officials to release it.</p>
-        <Link to={`/groups/${data.group.id}/borrow`}><Button className="mt-3" block disabled={data.group.status !== 'active'}><HandCoins className="h-4 w-4" aria-hidden /> Apply for a loan</Button></Link>
+        {data.group.status === 'active' && <ButtonLink to={`/groups/${data.group.id}/borrow`} className="mt-3" block><HandCoins className="h-5 w-5" aria-hidden /> Apply for a loan</ButtonLink>}
       </Card>
-      {isLoading ? <PageLoader /> : list?.items.length ? (
+      {isLoading ? <Card><SkeletonList rows={2} /></Card> : list?.items.length ? (
         <Card className="divide-y divide-line">
           {list.items.map((l) => (
             <Link key={l.id} to={`/loans/${l.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-sunken/50">
@@ -460,7 +644,7 @@ function GroupLoans({ data }: { data: Summary }) {
             </Link>
           ))}
         </Card>
-      ) : <Card><Empty title="No loans yet" /></Card>}
+      ) : <Card><EmptyState icon={<HandCoins />} title="No loans yet">Members apply from Borrow; the group votes, then all three officials release the money.</EmptyState></Card>}
       <LoanRulesSheet open={edit} onClose={() => setEdit(false)} data={data} />
     </div>
   );
@@ -525,7 +709,7 @@ function Pots({ data, onContribute }: { data: Summary; onContribute: () => void 
           <div className="mt-2"><Progress label={`${p.name} saved so far`} value={p.balance} max={p.target_amount} tone={p.balance >= p.target_amount ? 'good' : 'brand'} /></div>
           <p className="mt-2 text-caption text-ink-2">Withdrawals from a pot need all three officials, like any payout.</p>
         </Card>
-      )) : <Card><Empty icon={<Target className="h-6 w-6" />} title="No savings pots">Pots let the group save towards a target, like a December party or land deposit.</Empty></Card>}
+      )) : <Card><EmptyState icon={<Target />} title="No savings pots">Pots let the group save towards a target, like a December party or land deposit.</EmptyState></Card>}
       {!!data.pots.length && <Button variant="secondary" block onClick={onContribute}>Contribute to a pot</Button>}
       <Sheet open={open} onClose={() => setOpen(false)} title="New savings pot">
         <form onSubmit={submit} className="space-y-4">
