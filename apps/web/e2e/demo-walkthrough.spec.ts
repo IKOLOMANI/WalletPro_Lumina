@@ -103,7 +103,7 @@ test('2.4 Failed payout to 0711 000 999 returns the money and every member sees 
     await page.getByRole('link', { name: 'Approvals' }).first().click();
     const pending = page.getByRole('link', { name: /Demo failure case/ });
     if ((await pending.count()) === 0) continue; // the requester may already have approved
-    await page.locator('div.p-4', { has: pending }).getByRole('button', { name: 'Approve' }).click();
+    await page.locator('article', { has: pending }).getByRole('button', { name: /^Approve/ }).click();
     await expect(page.getByText(/Approved \(\d of 3\)\.|Third approval/).first()).toBeVisible();
   }
   await switchTo(page, 'brian');
@@ -134,8 +134,8 @@ test('3.2 Loan release: all three officials approve in Approvals', async () => {
   for (const who of ['wanjiku', 'otieno', 'amina'] as const) {
     await switchTo(page, who);
     await page.getByRole('link', { name: 'Approvals' }).first().click();
-    const release = page.locator('div.p-4', { has: page.getByRole('link', { name: /Brian Mwangi|School fees/ }) });
-    await release.getByRole('button', { name: 'Approve' }).first().click();
+    const release = page.locator('article', { has: page.getByRole('link', { name: /Brian Mwangi|School fees/ }) });
+    await release.getByRole('button', { name: /^Approve/ }).first().click();
     await expect(page.getByText(/Approved \(\d of 3\)\.|Third approval — the money is on its way\./).first()).toBeVisible();
   }
 });
