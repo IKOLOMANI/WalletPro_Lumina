@@ -5,7 +5,7 @@ import { Link, useParams } from 'react-router-dom';
 import { get, post } from '@/lib/api';
 import { dateTime, kes, SEAT_LABEL, timeLeft } from '@/lib/format';
 import { useClock, useMe, useToast } from '@/lib/hooks';
-import { Alert, Badge, Button, Card, Empty, Input, PageLoader } from '@/components/ui';
+import { Alert, Badge, Button, Card, Empty, ErrorState, Input, PageLoader, SkeletonList } from '@/components/ui';
 
 const STATUS: Record<string, { label: string; tone: any }> = {
   pending: { label: 'Awaiting approvals', tone: 'warn' },
@@ -106,13 +106,15 @@ export function RequestCard({ r, actionable }: { r: any; actionable?: boolean })
 }
 
 export function ApprovalsPage() {
-  const { data, isLoading } = useQuery<{ items: any[] }>({ queryKey: ['approvals'], queryFn: () => get('/api/approvals') });
+  const { data, isPending, isError, error, refetch, isFetching } = useQuery<{ items: any[] }>({ queryKey: ['approvals'], queryFn: () => get('/api/approvals') });
   return (
     <div>
       <h1 className="text-2xl font-bold tracking-tight">Approvals</h1>
       <p className="mt-1 text-sub">Money leaves a group only when all three officials approve. Requests expire after 72 hours.</p>
       <div className="mt-5 space-y-3">
-        {isLoading ? <PageLoader /> : data?.items.length ? data.items.map((r) => <RequestCard key={r.id} r={r} actionable />) : (
+        {isPending ? <Card><SkeletonList rows={2} /></Card> : isError ? (
+          <Card><ErrorState title="We couldn't check for approvals" error={error} onRetry={() => refetch()} retrying={isFetching} /></Card>
+        ) : data.items.length ? data.items.map((r) => <RequestCard key={r.id} r={r} actionable />) : (
           <Card><Empty icon={<CheckCircle2 className="h-6 w-6" />} title="Nothing waiting for you">When you're an official, payout and loan requests appear here.</Empty></Card>
         )}
       </div>

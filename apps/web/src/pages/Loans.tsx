@@ -6,7 +6,7 @@ import { get, post } from '@/lib/api';
 import { date, dateTime, kes, pct } from '@/lib/format';
 import { useAction, useMe, useRefresh } from '@/lib/hooks';
 import { StkSheet, type Checkout } from '@/components/Mpesa';
-import { Alert, Badge, Button, Card, Empty, Field, Input, PageLoader, Progress, SectionTitle, Sheet, Stat, cx } from '@/components/ui';
+import { Alert, Badge, Button, Card, Empty, ErrorState, Field, Input, PageLoader, Progress, SectionTitle, Sheet, SkeletonList, Stat, cx } from '@/components/ui';
 
 const LOAN_STATUS: Record<string, { label: string; tone: any; help: string }> = {
   voting: { label: 'Members voting', tone: 'warn', help: 'Members have 72 hours to vote. It needs at least half of them to vote, and more votes for than against.' },
@@ -51,7 +51,7 @@ function LoanSummaryCard({ d }: { d: any }) {
 }
 
 export function LoansPage() {
-  const { data, isLoading } = useQuery<{ items: any[] }>({ queryKey: ['loans'], queryFn: () => get('/api/loans') });
+  const { data, isPending, isError, error, refetch, isFetching } = useQuery<{ items: any[] }>({ queryKey: ['loans'], queryFn: () => get('/api/loans') });
   const groups = useQuery<{ groups: any[] }>({ queryKey: ['groups'], queryFn: () => get('/api/groups') });
   const active = groups.data?.groups.filter((g) => g.status === 'active') ?? [];
   return (
@@ -59,7 +59,9 @@ export function LoansPage() {
       <h1 className="text-2xl font-bold tracking-tight">Loans</h1>
       <p className="mt-1 text-sub">Borrow from your group's pool. Members vote, and all three officials release the money.</p>
       <div className="mt-5 space-y-3">
-        {isLoading ? <PageLoader /> : data?.items.length ? data.items.map((d) => <LoanSummaryCard key={d.loan.id} d={d} />) : (
+        {isPending ? <Card><SkeletonList rows={2} /></Card> : isError ? (
+          <Card><ErrorState title="We couldn't load your loans" error={error} onRetry={() => refetch()} retrying={isFetching} /></Card>
+        ) : data.items.length ? data.items.map((d) => <LoanSummaryCard key={d.loan.id} d={d} />) : (
           <Card><Empty icon={<HandCoins className="h-6 w-6" />} title="No loans">When you borrow from a group, it shows here with its repayment schedule.</Empty></Card>
         )}
       </div>

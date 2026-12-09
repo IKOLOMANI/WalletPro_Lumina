@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { get, post } from '@/lib/api';
 import { dateTime, kes, SEAT_LABEL } from '@/lib/format';
 import { useMe, useToast } from '@/lib/hooks';
-import { Badge, Button, Card, Empty, PageLoader, SectionTitle } from '@/components/ui';
+import { Badge, Button, ButtonLink, Card, Empty, ErrorState, PageLoader, SectionTitle, SkeletonList } from '@/components/ui';
 
 export type GroupRow = { id: string; name: string; purpose: string; status: string; balance: number; my_seat: string | null; member_count: number; awaiting_me: number };
 type Invite = { id: string; group_name: string; invited_by: string; expires_at: string };
@@ -131,15 +131,17 @@ export default function Home() {
       )}
 
       <SectionTitle action={<Link to="/groups/new" className="flex items-center gap-1 text-sm font-semibold text-brand"><Plus className="h-4 w-4" aria-hidden /> New group</Link>}>My groups</SectionTitle>
-      {groups.isLoading ? (
-        <PageLoader />
-      ) : groups.data?.groups.length ? (
+      {groups.isPending ? (
+        <Card><SkeletonList rows={1} /></Card>
+      ) : groups.isError ? (
+        <Card><ErrorState title="We couldn't load your groups" error={groups.error} onRetry={() => groups.refetch()} retrying={groups.isFetching} /></Card>
+      ) : groups.data.groups.length ? (
         <div className="space-y-2">{groups.data.groups.map((g) => <GroupCard key={g.id} g={g} />)}</div>
       ) : (
         <Card>
           <Empty icon={<Users className="h-6 w-6" />} title="No groups yet">
             Create a group for your chama, or ask a member to invite you.
-            <div className="mt-4"><Link to="/groups/new"><Button size="sm">Create a group</Button></Link></div>
+            <div className="mt-4"><ButtonLink to="/groups/new" size="sm">Create a group</ButtonLink></div>
           </Empty>
         </Card>
       )}

@@ -6,7 +6,7 @@ import { get, post } from '@/lib/api';
 import { date, dateTime, kes, KIND_LABEL, pct } from '@/lib/format';
 import { useAction, useClock, useToast } from '@/lib/hooks';
 import { StkSheet, type Checkout } from '@/components/Mpesa';
-import { Alert, Badge, Button, Card, Empty, Field, Input, PageLoader, SectionTitle, Sheet, Stat, cx } from '@/components/ui';
+import { Alert, Badge, Button, ButtonLink, Card, Empty, ErrorState, Field, Input, PageLoader, SectionTitle, Sheet, Stat, cx } from '@/components/ui';
 
 type Account = { id: string; product: string; description: string; balance: number; available: number; annual_rate_bps: number; accrued_unpaid: number; interest_paid_net: number; tax_withheld: number; locked_until: string | null; min_balance: number; lock_days: number };
 type Product = { id: string; name: string; description: string; min_balance: number; lock_days: number; annual_rate_bps: number };
@@ -15,12 +15,13 @@ export function SavingsPage() {
   const qc = useQueryClient();
   const toast = useToast();
   const { now } = useClock();
-  const { data, isLoading } = useQuery<{ accounts: Account[]; products: Product[]; wallet: { balance: number } }>({ queryKey: ['savings'], queryFn: () => get('/api/savings') });
+  const { data, isPending, isError, error, refetch, isFetching } = useQuery<{ accounts: Account[]; products: Product[]; wallet: { balance: number } }>({ queryKey: ['savings'], queryFn: () => get('/api/savings') });
   const tx = useQuery<{ items: any[] }>({ queryKey: ['wallet-tx'], queryFn: () => get('/api/wallet/transactions') });
   const [sheet, setSheet] = useState<{ kind: 'deposit' | 'withdraw' | 'wallet'; account?: Account } | null>(null);
   const [checkout, setCheckout] = useState<Checkout | null>(null);
   const [opening, setOpening] = useState(false);
-  if (isLoading || !data) return <PageLoader />;
+  if (isPending) return <PageLoader />;
+  if (isError) return <Card><ErrorState title="We couldn't load your savings" error={error} onRetry={() => refetch()} retrying={isFetching} /></Card>;
   const unopened = data.products.filter((p) => !data.accounts.some((a) => a.product === p.name));
   const open = async (p: Product) => {
     try {
@@ -70,7 +71,7 @@ export function SavingsPage() {
                 <div className="mt-4 grid grid-cols-3 gap-2">
                   <Button size="sm" variant="mpesa" onClick={() => setSheet({ kind: 'deposit', account: a })}><ArrowDownLeft className="h-4 w-4" aria-hidden /> Save</Button>
                   <Button size="sm" variant="secondary" disabled={!!locked || !a.available} onClick={() => setSheet({ kind: 'withdraw', account: a })}><ArrowUpRight className="h-4 w-4" aria-hidden /> Withdraw</Button>
-                  <Link to={`/savings/${a.id}/statement`}><Button size="sm" variant="secondary" block><FileText className="h-4 w-4" aria-hidden /> Statement</Button></Link>
+                  <ButtonLink to={`/savings/${a.id}/statement`} size="sm" variant="secondary" block><FileText className="h-4 w-4" aria-hidden /> Statement</ButtonLink>
                 </div>
               </Card>
             );
@@ -157,7 +158,7 @@ export function StatementPage() {
   const { now } = useClock();
   const thisMonth = new Date(now).toISOString().slice(0, 7);
   const [month, setMonth] = useState(thisMonth);
-  const { data, isLoading } = useQuery<any>({ queryKey: ['statement', id, month], queryFn: () => get(`/api/savings/${id}/statement?month=${month}`) });
+  const { data, isPending, isError, error, refetch, isFetching } = useQuery<any>({ queryKey: ['statement', id, month], queryFn: () => get(`/api/savings/${id}/statement?month=${month}`) });
   return (
     <div>
       <Link to="/savings" className="text-sm font-semibold text-brand">← Savings</Link>
@@ -165,7 +166,7 @@ export function StatementPage() {
         <h1 className="text-2xl font-bold tracking-tight">Statement</h1>
         <Input type="month" aria-label="Month" size="md" className="w-auto" value={month} onChange={(e) => setMonth(e.target.value)} />
       </div>
-      {isLoading || !data ? <PageLoader /> : (
+      {isPending ? <PageLoader /> : isError ? <Card><ErrorState title="We couldn't load this statement" error={error} onRetry={() => refetch()} retrying={isFetching} /></Card> : (
         <>
           <p className="text-sub">{data.account.product}</p>
           <Card className="mt-4 grid grid-cols-2 gap-4 p-4">

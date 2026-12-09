@@ -5,12 +5,12 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { get, post } from '@/lib/api';
 import { date, kes } from '@/lib/format';
 import { useAction, useMe, useToast } from '@/lib/hooks';
-import { Alert, Button, Card, Empty, Field, Input, PageLoader, SectionTitle, Select } from '@/components/ui';
+import { Alert, Button, ButtonLink, Card, Empty, ErrorState, Field, Input, PageLoader, SectionTitle, Select, SkeletonList } from '@/components/ui';
 import { GroupCard, InvitationCard, type GroupRow } from './Home';
 
 export function GroupsPage() {
   const nav = useNavigate();
-  const { data, isLoading } = useQuery<{ groups: GroupRow[]; invitations: any[] }>({ queryKey: ['groups'], queryFn: () => get('/api/groups') });
+  const { data, isPending, isError, error, refetch, isFetching } = useQuery<{ groups: GroupRow[]; invitations: any[] }>({ queryKey: ['groups'], queryFn: () => get('/api/groups') });
   const [link, setLink] = useState('');
   const join = (e: FormEvent) => {
     e.preventDefault();
@@ -21,7 +21,7 @@ export function GroupsPage() {
     <div>
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold tracking-tight">Groups</h1>
-        <Link to="/groups/new"><Button size="sm"><Plus className="h-4 w-4" aria-hidden /> New group</Button></Link>
+        <ButtonLink to="/groups/new" size="sm"><Plus className="h-4 w-4" aria-hidden /> New group</ButtonLink>
       </div>
       {!!data?.invitations.length && (
         <>
@@ -30,9 +30,11 @@ export function GroupsPage() {
         </>
       )}
       <SectionTitle>My groups</SectionTitle>
-      {isLoading ? (
-        <PageLoader />
-      ) : data?.groups.length ? (
+      {isPending ? (
+        <Card><SkeletonList rows={2} /></Card>
+      ) : isError ? (
+        <Card><ErrorState title="We couldn't load your groups" error={error} onRetry={() => refetch()} retrying={isFetching} /></Card>
+      ) : data.groups.length ? (
         <div className="space-y-2">{data.groups.map((g) => <GroupCard key={g.id} g={g} />)}</div>
       ) : (
         <Card><Empty icon={<Users className="h-6 w-6" />} title="You're not in any groups yet">Create one, or paste an invite link below.</Empty></Card>

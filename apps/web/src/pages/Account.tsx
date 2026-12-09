@@ -5,11 +5,11 @@ import { Link, useNavigate } from 'react-router-dom';
 import { get, post } from '@/lib/api';
 import { date, dateTime } from '@/lib/format';
 import { useMe, useToast } from '@/lib/hooks';
-import { Badge, Button, Card, Empty, PageLoader, SectionTitle, cx } from '@/components/ui';
+import { Badge, Button, ButtonAnchor, Card, Empty, ErrorState, PageLoader, SectionTitle, SkeletonList, cx } from '@/components/ui';
 
 export function NotificationsPage() {
   const qc = useQueryClient();
-  const { data, isLoading } = useQuery<{ items: any[] }>({ queryKey: ['notifications'], queryFn: () => get('/api/me/notifications') });
+  const { data, isPending, isError, error, refetch, isFetching } = useQuery<{ items: any[] }>({ queryKey: ['notifications'], queryFn: () => get('/api/me/notifications') });
   useEffect(() => {
     if (data?.items.some((n) => !n.read_at)) {
       const t = setTimeout(() => post('/api/me/notifications/read').then(() => qc.invalidateQueries({ queryKey: ['me'] })), 1500);
@@ -21,7 +21,9 @@ export function NotificationsPage() {
       <h1 className="text-2xl font-bold tracking-tight">Notifications</h1>
       <p className="mt-1 text-sub">Also sent to you by SMS.</p>
       <div className="mt-5">
-        {isLoading ? <PageLoader /> : data?.items.length ? (
+        {isPending ? <Card><SkeletonList rows={4} /></Card> : isError ? (
+          <Card><ErrorState title="We couldn't load your notifications" error={error} onRetry={() => refetch()} retrying={isFetching} /></Card>
+        ) : data.items.length ? (
           <Card className="divide-y divide-line">
             {data.items.map((n) => (
               <Link key={n.id} to={n.link ?? '#'} className={cx('flex gap-3 px-4 py-3 hover:bg-muted/50', !n.read_at && 'bg-brand-soft/40')}>
@@ -77,6 +79,8 @@ export function ProfilePage() {
       </Card>
       <SectionTitle>Your consents</SectionTitle>
       <Card className="divide-y divide-line">
+        {consents.isPending && <SkeletonList rows={5} />}
+        {consents.isError && <ErrorState title="We couldn't load your consents" error={consents.error} onRetry={() => consents.refetch()} retrying={consents.isFetching} />}
         {consents.data?.items.map((c) => (
           <div key={c.purpose} className="flex items-center gap-3 px-4 py-3">
             <div className="flex-1">
@@ -91,7 +95,7 @@ export function ProfilePage() {
       </Card>
       <SectionTitle>Your data</SectionTitle>
       <Card className="space-y-3 p-4">
-        <a href="/api/me/data-export" download><Button variant="secondary" block><Download className="h-4 w-4" aria-hidden /> Download my data</Button></a>
+        <ButtonAnchor href="/api/me/data-export" download variant="secondary" block><Download className="h-4 w-4" aria-hidden /> Download my data</ButtonAnchor>
         <Button variant="ghost" block onClick={erasure}>Ask us to erase my data</Button>
         <p className="text-xs text-sub">Financial records are kept for the period the law requires. Other personal details are erased where the law allows.</p>
       </Card>
