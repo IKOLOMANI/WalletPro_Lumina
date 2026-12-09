@@ -152,7 +152,7 @@ function OfficialsSetup({ data }: { data: Summary }) {
             )}
             {s.status !== 'accepted' && isCreator && (
               <span className="flex w-full gap-2 sm:w-auto sm:flex-1">
-                <Select aria-label={`Nominate ${SEAT_LABEL[s.seat]}`} className="h-9 text-sm" value={nominee[s.seat] ?? ''} onChange={(e) => setNominee({ ...nominee, [s.seat]: e.target.value })}>
+                <Select aria-label={`Nominate ${SEAT_LABEL[s.seat]}`} size="sm" value={nominee[s.seat] ?? ''} onChange={(e) => setNominee({ ...nominee, [s.seat]: e.target.value })}>
                   <option value="">{s.status === 'vacant' ? 'Choose a member…' : 'Nominate someone else…'}</option>
                   {data.members.filter((m) => !data.seats.some((x) => x.user_id === m.id && x.seat !== s.seat)).map((m) => <option key={m.id} value={m.id}>{m.full_name}</option>)}
                 </Select>
@@ -182,8 +182,8 @@ function Activity({ groupId }: { groupId: string }) {
   return (
     <div>
       <div className="mb-3 flex flex-wrap items-end gap-2">
-        <label className="text-xs text-sub">From<Input type="date" className="h-9 text-sm" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
-        <label className="text-xs text-sub">To<Input type="date" className="h-9 text-sm" value={to} onChange={(e) => setTo(e.target.value)} /></label>
+        <label className="text-xs text-sub">From<Input type="date" size="sm" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
+        <label className="text-xs text-sub">To<Input type="date" size="sm" value={to} onChange={(e) => setTo(e.target.value)} /></label>
         <div className="ml-auto flex gap-2">
           <a href={`/api/groups/${groupId}/transactions/export?format=csv${qs}`}><Button size="sm" variant="secondary"><Download className="h-4 w-4" aria-hidden /> CSV</Button></a>
           <a href={`/api/groups/${groupId}/transactions/export?format=pdf${qs}`}><Button size="sm" variant="secondary"><Download className="h-4 w-4" aria-hidden /> PDF</Button></a>

@@ -1,0 +1,64 @@
+/*
+ * Design tokens. The single source for colour, shape, size and type in the web app.
+ * Components use them through Tailwind names (tailwind.config.ts), never raw values.
+ * Values today reproduce the current look; the design system spec (docs/design/system.md)
+ * replaces them here.
+ *
+ * Colours are HSL channel triplets so Tailwind can apply opacity: hsl(var(--brand) / 0.2).
+ */
+:root {
+  /* Colour: surfaces and text */
+  --bg: 214 33% 97%;
+  --surface: 0 0% 100%;
+  --muted: 214 30% 94%;
+  --line: 214 24% 88%;
+  --ink: 213 52% 14%;
+  --sub: 214 16% 42%;
+  /* Colour: brand and status */
+  --brand: 210 100% 20%;
+  --brand-fg: 0 0% 100%;
+  --brand-soft: 210 80% 94%;
+  --good: 145 63% 30%;
+  --good-soft: 140 55% 93%;
+  --warn: 28 90% 29%;
+  --warn-soft: 40 95% 92%;
+  --bad: 0 70% 45%;
+  --bad-soft: 0 85% 95%;
+  --mpesa: 123 46% 34%;
+
+  /* Shape */
+  --radius-control: 0.875rem; /* buttons, inputs, tabs, alerts */
+  --radius-card: 1.25rem; /* cards and sheets */
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 4px 16px -4px rgb(0 0 0 / 0.08);
+
+  /* Size: control heights. Touch targets are at least 44 px (small ones via a hit area). */
+  --control-sm: 2.25rem;
+  --control-md: 2.75rem;
+  --control-lg: 3rem;
+
+  /* Type */
+  --font-sans: 'Inter', system-ui, sans-serif;
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: 214 40% 7%;
+    --surface: 214 33% 11%;
+    --muted: 214 28% 16%;
+    --line: 214 22% 22%;
+    --ink: 210 30% 94%;
+    --sub: 214 14% 66%;
+    --brand: 208 90% 62%;
+    --brand-fg: 214 50% 8%;
+    --brand-soft: 210 50% 18%;
+    --good: 145 55% 55%;
+    --good-soft: 145 40% 14%;
+    --warn: 38 90% 60%;
+    --warn-soft: 38 50% 14%;
+    --bad: 0 80% 66%;
+    --bad-soft: 0 45% 16%;
+    color-scheme: dark;
+  }
+}
