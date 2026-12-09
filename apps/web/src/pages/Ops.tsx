@@ -16,7 +16,7 @@ export default function OpsPage() {
   return (
     <div>
       <h1 className="text-2xl font-bold tracking-tight">Operations</h1>
-      <p className="mt-1 text-sub">Every action here is restricted by role and written to the audit log.</p>
+      <p className="mt-1 text-ink-2">Every action here is restricted by role and written to the audit log.</p>
       <div className="mt-4">
         <Tabs
           value={tab}
@@ -53,11 +53,11 @@ function Overview({ ov }: { ov: any }) {
   if (!ov) return <PageLoader />;
   return (
     <div className="space-y-4">
-      <Card className={cx('flex items-center gap-3 p-4', ov.ledgerBalanced ? 'border-good/40 bg-good-soft' : 'border-bad/40 bg-bad-soft')}>
-        {ov.ledgerBalanced ? <CheckCircle2 className="h-6 w-6 text-good" aria-hidden /> : <XCircle className="h-6 w-6 text-bad" aria-hidden />}
+      <Card className={cx('flex items-center gap-3 p-4', ov.ledgerBalanced ? 'border-pos-500/40 bg-pos-50' : 'border-neg-500/40 bg-neg-50')}>
+        {ov.ledgerBalanced ? <CheckCircle2 className="h-6 w-6 text-pos-700" aria-hidden /> : <XCircle className="h-6 w-6 text-neg-700" aria-hidden />}
         <div>
-          <p className={cx('font-semibold', ov.ledgerBalanced ? 'text-good' : 'text-bad')}>{ov.ledgerBalanced ? 'Ledger balanced' : 'Ledger imbalance — investigate'}</p>
-          <p className="text-sm text-sub">All entries sum to {kes(ov.ledger_sum)}; {ov.balance_mismatches} wallet balance mismatches.</p>
+          <p className={cx('font-semibold', ov.ledgerBalanced ? 'text-pos-700' : 'text-neg-700')}>{ov.ledgerBalanced ? 'Ledger balanced' : 'Ledger imbalance — investigate'}</p>
+          <p className="text-sm text-ink-2">All entries sum to {kes(ov.ledger_sum)}; {ov.balance_mismatches} wallet balance mismatches.</p>
         </div>
       </Card>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -74,7 +74,7 @@ function Overview({ ov }: { ov: any }) {
           <Card key={label as string} className="p-4"><Stat label={label as string} value={value as any} sub={sub as string} /></Card>
         ))}
       </div>
-      <p className="text-xs text-sub">App clock: {dateTime(ov.clock.now)}{ov.clock.offset_seconds ? ` (demo: ${Math.round(ov.clock.offset_seconds / 86400)} days ahead)` : ''}. Metrics for Prometheus at <code>/metrics</code>.</p>
+      <p className="text-caption text-ink-2">App clock: {dateTime(ov.clock.now)}{ov.clock.offset_seconds ? ` (demo: ${Math.round(ov.clock.offset_seconds / 86400)} days ahead)` : ''}. Metrics for Prometheus at <code>/metrics</code>.</p>
     </div>
   );
 }
@@ -108,29 +108,29 @@ function Kyc() {
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="font-semibold">{u.full_name}</p>
-              <p className="text-sm text-sub">{u.phone} · born {date(u.date_of_birth)} · ID {ids[u.id] ?? `••••${u.national_id_last4}`}</p>
-              {!ids[u.id] && <button className="text-xs font-semibold text-brand" onClick={() => reveal(u.id)}>Show full ID (logged)</button>}
+              <p className="text-sm text-ink-2">{u.phone} · born {date(u.date_of_birth)} · ID {ids[u.id] ?? `••••${u.national_id_last4}`}</p>
+              {!ids[u.id] && <button className="text-caption font-semibold text-brand-600" onClick={() => reveal(u.id)}>Show full ID (logged)</button>}
             </div>
             {u.decide_by && <Badge tone="warn">Decide by {date(u.decide_by)}</Badge>}
           </div>
-          <ul className="mt-2 space-y-1 text-xs text-sub">
+          <ul className="mt-2 space-y-1 text-caption text-ink-2">
             {u.checks.map((c: any) => <li key={c.attempt}>Attempt {c.attempt}: {c.status}{c.failure_reason && ` — ${c.failure_reason}`} ({dateTime(c.decided_at ?? c.created_at)})</li>)}
           </ul>
           <div className="mt-3 grid grid-cols-2 gap-2">
-            <Button variant="danger" onClick={() => setDeciding({ user: u, decision: 'reject' })}>Reject</Button>
-            <Button variant="good" onClick={() => setDeciding({ user: u, decision: 'approve' })}>Approve</Button>
+            <Button variant="danger-ghost" onClick={() => setDeciding({ user: u, decision: 'reject' })}>Reject</Button>
+            <Button variant="primary" onClick={() => setDeciding({ user: u, decision: 'approve' })}>Approve</Button>
           </div>
         </Card>
       ))}
       {!!data?.recent.length && (
         <Card className="p-4">
           <p className="mb-2 font-semibold">Recent decisions</p>
-          <ul className="space-y-1.5 text-sm">{data.recent.map((r, i) => <li key={i}><Badge tone={r.decision === 'approve' ? 'good' : 'bad'}>{r.decision}</Badge> {r.full_name} by {r.reviewer} — “{r.reason}” <span className="text-xs text-sub">{dateTime(r.created_at)}</span></li>)}</ul>
+          <ul className="space-y-1.5 text-sm">{data.recent.map((r, i) => <li key={i}><Badge tone={r.decision === 'approve' ? 'good' : 'bad'}>{r.decision}</Badge> {r.full_name} by {r.reviewer} — “{r.reason}” <span className="text-caption text-ink-2">{dateTime(r.created_at)}</span></li>)}</ul>
         </Card>
       )}
       <Sheet open={!!deciding} onClose={() => setDeciding(null)} title={`${deciding?.decision === 'approve' ? 'Approve' : 'Reject'} ${deciding?.user.full_name ?? ''}`}>
         <Field label="Reason (recorded in the audit log)" error={error}>{(id) => <Input id={id} value={reason} onChange={(e) => setReason(e.target.value)} autoFocus />}</Field>
-        <Button className="mt-4" block variant={deciding?.decision === 'approve' ? 'good' : 'danger'} loading={busy} disabled={reason.trim().length < 5} onClick={decide}>Confirm</Button>
+        <Button className="mt-4" block variant={deciding?.decision === 'approve' ? 'primary' : 'danger'} loading={busy} disabled={reason.trim().length < 5} onClick={decide}>Confirm</Button>
       </Sheet>
     </div>
   );
@@ -163,7 +163,7 @@ function Ledger() {
             <div key={t.id} className="flex items-center gap-3 px-4 py-3 text-sm">
               <div className="min-w-0 flex-1">
                 <p className={cx('font-medium', t.reversed_by && 'line-through')}>{t.description}</p>
-                <p className="text-xs text-sub">{KIND_LABEL[t.kind] ?? t.kind} · {t.group_name ?? 'personal'} · {t.external_ref ?? '—'} · {dateTime(t.created_at)}</p>
+                <p className="text-caption text-ink-2">{KIND_LABEL[t.kind] ?? t.kind} · {t.group_name ?? 'personal'} · {t.external_ref ?? '—'} · {dateTime(t.created_at)}</p>
               </div>
               <p className="font-semibold tabular">{kes(t.amount)}</p>
               {isAdmin && !t.reversed_by && ['contribution', 'savings_deposit', 'member_transfer', 'loan_repayment'].includes(t.kind) && <Button size="sm" variant="ghost" onClick={() => setRev(t)}>Reverse</Button>}
@@ -174,7 +174,7 @@ function Ledger() {
       )}
       <Sheet open={!!rev} onClose={() => setRev(null)} title="Reverse transaction">
         <p className="text-sm">{rev?.description} · {kes(rev?.amount)}</p>
-        <p className="mt-1 text-xs text-sub">A reversal posts equal and opposite entries linked to this one. Nothing is deleted.</p>
+        <p className="mt-1 text-caption text-ink-2">A reversal posts equal and opposite entries linked to this one. Nothing is deleted.</p>
         <div className="mt-4"><Field label="Reason" error={error}>{(id) => <Input id={id} value={reason} onChange={(e) => setReason(e.target.value)} autoFocus />}</Field></div>
         <Button className="mt-4" block variant="danger" loading={busy} disabled={reason.trim().length < 5} onClick={reverse}>Reverse</Button>
       </Sheet>
@@ -217,15 +217,15 @@ function Recon() {
         <Stat label="Open exceptions" value={data.exceptions.filter((e: any) => e.status === 'open').length} tone={data.exceptions.some((e: any) => e.status === 'open') ? 'bad' : 'good'} />
         <Button className="ml-auto" variant="secondary" loading={busy} onClick={runNow}><RefreshCw className="h-4 w-4" aria-hidden /> Run now</Button>
       </Card>
-      <p className="text-xs text-sub">Runs automatically every few minutes, comparing M-Pesa and bank statements with the ledger. New mismatches notify the operations team immediately.</p>
+      <p className="text-caption text-ink-2">Runs automatically every few minutes, comparing M-Pesa and bank statements with the ledger. New mismatches notify the operations team immediately.</p>
       {data.exceptions.length ? (
         <Card className="divide-y divide-line">
           {data.exceptions.map((e: any) => (
             <div key={e.id} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
               <div className="min-w-0 flex-1">
                 <p className="font-medium">{e.receipt} — {label[e.kind]}</p>
-                <p className="text-xs text-sub">Ledger {e.ledger_amount === null ? '—' : kes(e.ledger_amount)} · Partner {e.partner_amount === null ? '—' : kes(e.partner_amount)} · {dateTime(e.created_at)}</p>
-                {e.resolution && <p className="text-xs text-sub">Resolved by {e.resolved_by_name}: {e.resolution}</p>}
+                <p className="text-caption text-ink-2">Ledger {e.ledger_amount === null ? '—' : kes(e.ledger_amount)} · Partner {e.partner_amount === null ? '—' : kes(e.partner_amount)} · {dateTime(e.created_at)}</p>
+                {e.resolution && <p className="text-caption text-ink-2">Resolved by {e.resolved_by_name}: {e.resolution}</p>}
               </div>
               {e.status === 'open' ? <Button size="sm" variant="secondary" onClick={() => setResolving(e)}>Resolve</Button> : <Badge tone="good">Resolved</Badge>}
             </div>
@@ -266,22 +266,22 @@ function Alerts() {
           <div className="flex items-start justify-between gap-2">
             <div>
               <p className="font-semibold">{ruleLabel[a.rule] ?? a.rule}</p>
-              <p className="text-sm text-sub">{a.details}</p>
-              <p className="mt-1 text-xs text-sub">{a.full_name ?? '—'}{a.group_name && ` · ${a.group_name}`} · {a.txn_description} · {dateTime(a.created_at)}</p>
+              <p className="text-sm text-ink-2">{a.details}</p>
+              <p className="mt-1 text-caption text-ink-2">{a.full_name ?? '—'}{a.group_name && ` · ${a.group_name}`} · {a.txn_description} · {dateTime(a.created_at)}</p>
             </div>
             <Badge tone={a.status === 'open' ? 'warn' : a.status === 'reported' ? 'bad' : 'neutral'}>{a.status === 'reported' ? `STR ${a.str_reference}` : a.status}</Badge>
           </div>
           {a.status === 'open' && (
             <div className="mt-3 grid grid-cols-2 gap-2">
               <Button variant="secondary" onClick={() => setActing({ alert: a, kind: 'dismiss' })}>Dismiss</Button>
-              <Button variant="danger" onClick={() => setActing({ alert: a, kind: 'str' })}>File STR</Button>
+              <Button variant="danger-ghost" onClick={() => setActing({ alert: a, kind: 'str' })}>File STR</Button>
             </div>
           )}
         </Card>
       ))}
       <Sheet open={!!acting} onClose={() => setActing(null)} title={acting?.kind === 'str' ? 'File a suspicious transaction report' : 'Dismiss alert'}>
         <Field label={acting?.kind === 'str' ? 'Narrative for the Financial Reporting Centre' : 'Why is this not suspicious?'} error={error}>
-          {(id) => <textarea id={id} rows={4} className="w-full rounded-xl border border-line bg-surface p-3 text-base focus:border-brand focus:outline-none" value={text} onChange={(e) => setText(e.target.value)} />}
+          {(id) => <textarea id={id} rows={4} className="w-full rounded-md border border-line bg-surface p-3 text-base focus:border-brand-600 focus:outline-none" value={text} onChange={(e) => setText(e.target.value)} />}
         </Field>
         <Button className="mt-4" block variant={acting?.kind === 'str' ? 'danger' : 'primary'} loading={busy} onClick={submit}>{acting?.kind === 'str' ? 'File report' : 'Dismiss'}</Button>
       </Sheet>
@@ -323,16 +323,16 @@ function Products() {
           <div className="flex items-start justify-between gap-2">
             <div>
               <p className="font-semibold">{pr.name} {!pr.active && <Badge>Inactive</Badge>}</p>
-              <p className="text-sm text-sub">{pr.description}</p>
+              <p className="text-sm text-ink-2">{pr.description}</p>
             </div>
             <p className="text-xl font-bold">{pct(pr.current_rate_bps)}</p>
           </div>
-          <div className="mt-2 flex flex-wrap gap-4 text-sm text-sub">
+          <div className="mt-2 flex flex-wrap gap-4 text-sm text-ink-2">
             <span>Min balance {kes(pr.min_balance)}</span><span>Lock {pr.lock_days} days</span><span>{pr.accounts} accounts</span>
           </div>
-          <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-sub">Rate history</p>
+          <p className="mt-3 text-caption font-semibold uppercase tracking-wide text-ink-2">Rate history</p>
           <ul className="mt-1 space-y-0.5 text-sm">
-            {pr.rates.map((r: any, i: number) => <li key={i}>{pct(r.annual_rate_bps)} from {date(r.effective_from)} <span className="text-xs text-sub">— set by {r.created_by ?? 'system'} {dateTime(r.created_at)}</span></li>)}
+            {pr.rates.map((r: any, i: number) => <li key={i}>{pct(r.annual_rate_bps)} from {date(r.effective_from)} <span className="text-caption text-ink-2">— set by {r.created_by ?? 'system'} {dateTime(r.created_at)}</span></li>)}
           </ul>
           {isAdmin && <Button className="mt-3" size="sm" variant="secondary" onClick={() => { setRateFor(pr); setF({ rate: String(pr.current_rate_bps / 100), from: '' }); }}>Schedule a rate change</Button>}
         </Card>
@@ -383,7 +383,7 @@ function Settings() {
     <div className="space-y-3">
       <Card className="p-4">
         <p className="font-semibold">Interest crediting</p>
-        <p className="text-sm text-sub">Interest accrues daily either way. It is only credited to real balances once finance has signed off how the interest pool is funded (BL-094).</p>
+        <p className="text-sm text-ink-2">Interest accrues daily either way. It is only credited to real balances once finance has signed off how the interest pool is funded (BL-094).</p>
         <div className="mt-3 flex items-center gap-3">
           <Badge tone={v.interest_crediting_enabled ? 'good' : 'warn'}>{v.interest_crediting_enabled ? 'On' : 'Off — awaiting finance sign-off'}</Badge>
           {isAdmin && <Button size="sm" variant="secondary" onClick={() => save('interest_crediting_enabled', !v.interest_crediting_enabled)}>Turn {v.interest_crediting_enabled ? 'off' : 'on'}</Button>}
@@ -413,19 +413,19 @@ function Audit() {
   const entities = ['', 'ledger_transactions', 'outflow_requests', 'approvals', 'group_members', 'official_seats', 'groups', 'loans', 'kyc_reviews', 'savings_product_rates', 'platform_settings', 'users'];
   return (
     <div className="space-y-3">
-      <select aria-label="Filter by entity" className="h-10 rounded-xl border border-line bg-surface px-3 text-sm" value={entity} onChange={(e) => setEntity(e.target.value)}>
+      <select aria-label="Filter by entity" className="h-10 rounded-md border border-line bg-surface px-3 text-sm" value={entity} onChange={(e) => setEntity(e.target.value)}>
         {entities.map((e) => <option key={e} value={e}>{e || 'All entities'}</option>)}
       </select>
-      <p className="text-xs text-sub">Append-only: the database rejects any update or delete on this log.</p>
+      <p className="text-caption text-ink-2">Append-only: the database rejects any update or delete on this log.</p>
       {isLoading ? <PageLoader /> : (
         <Card className="divide-y divide-line">
           {data?.items.map((a) => (
             <details key={a.id} className="px-4 py-2.5 text-sm">
               <summary className="cursor-pointer list-none">
-                <span className="font-medium">{a.action}</span> <span className="text-sub">{a.entity_type}</span>
-                <span className="float-right text-xs text-sub">{a.actor ?? 'system'} · {dateTime(a.occurred_at)}</span>
+                <span className="font-medium">{a.action}</span> <span className="text-ink-2">{a.entity_type}</span>
+                <span className="float-right text-caption text-ink-2">{a.actor ?? 'system'} · {dateTime(a.occurred_at)}</span>
               </summary>
-              <pre className="mt-2 max-h-60 overflow-auto rounded-lg bg-muted p-2 text-[11px]">{JSON.stringify(a.details, null, 2)}</pre>
+              <pre className="mt-2 max-h-60 overflow-auto rounded-sm bg-sunken p-2 text-caption">{JSON.stringify(a.details, null, 2)}</pre>
             </details>
           ))}
         </Card>
@@ -439,11 +439,11 @@ function Messages() {
   if (isLoading) return <PageLoader />;
   return (
     <div className="space-y-2">
-      <p className="text-xs text-sub">Outgoing SMS and email (simulated until the SMS provider contract is signed). Codes are masked here.</p>
+      <p className="text-caption text-ink-2">Outgoing SMS and email (simulated until the SMS provider contract is signed). Codes are masked here.</p>
       <Card className="divide-y divide-line">
         {data?.items.map((m, i) => (
           <div key={i} className="px-4 py-2.5 text-sm">
-            <p className="text-xs text-sub"><Badge>{m.channel}</Badge> {m.recipient} · {dateTime(m.created_at)}</p>
+            <p className="text-caption text-ink-2"><Badge>{m.channel}</Badge> {m.recipient} · {dateTime(m.created_at)}</p>
             <p className="mt-1">{m.body}</p>
           </div>
         ))}

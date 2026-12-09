@@ -50,24 +50,24 @@ export function StkSheet({ checkout, onClose, title = 'Pay with M-Pesa' }: { che
     <Sheet open={!!checkout} onClose={onClose} title={title}>
       {status === 'pending' && (
         <div className="space-y-4">
-          <div className="flex items-center gap-3 rounded-xl bg-brand-soft p-3.5 text-sm text-brand">
-            <Spinner className="text-brand" />
+          <div className="flex items-center gap-3 rounded-md bg-brand-50 p-3.5 text-sm text-brand-600">
+            <Spinner className="text-brand-600" />
             <span>
               Waiting for M-Pesa. We sent a prompt to <strong>{checkout?.phone}</strong>. Nothing is added until M-Pesa confirms.
             </span>
           </div>
           {health?.demoMode && (
-            <div className="mx-auto w-full max-w-[280px] rounded-[2rem] border-[6px] border-ink/80 bg-[#f4f6f4] p-4 text-[#1b1b1b] shadow-xl">
-              <div className="mb-3 flex items-center justify-between text-[11px] font-semibold text-[#555]">
+            <div className="mx-auto w-full max-w-[280px] rounded-[2rem] border-[6px] border-ink/80 bg-[#f4f6f4] p-4 text-[#1b1b1b] shadow-e3">
+              <div className="mb-3 flex items-center justify-between text-caption font-semibold text-[#555]">
                 <span className="flex items-center gap-1"><Smartphone className="h-3 w-3" aria-hidden /> Simulated phone</span>
                 <span>Safaricom</span>
               </div>
-              <div className="rounded-xl bg-white p-3.5 shadow-sm">
+              <div className="rounded-md bg-white p-3.5 shadow-e1">
                 <p className="text-sm font-bold text-mpesa">M-PESA</p>
                 <p className="mt-2 text-sm leading-snug">
                   Do you want to pay <strong>{kes(checkout?.amount, { decimals: true })}</strong> to <strong>WALLETPRO LUMINA</strong>?
                 </p>
-                <label className="mt-3 block text-xs text-[#555]" htmlFor="mpesa-pin">Enter M-PESA PIN</label>
+                <label className="mt-3 block text-caption text-[#555]" htmlFor="mpesa-pin">Enter M-PESA PIN</label>
                 <input
                   id="mpesa-pin"
                   type="password"
@@ -75,19 +75,19 @@ export function StkSheet({ checkout, onClose, title = 'Pay with M-Pesa' }: { che
                   maxLength={4}
                   value={pin}
                   onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
-                  className="mt-1 h-10 w-full rounded-md border border-[#ccc] bg-white px-3 text-center text-lg tracking-[0.5em] text-[#111]"
+                  className="mt-1 h-10 w-full rounded-sm border border-[#ccc] bg-white px-3 text-center text-lg tracking-[0.5em] text-[#111]"
                   autoFocus
                 />
                 <div className="mt-3 grid grid-cols-2 gap-2">
-                  <button className="h-9 rounded-md border border-[#ccc] text-sm font-semibold text-[#333]" onClick={() => respond('cancelled')} disabled={sending}>
+                  <button className="h-9 rounded-sm border border-[#ccc] text-sm font-semibold text-[#333]" onClick={() => respond('cancelled')} disabled={sending}>
                     Cancel
                   </button>
-                  <button className="h-9 rounded-md bg-mpesa text-sm font-semibold text-white disabled:opacity-50" onClick={() => respond('success')} disabled={sending || pin.length !== 4}>
+                  <button className="h-9 rounded-sm bg-mpesa text-sm font-semibold text-white disabled:opacity-50" onClick={() => respond('success')} disabled={sending || pin.length !== 4}>
                     Send
                   </button>
                 </div>
               </div>
-              <button className="mt-2 w-full text-center text-[11px] text-[#666] underline" onClick={() => respond('insufficient')} disabled={sending}>
+              <button className="mt-2 w-full text-center text-caption text-[#666] underline" onClick={() => respond('insufficient')} disabled={sending}>
                 Simulate “insufficient balance”
               </button>
             </div>
@@ -96,17 +96,17 @@ export function StkSheet({ checkout, onClose, title = 'Pay with M-Pesa' }: { che
       )}
       {status === 'succeeded' && (
         <div className="flex flex-col items-center gap-2 py-6 text-center">
-          <CheckCircle2 className="h-12 w-12 text-good" aria-hidden />
+          <CheckCircle2 className="h-12 w-12 text-pos-700" aria-hidden />
           <p className="text-lg font-semibold">Payment confirmed</p>
-          <p className="text-sm text-sub">{kes(checkout?.amount)} · M-Pesa ref {data?.stk.receipt}</p>
+          <p className="text-sm text-ink-2">{kes(checkout?.amount)} · M-Pesa ref {data?.stk.receipt}</p>
           <Button className="mt-4" block onClick={onClose}>Done</Button>
         </div>
       )}
       {status === 'failed' && (
         <div className="flex flex-col items-center gap-2 py-6 text-center">
-          <XCircle className="h-12 w-12 text-bad" aria-hidden />
+          <XCircle className="h-12 w-12 text-neg-700" aria-hidden />
           <p className="text-lg font-semibold">Payment not completed</p>
-          <p className="text-sm text-sub">{data?.stk.result_desc}. No money was taken.</p>
+          <p className="text-sm text-ink-2">{data?.stk.result_desc}. No money was taken.</p>
           <Button className="mt-4" block variant="secondary" onClick={onClose}>Close</Button>
         </div>
       )}

@@ -36,14 +36,14 @@ export function SavingsPage() {
   return (
     <div>
       <h1 className="text-2xl font-bold tracking-tight">Savings</h1>
-      <p className="mt-1 text-sub">Your own money, separate from any group. Interest accrues daily and is paid monthly.</p>
+      <p className="mt-1 text-ink-2">Your own money, separate from any group. Interest accrues daily and is paid monthly.</p>
 
       <Card className="mt-4 flex items-center gap-3 p-4">
-        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-soft text-brand"><Wallet className="h-5 w-5" aria-hidden /></span>
+        <span className="flex h-10 w-10 items-center justify-center rounded-md bg-brand-50 text-brand-600"><Wallet className="h-5 w-5" aria-hidden /></span>
         <div className="flex-1">
-          <p className="text-sm text-sub">My wallet</p>
+          <p className="text-sm text-ink-2">My wallet</p>
           <p className="text-xl font-bold tabular">{kes(data.wallet.balance)}</p>
-          <p className="text-xs text-sub">Money sent to you by groups and loans</p>
+          <p className="text-caption text-ink-2">Money sent to you by groups and loans</p>
         </div>
         <Button size="sm" variant="secondary" disabled={!data.wallet.balance} onClick={() => setSheet({ kind: 'wallet' })}>Withdraw</Button>
       </Card>
@@ -58,7 +58,7 @@ export function SavingsPage() {
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <p className="font-semibold">{a.product}</p>
-                    <p className="text-sm text-sub">{pct(a.annual_rate_bps)} a year{a.lock_days ? ` · ${a.lock_days}-day lock` : ''}</p>
+                    <p className="text-sm text-ink-2">{pct(a.annual_rate_bps)} a year{a.lock_days ? ` · ${a.lock_days}-day lock` : ''}</p>
                   </div>
                   {locked && <Badge tone="warn"><Lock className="h-3 w-3" aria-hidden /> Until {date(a.locked_until)}</Badge>}
                 </div>
@@ -89,9 +89,9 @@ export function SavingsPage() {
               <div key={i} className="flex items-center gap-3 px-4 py-3">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{t.description}</p>
-                  <p className="text-xs text-sub">{KIND_LABEL[t.kind] ?? t.kind} · {t.account_name.split(': ').pop()} · {dateTime(t.created_at)}</p>
+                  <p className="text-caption text-ink-2">{KIND_LABEL[t.kind] ?? t.kind} · {t.account_name.split(': ').pop()} · {dateTime(t.created_at)}</p>
                 </div>
-                <p className={cx('whitespace-nowrap font-semibold tabular', t.amount > 0 && 'text-good')}>{kes(t.amount, { sign: true, decimals: t.kind === 'interest_credit' })}</p>
+                <p className={cx('whitespace-nowrap font-semibold tabular', t.amount > 0 && 'text-pos-700')}>{kes(t.amount, { sign: true, decimals: t.kind === 'interest_credit' })}</p>
               </div>
             ))}
           </Card>
@@ -105,7 +105,7 @@ export function SavingsPage() {
               <div className="flex items-start justify-between">
                 <div>
                   <p className="font-semibold">{p.name}</p>
-                  <p className="text-sm text-sub">{p.description}</p>
+                  <p className="text-sm text-ink-2">{p.description}</p>
                   <p className="mt-1 text-sm">{pct(p.annual_rate_bps)} a year{p.min_balance ? ` · keep at least ${kes(p.min_balance)}` : ''}</p>
                 </div>
               </div>
@@ -145,7 +145,7 @@ function MoveSheet({ sheet, onClose, onCheckout }: { sheet: { kind: 'deposit' | 
         <Field label="Amount" hint={sheet.kind === 'withdraw' ? `Available ${kes(a!.available)}${a!.min_balance ? ` · keep at least ${kes(a!.min_balance)} or withdraw everything` : ''}` : undefined}>
           {(id) => <Input id={id} prefix="KES" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} required autoFocus />}
         </Field>
-        {sheet.kind !== 'deposit' && <p className="text-sm text-sub">Goes straight to your own M-Pesa — no approvals needed.</p>}
+        {sheet.kind !== 'deposit' && <p className="text-sm text-ink-2">Goes straight to your own M-Pesa — no approvals needed.</p>}
         {error && <Alert>{error}</Alert>}
         <Button type="submit" block size="lg" variant={sheet.kind === 'deposit' ? 'mpesa' : 'primary'} loading={busy}>{sheet.kind === 'deposit' ? 'Pay with M-Pesa' : 'Withdraw to M-Pesa'}</Button>
       </form>
@@ -161,14 +161,14 @@ export function StatementPage() {
   const { data, isPending, isError, error, refetch, isFetching } = useQuery<any>({ queryKey: ['statement', id, month], queryFn: () => get(`/api/savings/${id}/statement?month=${month}`) });
   return (
     <div>
-      <Link to="/savings" className="text-sm font-semibold text-brand">← Savings</Link>
+      <Link to="/savings" className="text-sm font-semibold text-brand-600">← Savings</Link>
       <div className="mt-2 flex items-center justify-between gap-3">
         <h1 className="text-2xl font-bold tracking-tight">Statement</h1>
         <Input type="month" aria-label="Month" size="md" className="w-auto" value={month} onChange={(e) => setMonth(e.target.value)} />
       </div>
       {isPending ? <PageLoader /> : isError ? <Card><ErrorState title="We couldn't load this statement" error={error} onRetry={() => refetch()} retrying={isFetching} /></Card> : (
         <>
-          <p className="text-sub">{data.account.product}</p>
+          <p className="text-ink-2">{data.account.product}</p>
           <Card className="mt-4 grid grid-cols-2 gap-4 p-4">
             <Stat label="Opening balance" value={kes(data.opening, { decimals: true })} />
             <Stat label="Closing balance" value={kes(data.closing, { decimals: true })} />
@@ -184,7 +184,7 @@ export function StatementPage() {
                 <Stat label="Net credited" value={kes(data.interest.net, { decimals: true })} tone="good" />
               </div>
             )}
-            {!!data.accruals.length && <p className="mt-3 text-xs text-sub">{data.accruals.length} daily accruals, rounded to the cent, at {pct(data.accruals[data.accruals.length - 1].annual_rate_bps)} a year.</p>}
+            {!!data.accruals.length && <p className="mt-3 text-caption text-ink-2">{data.accruals.length} daily accruals, rounded to the cent, at {pct(data.accruals[data.accruals.length - 1].annual_rate_bps)} a year.</p>}
           </Card>
           <SectionTitle>Transactions</SectionTitle>
           {data.lines.length ? (
@@ -193,9 +193,9 @@ export function StatementPage() {
                 <div key={i} className="flex items-center gap-3 px-4 py-3">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{l.description}</p>
-                    <p className="text-xs text-sub">{dateTime(l.created_at)}{l.external_ref && ` · ${l.external_ref}`}</p>
+                    <p className="text-caption text-ink-2">{dateTime(l.created_at)}{l.external_ref && ` · ${l.external_ref}`}</p>
                   </div>
-                  <p className={cx('font-semibold tabular', l.amount > 0 && 'text-good')}>{kes(l.amount, { sign: true, decimals: true })}</p>
+                  <p className={cx('font-semibold tabular', l.amount > 0 && 'text-pos-700')}>{kes(l.amount, { sign: true, decimals: true })}</p>
                 </div>
               ))}
             </Card>

@@ -5,11 +5,11 @@ import { cx } from './cx';
 
 type ListItemProps = {
   title: ReactNode;
-  /** Secondary line: kind, date, reference. */
+  /** Caption line: kind, date, reference. */
   meta?: ReactNode;
-  /** Icon or avatar on the left. */
+  /** 40 px tinted icon circle or avatar (see ListIcon). */
   leading?: ReactNode;
-  /** Amount, badge or action on the right. */
+  /** Amount, badge or action on the right. Amounts are never truncated; the title is. */
   trailing?: ReactNode;
   /** Makes the whole row a link, with a chevron. */
   to?: string;
@@ -17,20 +17,20 @@ type ListItemProps = {
   className?: string;
 };
 
-/** One row in a list card: activity, members, requests, loans. At least 56 px tall. */
+/** One row in a list card (system.md §4 Card / list). The whole row is the target. */
 export function ListItem({ title, meta, leading, trailing, to, onClick, className }: ListItemProps) {
   const body = (
     <>
       {leading && <span className="shrink-0">{leading}</span>}
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[15px] font-medium text-ink">{title}</span>
-        {meta && <span className="mt-0.5 block truncate text-xs text-sub">{meta}</span>}
+        <span className="block truncate text-body font-semibold text-ink">{title}</span>
+        {meta && <span className="mt-0.5 block truncate text-caption text-ink-3">{meta}</span>}
       </span>
       {trailing && <span className="shrink-0 text-right">{trailing}</span>}
-      {(to || onClick) && <ChevronRight className="h-4 w-4 shrink-0 text-sub" aria-hidden />}
+      {(to || onClick) && <ChevronRight className="h-5 w-5 shrink-0 text-ink-3" aria-hidden />}
     </>
   );
-  const cls = cx('flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left', (to || onClick) && 'hover:bg-muted/60', className);
+  const cls = cx('flex min-h-[72px] w-full items-center gap-3 px-4 py-3.5 text-left', (to || onClick) && 'transition hover:bg-sunken/60', className);
   if (to)
     return (
       <Link to={to} className={cls}>
@@ -44,4 +44,11 @@ export function ListItem({ title, meta, leading, trailing, to, onClick, classNam
       </button>
     );
   return <div className={cls}>{body}</div>;
+}
+
+const iconTones = { in: 'bg-pos-50 text-pos-700', neutral: 'bg-sunken text-ink-2', pending: 'bg-gold-50 text-gold-800', group: 'bg-brand-50 text-brand-600', out: 'bg-neg-50 text-neg-700' };
+
+/** 40 px icon circle tinted by meaning: money in, neutral, pending, group, money out. */
+export function ListIcon({ tone = 'neutral', children }: { tone?: keyof typeof iconTones; children: ReactNode }) {
+  return <span className={cx('grid h-10 w-10 place-items-center rounded-full [&_svg]:h-5 [&_svg]:w-5', iconTones[tone])}>{children}</span>;
 }

@@ -19,19 +19,19 @@ export function NotificationsPage() {
   return (
     <div>
       <h1 className="text-2xl font-bold tracking-tight">Notifications</h1>
-      <p className="mt-1 text-sub">Also sent to you by SMS.</p>
+      <p className="mt-1 text-ink-2">Also sent to you by SMS.</p>
       <div className="mt-5">
         {isPending ? <Card><SkeletonList rows={4} /></Card> : isError ? (
           <Card><ErrorState title="We couldn't load your notifications" error={error} onRetry={() => refetch()} retrying={isFetching} /></Card>
         ) : data.items.length ? (
           <Card className="divide-y divide-line">
             {data.items.map((n) => (
-              <Link key={n.id} to={n.link ?? '#'} className={cx('flex gap-3 px-4 py-3 hover:bg-muted/50', !n.read_at && 'bg-brand-soft/40')}>
-                <span className={cx('mt-1.5 h-2 w-2 shrink-0 rounded-full', n.read_at ? 'bg-transparent' : 'bg-brand')} aria-hidden />
+              <Link key={n.id} to={n.link ?? '#'} className={cx('flex gap-3 px-4 py-3 hover:bg-sunken/50', !n.read_at && 'bg-brand-50/40')}>
+                <span className={cx('mt-1.5 h-2 w-2 shrink-0 rounded-full', n.read_at ? 'bg-transparent' : 'bg-brand-700')} aria-hidden />
                 <span className="min-w-0">
                   <span className="block text-sm font-semibold">{n.title}</span>
-                  <span className="block text-sm text-sub">{n.body}</span>
-                  <span className="block text-xs text-sub">{dateTime(n.created_at)}</span>
+                  <span className="block text-sm text-ink-2">{n.body}</span>
+                  <span className="block text-caption text-ink-2">{dateTime(n.created_at)}</span>
                 </span>
               </Link>
             ))}
@@ -69,7 +69,7 @@ export function ProfilePage() {
   return (
     <div>
       <h1 className="text-2xl font-bold tracking-tight">{u.full_name}</h1>
-      <p className="text-sub">{u.phone}</p>
+      <p className="text-ink-2">{u.phone}</p>
       <Card className="mt-4 divide-y divide-line">
         <Row label="Identity">{u.kyc_status === 'verified' ? <Badge tone="good">Verified</Badge> : <Link to="/verify"><Badge tone="warn">{u.kyc_status.replace('_', ' ')}</Badge></Link>}</Row>
         <Row label="National ID">••••{u.national_id_last4}</Row>
@@ -85,7 +85,7 @@ export function ProfilePage() {
           <div key={c.purpose} className="flex items-center gap-3 px-4 py-3">
             <div className="flex-1">
               <p className="text-sm font-medium">{labels[c.purpose] ?? c.purpose}</p>
-              <p className="text-xs text-sub">{c.granted ? 'Given' : 'Not given'} {date(c.recorded_at)}</p>
+              <p className="text-caption text-ink-2">{c.granted ? 'Given' : 'Not given'} {date(c.recorded_at)}</p>
             </div>
             {['marketing', 'credit_check'].includes(c.purpose) ? (
               <Button size="sm" variant="secondary" onClick={() => toggle(c.purpose, !c.granted)}>{c.granted ? 'Withdraw' : 'Give'}</Button>
@@ -97,9 +97,9 @@ export function ProfilePage() {
       <Card className="space-y-3 p-4">
         <ButtonAnchor href="/api/me/data-export" download variant="secondary" block><Download className="h-4 w-4" aria-hidden /> Download my data</ButtonAnchor>
         <Button variant="ghost" block onClick={erasure}>Ask us to erase my data</Button>
-        <p className="text-xs text-sub">Financial records are kept for the period the law requires. Other personal details are erased where the law allows.</p>
+        <p className="text-caption text-ink-2">Financial records are kept for the period the law requires. Other personal details are erased where the law allows.</p>
       </Card>
-      <Button className="mt-6" variant="danger" block onClick={signOut}><LogOut className="h-4 w-4" aria-hidden /> Sign out</Button>
+      <Button className="mt-6" variant="danger-ghost" block onClick={signOut}><LogOut className="h-4 w-4" aria-hidden /> Sign out</Button>
     </div>
   );
 }
@@ -107,7 +107,7 @@ export function ProfilePage() {
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
-      <span className="text-sub">{label}</span>
+      <span className="text-ink-2">{label}</span>
       <span className="text-right font-medium">{children}</span>
     </div>
   );

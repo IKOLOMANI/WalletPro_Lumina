@@ -13,7 +13,7 @@ function AuthFrame({ children, back, title, subtitle }: { children: ReactNode; b
     <div className="mx-auto flex min-h-screen w-full max-w-md flex-col px-5 pb-10 pt-6">
       <div className="mb-8 flex items-center justify-between">
         {back ? (
-          <Link to={back} className="-ml-2 rounded-lg p-2 text-sub hover:bg-muted" aria-label="Back">
+          <Link to={back} className="-ml-2 rounded-sm p-2 text-ink-2 hover:bg-sunken" aria-label="Back">
             <ArrowLeft className="h-5 w-5" />
           </Link>
         ) : (
@@ -23,7 +23,7 @@ function AuthFrame({ children, back, title, subtitle }: { children: ReactNode; b
         <span className="w-9" />
       </div>
       <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
-      {subtitle && <p className="mt-1.5 text-sub">{subtitle}</p>}
+      {subtitle && <p className="mt-1.5 text-ink-2">{subtitle}</p>}
       <div className="mt-6 flex-1">{children}</div>
     </div>
   );
@@ -46,12 +46,12 @@ export function Welcome() {
       <Logo />
       <div className="mt-12">
         <h1 className="text-[2rem] font-bold leading-tight tracking-tight">Together we save,<br />together we rise.</h1>
-        <p className="mt-3 text-lg text-sub">Group wallets, savings and loans for chamas — every shilling visible to every member, every payout approved by three officials.</p>
+        <p className="mt-3 text-lg text-ink-2">Group wallets, savings and loans for chamas — every shilling visible to every member, every payout approved by three officials.</p>
       </div>
-      <ul className="mt-8 space-y-3 text-[15px]">
-        <li className="flex gap-3"><Users className="mt-0.5 h-5 w-5 shrink-0 text-brand" aria-hidden /> Contribute by M-Pesa; the whole group sees it instantly.</li>
-        <li className="flex gap-3"><ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-brand" aria-hidden /> No money leaves without all three officials approving.</li>
-        <li className="flex gap-3"><Lock className="mt-0.5 h-5 w-5 shrink-0 text-brand" aria-hidden /> Personal savings earn interest and stay yours.</li>
+      <ul className="mt-8 space-y-3 text-body">
+        <li className="flex gap-3"><Users className="mt-0.5 h-5 w-5 shrink-0 text-brand-600" aria-hidden /> Contribute by M-Pesa; the whole group sees it instantly.</li>
+        <li className="flex gap-3"><ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-brand-600" aria-hidden /> No money leaves without all three officials approving.</li>
+        <li className="flex gap-3"><Lock className="mt-0.5 h-5 w-5 shrink-0 text-brand-600" aria-hidden /> Personal savings earn interest and stay yours.</li>
       </ul>
       <div className="mt-10 grid gap-3">
         <Link to="/signup"><Button block size="lg">Create an account</Button></Link>
@@ -60,7 +60,7 @@ export function Welcome() {
       {health?.demoMode && (
         <Card className="mt-10 p-4">
           <p className="font-semibold">Demo: sign in as someone</p>
-          <p className="mb-2 text-sm text-sub">Pick a persona to explore. Every PIN is 1357.</p>
+          <p className="mb-2 text-sm text-ink-2">Pick a persona to explore. Every PIN is 1357.</p>
           <PersonaList />
         </Card>
       )}
@@ -110,14 +110,14 @@ export function SignUp() {
             {(id) => <Input id={id} type="tel" inputMode="tel" autoComplete="tel" placeholder="0712 345 678" value={phone} onChange={(e) => setPhone(e.target.value)} required autoFocus />}
           </Field>
           <Button type="submit" block size="lg" loading={busy}>Send code</Button>
-          <p className="text-center text-sm text-sub">Already have an account? <Link className="font-semibold text-brand" to="/signin">Sign in</Link></p>
+          <p className="text-center text-sm text-ink-2">Already have an account? <Link className="font-semibold text-brand-600" to="/signin">Sign in</Link></p>
         </form>
       </AuthFrame>
     );
   }
   return (
     <AuthFrame title="Enter the code" subtitle={<>Sent to <strong>{phone}</strong>. It expires in 5 minutes.</>}>
-      <button className="-mt-3 mb-4 text-sm font-semibold text-brand" onClick={() => { setChallenge(null); setError(null); }}>Change number</button>
+      <button className="-mt-3 mb-4 text-sm font-semibold text-brand-600" onClick={() => { setChallenge(null); setError(null); }}>Change number</button>
       <form onSubmit={verify} className="space-y-5">
         <Field label="6-digit code" error={error}>
           {(id) => (
@@ -165,12 +165,12 @@ export function SignIn() {
           {(id) => <Input id={id} type="password" inputMode="numeric" autoComplete="current-password" maxLength={4} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} className="text-center text-2xl tracking-[0.5em]" required />}
         </Field>
         <Button type="submit" block size="lg" loading={busy} disabled={pin.length !== 4}>Sign in</Button>
-        <p className="text-center text-sm text-sub">New here? <Link className="font-semibold text-brand" to="/signup">Create an account</Link></p>
+        <p className="text-center text-sm text-ink-2">New here? <Link className="font-semibold text-brand-600" to="/signup">Create an account</Link></p>
       </form>
       {health?.demoMode && (
         <Card className="mt-8 p-4">
           <p className="font-semibold">Demo personas</p>
-          <p className="mb-2 text-sm text-sub">Phone 0700 000 001–008, PIN 1357 — or tap one:</p>
+          <p className="mb-2 text-sm text-ink-2">Phone 0700 000 001–008, PIN 1357 — or tap one:</p>
           <PersonaList />
         </Card>
       )}
@@ -196,7 +196,7 @@ export function ProfileStep() {
   };
   const box = (key: keyof typeof consents, label: ReactNode) => (
     <label className="flex items-start gap-3 text-sm">
-      <input type="checkbox" className="mt-0.5 h-5 w-5 rounded accent-[hsl(var(--brand))]" checked={consents[key]} onChange={(e) => setConsents({ ...consents, [key]: e.target.checked })} />
+      <input type="checkbox" className="mt-0.5 h-5 w-5 rounded accent-brand-700" checked={consents[key]} onChange={(e) => setConsents({ ...consents, [key]: e.target.checked })} />
       <span>{label}</span>
     </label>
   );
@@ -209,7 +209,7 @@ export function ProfileStep() {
         </Field>
         <Field label="Date of birth">{(id) => <Input id={id} type="date" value={f.dateOfBirth} onChange={(e) => setF({ ...f, dateOfBirth: e.target.value })} required />}</Field>
         <Field label="Email (optional)" hint="For statements and receipts.">{(id) => <Input id={id} type="email" autoComplete="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />}</Field>
-        <div className="space-y-3 rounded-xl bg-muted p-4">
+        <div className="space-y-3 rounded-md bg-sunken p-4">
           {box('terms', <>I accept the WalletPro <span className="font-semibold">Terms of Service</span>.</>)}
           {box('privacy', <>I have read the <span className="font-semibold">Privacy Notice</span>.</>)}
           {box('kycProcessing', 'I agree to identity checks with a verification partner.')}
