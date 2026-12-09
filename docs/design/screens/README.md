@@ -1,6 +1,6 @@
 # Screen specs — demo path
 
-Built on [`../system.md`](../system.md) (tokens and components). Each spec has: goal, layout (mobile ≤ 767 px, desktop ≥ 1024 px),
+Built on [`../system.md`](../system.md) (tokens and components). Owner decisions locked in (9 Dec 2026): indigo + gold, 4-item nav with **Money** (Savings + Loans), group Loans and Pots in the group menu, Plus Jakarta Sans. Each spec has: goal, layout (mobile ≤ 767 px, desktop ≥ 1024 px),
 content order, copy, states and **acceptance checks** that the engineer and QA can verify at 360×800, 390×844 and 1366×860.
 
 | Order | Screen | Spec | Mock-up |

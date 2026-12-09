@@ -1,6 +1,6 @@
 # WalletPro design system — "Lumina"
 
-Status: **proposal, waiting for the owner to pick or adjust the direction.** Mock-ups: [`mockups/`](mockups/)
+Status: **direction approved by the owner (9 Dec 2026):** Lumina indigo + sunrise gold palette, Savings and Loans merged into one **Money** tab (group Loans and Pots move to the group menu), **Plus Jakarta Sans**. Component details may still be refined in design review. Mock-ups: [`mockups/`](mockups/)
 (open `home.html`, `group.html`, `approvals.html`; screenshots in `mockups/screenshots/`).
 Problems this fixes: [`audit.md`](audit.md).
 
