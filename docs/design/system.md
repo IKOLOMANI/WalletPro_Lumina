@@ -107,6 +107,24 @@ Lucide (already installed), **stroke 1.75**, sizes 16 (inline), 20 (buttons, lis
 
 150 ms ease-out for press/hover; 250 ms for sheets (slide up) and tab indicator. Amount changes after M-Pesa confirms: count-up over 400 ms. Respect `prefers-reduced-motion` (no count-up, fades only).
 
+### Mapping from the current `apps/web` tokens (PR #15)
+
+Use the names on the right so markup from the mock-ups lifts 1:1. Channel format: RGB (as in `mockups/tokens.css`).
+
+| Today | Lumina | Today | Lumina |
+|---|---|---|---|
+| `bg` | `canvas` | `good` / `good-soft` | `pos-700` / `pos-50` (+ `pos-500` for fills) |
+| `surface` | `surface` | `warn` / `warn-soft` | `gold-800` / `gold-50` (+ `gold-300/400`) |
+| `muted` | `sunken` | `bad` / `bad-soft` | `neg-700` / `neg-50` (+ `neg-500`) |
+| `line` | `line` | `mpesa` | `mpesa` `#23852F` (+ `mpesa-50`) |
+| `ink` | `ink` | `radius-control` 14 px | `rounded-md` 12 px |
+| `sub` | `ink-2` (secondary) and `ink-3` (metadata) | `radius-card` 20 px | `rounded-lg` 16 px; heroes and sheets `rounded-xl` 24 px |
+| `brand` | `brand-700` (buttons), full scale `brand-50…950` | `shadow-card` | `shadow-e1` / `e2` / `e3` |
+| `brand-soft` | `brand-50` / `brand-100` | `control-sm/md/lg` 36/44/48 | 44 / 48 / 56 px |
+| `brand-fg` | `white` | `font-sans` | `"Plus Jakarta Sans"` (self-hosted subset woff2, 400–800) |
+
+Type scale tokens: `text-money-xl`, `text-money-lg`, `text-title`, `text-heading`, `text-body`, `text-small`, `text-caption` (see the Type table above). Spacing: Tailwind's default 4 px scale, with the values listed under Spacing.
+
 ## 3. Copy
 
 - Plain English, short sentences, second person. "Approve KES 8,000", not "Submit approval".
@@ -133,7 +151,8 @@ Each lists anatomy, sizes and every state. "Target" = minimum hit area 48 × 48.
 | `danger-ghost` | text `neg-700`, no fill | Reject, Cancel request — **always opens a confirm sheet** (label ends with "…") |
 | `danger` | `bg-neg-700`, white | only inside that confirm sheet |
 
-Sizes: `lg` 56 px (one primary per screen, 17 px bold), `md` 48 px (default), `sm` 40 px (filter chips, inline). Radius `md`.
+Sizes: `lg` 56 px (one primary per screen, 17 px bold), `md` 48 px (default), `sm` 44 px (filter chips, buttons inside cards). Nothing tappable is under 44 px **visually**; invisible hit-area padding is not a substitute. Radius `md`.
+Stand-alone text links ("See all", "New group", "Sign in", "Statement") are `ghost` buttons: 48 px tall (44 px minimum), padded horizontally to ≥ 44 px wide. Links inside a sentence are exempt.
 States: default · hover (−6% lightness) · pressed (scale .98) · focus (2 px `brand-500` ring, 2 px offset) · loading (spinner replaces icon, label stays, width fixed) · disabled (`bg-sunken text-ink-3`, no opacity trick; pair with a helper line saying *why*).
 
 ### Money amount
@@ -179,14 +198,17 @@ Initials, 40/44 px, colour picked deterministically from {brand-100/brand-800, g
 
 ### Progress / loading
 Skeletons (sunken blocks with 1.2 s shimmer) in the shape of the final layout — hero, three list rows. No full-page spinner after the first paint. Buttons show their own spinner.
+Skeletons reserve the final height of what they stand in for (e.g. the consents list on Profile), so nothing shifts when data arrives (target CLS < 0.05). Shimmer off with `prefers-reduced-motion`.
 
 ### Empty states
 Centred in the card: 56 px tinted icon circle, title 16/700, one sentence, optional one button. Copy depends on the viewer (e.g. Approvals for an official with nothing pending: "You're all caught up. New payout and loan requests will appear here.").
 
 ### Error state
+**A failed request never shows the empty state.** "Nothing waiting for you" is only for a successful, empty response; a failed one shows this error state in the same place (whole page) or as an inline row in that section (partial failure).
 Card with `neg-50` icon circle, "We couldn't load this page", one-line reason, `primary` **Try again** + `ghost` **Go home**, and a small reference code (`ref 3F2A`) for support. Inline form errors per field; toast only for background events.
 
 ### Navigation
+Header icon buttons (bell, avatar, back, `⋮`) are 48 × 48 px. Tabs are 48 px tall.
 Mobile: top area belongs to the page (greeting or back + title + `⋮`); bottom nav **4 items**: Home · Groups · Approvals · Money (Savings + Loans + Wallet). Active item: indigo-100 pill behind the icon, indigo-700 label. Badge: gold pill.
 Desktop: indigo-900 sidebar with gold logo tile, 48 px items, active `bg-white/10`; user card at the bottom; notifications bell top-right of content. Ops users get an extra "Operations" item under a divider. Demo button: bottom-left inside the sidebar on desktop, inside the profile sheet on mobile (not floating over content).
 
