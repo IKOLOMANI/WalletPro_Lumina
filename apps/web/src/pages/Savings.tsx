@@ -8,7 +8,7 @@ import { useAction, useClock, useToast } from '@/lib/hooks';
 import { StkSheet, type Checkout } from '@/components/Mpesa';
 import { Alert, Badge, Button, ButtonLink, Card, Empty, ErrorState, Field, Input, PageLoader, SectionTitle, Sheet, Stat, cx } from '@/components/ui';
 
-type Account = { id: string; product: string; description: string; balance: number; available: number; annual_rate_bps: number; accrued_unpaid: number; interest_paid_net: number; tax_withheld: number; locked_until: string | null; min_balance: number; lock_days: number };
+export type Account = { id: string; product: string; description: string; balance: number; available: number; annual_rate_bps: number; accrued_unpaid: number; interest_paid_net: number; tax_withheld: number; locked_until: string | null; min_balance: number; lock_days: number };
 type Product = { id: string; name: string; description: string; min_balance: number; lock_days: number; annual_rate_bps: number };
 
 /** `embedded`: shown inside the Money tab, which supplies the page title. */
@@ -121,7 +121,7 @@ export function SavingsPage({ embedded }: { embedded?: boolean } = {}) {
   );
 }
 
-function MoveSheet({ sheet, onClose, onCheckout }: { sheet: { kind: 'deposit' | 'withdraw' | 'wallet'; account?: Account } | null; onClose: () => void; onCheckout: (c: Checkout) => void }) {
+export function MoveSheet({ sheet, onClose, onCheckout }: { sheet: { kind: 'deposit' | 'withdraw' | 'wallet'; account?: Account } | null; onClose: () => void; onCheckout: (c: Checkout) => void }) {
   const qc = useQueryClient();
   const toast = useToast();
   const [amount, setAmount] = useState('');

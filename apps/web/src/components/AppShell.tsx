@@ -52,7 +52,9 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const approvals = useApprovalCount();
   const { pathname } = useLocation();
   const isOps = me?.user.roles.some((r) => r === 'ops' || r === 'admin');
-  const wide = pathname.startsWith('/ops');
+  // Screens rebuilt to their spec bring their own header and use the two-column 1152 px layout.
+  const ownHeader = pathname === '/';
+  const wide = ownHeader || pathname.startsWith('/ops');
   const unread = me?.unreadNotifications ?? 0;
 
   return (
@@ -102,7 +104,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
       <div className="min-w-0 flex-1">
         {/* Mobile top bar. Screens rebuilt to their spec bring their own header (greeting, or back + title). */}
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between bg-canvas/90 px-4 backdrop-blur lg:hidden">
+        <header className={cx('sticky top-0 z-30 h-16 items-center justify-between bg-canvas/90 px-4 backdrop-blur lg:hidden', ownHeader ? 'hidden' : 'flex')}>
           <NavLink to="/" aria-label="WalletPro home" className="rounded-md">
             {/* Wordmark hidden on narrow phones so the header actions keep their 48 px targets. */}
             <Logo narrow />
@@ -126,7 +128,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
         </header>
 
         {/* Desktop: bell top-right of the content */}
-        <div className="hidden h-20 items-center justify-end px-10 lg:flex">
+        <div className={cx('hidden h-20 items-center justify-end px-10', !ownHeader && 'lg:flex')}>
           <NavLink to="/notifications" className="relative grid h-12 w-12 place-items-center rounded-full bg-surface text-ink-2 shadow-e1 hover:text-ink" aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`}>
             <Bell className="h-6 w-6" strokeWidth={1.75} />
             {!!unread && <span className="absolute right-3 top-3 h-2.5 w-2.5 rounded-full bg-neg-500 ring-2 ring-surface" />}
