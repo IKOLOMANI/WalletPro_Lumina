@@ -15,3 +15,19 @@ node docs/design/mockups/build.js   # inlines Lucide icons, compiles mockups.css
 ```
 
 Open `home.html`, `group.html`, `approvals.html` in a browser. Fonts load from Google Fonts here; the app self-hosts them.
+
+## Full journey boards (phone screens, 390 × 844)
+
+Each board shows one flow left to right. Board images: `screenshots/journey-N-*.png`; single screens: `screenshots/journey/jN-NN-*.png`.
+
+| Board | Screens |
+|---|---|
+| `journey-1-onboarding.html` | Welcome · phone number · enter code · your details · create PIN · verify identity |
+| *(core)* `home.html`, `group.html`, `approvals.html` | Home · Group · Approvals (phone, 360 and desktop) |
+| `journey-2-contribute.html` | Amount (prefilled) · check your phone · added · not completed |
+| `journey-3-approvals.html` | Request a payout · reject needs a reason · third approval → sent · members vote on a loan |
+| `journey-4-money.html` | Money → Savings · statement · Money → Loans · loan detail · borrow |
+| `journey-5-groups-account.html` | Groups · start a chama · invite members · join with a link · notifications · profile + demo tools |
+| `journey-6-signin-ops.html` | Sign in · operations overview (desktop) |
+
+Not drawn (restyle with the same components, spec in `screens/`): ops KYC, ledger, reconciliation, monitoring, products, settings, audit and messages tabs; group Members tab, Pots and Loan rules sheets; error and empty states (spec'd in `system.md`).

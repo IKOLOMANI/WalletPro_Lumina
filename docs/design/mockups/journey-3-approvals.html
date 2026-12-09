@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Journey 3 — Payouts, approvals and votes</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="mockups.css">
+</head>
+<body class="bg-sunken p-10">
+<h1 class="text-title">Journey 3 · Payouts, approvals and votes</h1>
+<p class="mt-1 text-ink-2">Official asks for a payout → the other officials approve (or reject with a reason) → money sent. Members vote on loans. Specs: <code>screens/approvals.md</code>, <code>screens/group.md</code></p>
+<div class="mt-8 flex flex-wrap gap-10">
+
+<figure>
+<figcaption class="mb-3 font-bold">1 · Request a payout (official)</figcaption>
+<div id="j3-01-payout" class="relative h-[844px] w-[390px] overflow-hidden rounded-[36px] bg-canvas shadow-e3">
+  <div class="flex h-7 items-center justify-between px-5 text-[12px] font-semibold text-ink-2"><span>9:41</span><span class="flex items-center gap-1"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8"/><path d="M17 20V8"/><path d="M22 4v16"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><rect width="16" height="10" x="2" y="7" rx="2" ry="2"/><line x1="22" x2="22" y1="11" y2="13"/><line x1="6" x2="6" y1="11" y2="13"/><line x1="10" x2="10" y1="11" y2="13"/></svg></span></div>
+  <div class="px-4 pt-3"><p class="text-heading">Umoja Women Chama</p><div class="mt-4 h-52 rounded-xl bg-brand-800"></div></div>
+  <div class="absolute inset-0 bg-ink/40"></div>
+  <div class="absolute inset-x-0 bottom-0 rounded-t-xl bg-surface px-5 pb-8 pt-3 shadow-e3">
+    <div class="mx-auto h-1 w-9 rounded-full bg-line"></div>
+    <div class="mt-3 flex items-start justify-between"><div><p class="text-heading">New payout</p><p class="text-small text-ink-3">Available KES 177,000</p></div><button class="grid h-12 w-12 place-items-center rounded-full bg-sunken"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+    <div class="mt-4 grid grid-cols-3 rounded-md bg-sunken p-1 text-small font-bold"><span class="grid h-10 place-items-center rounded-[10px] bg-surface shadow-e1">M-Pesa</span><span class="grid h-10 place-items-center text-ink-3">Member</span><span class="grid h-10 place-items-center text-ink-3">Bank</span></div>
+    <div class="mt-4 space-y-3">
+      <div><label class="text-small font-semibold">Amount</label><div class="mt-1.5 flex h-14 items-center rounded-md border-[1.5px] border-line bg-surface px-4"><span class="font-bold text-ink-3">KES</span><span class="ml-2 text-[22px] font-extrabold">8,000</span></div></div>
+      <div><label class="text-small font-semibold">Send to</label><div class="mt-1.5 flex h-14 items-center rounded-md border-[1.5px] border-line bg-surface px-4 font-semibold">0700 000 003</div></div>
+      <div><label class="text-small font-semibold">What is it for?</label><div class="mt-1.5 flex h-14 items-center rounded-md border-[1.5px] border-line bg-surface px-4">Welfare: Amina’s mother’s hospital bill</div></div>
+    </div>
+    <p class="mt-4 flex gap-2 rounded-md bg-brand-50 p-3 text-small text-brand-800"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>All three officials must approve within 72 hours. KES 8,000 is held until then.</p>
+    <button class="mt-4 flex h-14 w-full items-center justify-center rounded-md bg-brand-700 text-[17px] font-bold text-white shadow-e2">Ask officials to approve</button>
+  </div>
+</div>
+</figure>
+
+<figure>
+<figcaption class="mb-3 font-bold">2 · Reject needs a reason</figcaption>
+<div id="j3-02-reject" class="relative h-[844px] w-[390px] overflow-hidden rounded-[36px] bg-canvas shadow-e3">
+  <div class="flex h-7 items-center justify-between px-5 text-[12px] font-semibold text-ink-2"><span>9:41</span><span class="flex items-center gap-1"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8"/><path d="M17 20V8"/><path d="M22 4v16"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><rect width="16" height="10" x="2" y="7" rx="2" ry="2"/><line x1="22" x2="22" y1="11" y2="13"/><line x1="6" x2="6" y1="11" y2="13"/><line x1="10" x2="10" y1="11" y2="13"/></svg></span></div>
+  <div class="px-4 pt-3"><p class="text-title">Approvals</p><div class="mt-4 h-80 rounded-xl bg-surface"></div></div>
+  <div class="absolute inset-0 bg-ink/40"></div>
+  <div class="absolute inset-x-0 bottom-0 rounded-t-xl bg-surface px-5 pb-8 pt-3 shadow-e3">
+    <div class="mx-auto h-1 w-9 rounded-full bg-line"></div>
+    <span class="mx-auto mt-6 grid h-14 w-14 place-items-center rounded-full bg-neg-50 text-neg-700"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-7 w-7" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg></span>
+    <p class="mt-4 text-center text-title">Reject this payout?</p>
+    <p class="mt-2 text-center text-ink-2">KES 8,000 to 0700 ••• 003</p>
+    <label class="mt-6 block text-small font-semibold">Why are you rejecting it?</label>
+    <div class="mt-1.5 h-24 rounded-md border-[1.5px] border-brand-600 bg-surface p-3 ring-4 ring-brand-100">We already paid this from the welfare pot last week.</div>
+    <p class="mt-3 text-small text-ink-2">The KES 8,000 hold is released straight away. Every member sees your reason.</p>
+    <button class="mt-5 flex h-14 w-full items-center justify-center rounded-md bg-neg-700 text-[17px] font-bold text-white">Reject payout</button>
+    <button class="mt-2 flex h-12 w-full items-center justify-center font-bold text-brand-600">Keep it</button>
+  </div>
+</div>
+</figure>
+
+<figure>
+<figcaption class="mb-3 font-bold">3 · Third approval → money sent</figcaption>
+<div id="j3-03-completed" class="relative h-[844px] w-[390px] overflow-hidden rounded-[36px] bg-canvas shadow-e3">
+  <div class="flex h-7 items-center justify-between px-5 text-[12px] font-semibold text-ink-2"><span>9:41</span><span class="flex items-center gap-1"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8"/><path d="M17 20V8"/><path d="M22 4v16"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><rect width="16" height="10" x="2" y="7" rx="2" ry="2"/><line x1="22" x2="22" y1="11" y2="13"/><line x1="6" x2="6" y1="11" y2="13"/><line x1="10" x2="10" y1="11" y2="13"/></svg></span></div>
+  <div class="flex items-center gap-1 px-2 pt-1"><button class="grid h-12 w-12 place-items-center"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-6 w-6" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button><p class="text-heading">Payout request</p></div>
+  <div class="px-4 pt-2">
+    <div class="rounded-lg bg-pos-500 px-4 py-3 text-white shadow-e2"><p class="flex items-center gap-2 font-bold"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M21.801 10A10 10 0 1 1 17 3.335"/><path d="m9 11 3 3L22 4"/></svg>Third approval — the money is on its way</p></div>
+    <article class="mt-4 rounded-xl bg-surface p-5 shadow-e2">
+      <div class="flex items-start justify-between"><div><p class="text-small text-ink-3">M-Pesa payout</p><p class="text-money-lg">KES 8,000</p><p class="font-semibold">to 0700 ••• 003</p></div><span class="rounded-full bg-pos-50 px-3 py-1 text-caption font-bold text-pos-700">Completed</span></div>
+      <ol class="mt-5">
+        <li class="flex items-center gap-3"><span class="grid h-10 w-10 place-items-center rounded-full bg-pos-500 text-white"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><div><p class="font-semibold">Wanjiku Kamau</p><p class="text-caption text-ink-3">Chairperson · 9 Dec, 14:31</p></div></li>
+        <li class="ml-5 h-4 w-0.5 bg-line"></li>
+        <li class="flex items-center gap-3"><span class="grid h-10 w-10 place-items-center rounded-full bg-pos-500 text-white"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><div><p class="font-semibold">Otieno Ochieng</p><p class="text-caption text-ink-3">Treasurer · 9 Dec, 15:02</p></div></li>
+        <li class="ml-5 h-4 w-0.5 bg-line"></li>
+        <li class="flex items-center gap-3"><span class="grid h-10 w-10 place-items-center rounded-full bg-pos-500 text-white"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><div><p class="font-semibold">Amina Hassan <span class="font-normal text-ink-3">(you)</span></p><p class="text-caption text-ink-3">Secretary · 9 Dec, 15:10</p></div></li>
+      </ol>
+      <div class="mt-5 divide-y divide-line rounded-lg bg-sunken text-small"><div class="flex justify-between px-4 py-3"><span class="text-ink-3">Sent</span><b>9 Dec, 15:10</b></div><div class="flex justify-between px-4 py-3"><span class="text-ink-3">M-Pesa receipt</span><b>TL2Q8XW4PA</b></div></div>
+    </article>
+  </div>
+  <nav class="absolute inset-x-0 bottom-0 border-t border-line bg-surface/95 backdrop-blur" aria-label="Main"><div class="mx-auto grid max-w-md grid-cols-4 text-caption font-semibold"><a class="flex h-16 flex-col items-center justify-center gap-1 text-ink-3"><span class="relative grid h-8 w-14 place-items-center rounded-full "><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>Home</a><a class="flex h-16 flex-col items-center justify-center gap-1 text-ink-3"><span class="relative grid h-8 w-14 place-items-center rounded-full "><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>Groups</a><a class="flex h-16 flex-col items-center justify-center gap-1 text-brand-700"><span class="relative grid h-8 w-14 place-items-center rounded-full bg-brand-100"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M21.801 10A10 10 0 1 1 17 3.335"/><path d="m9 11 3 3L22 4"/></svg><span class="absolute right-2 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-gold-400 px-1 text-[12px] font-bold text-brand-950">1</span></span>Approvals</a><a class="flex h-16 flex-col items-center justify-center gap-1 text-ink-3"><span class="relative grid h-8 w-14 place-items-center rounded-full "><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M19 5c-1.5 0-2.8 1.4-3 2-3.5-1.5-11-.3-11 5 0 1.8 0 3 2 4.5V20h4v-2h3v2h4v-4c1-.5 1.7-1 2-2h2v-4h-2c0-1-.5-1.5-1-2V5z"/><path d="M2 9v1c0 1.1.9 2 2 2h1"/><path d="M16 11h.01"/></svg></span>Money</a></div></nav>
+</div>
+</figure>
+
+<figure>
+<figcaption class="mb-3 font-bold">4 · Members vote on a loan</figcaption>
+<div id="j3-04-vote" class="relative h-[844px] w-[390px] overflow-hidden rounded-[36px] bg-canvas shadow-e3">
+  <div class="flex h-7 items-center justify-between px-5 text-[12px] font-semibold text-ink-2"><span>9:41</span><span class="flex items-center gap-1"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8"/><path d="M17 20V8"/><path d="M22 4v16"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><rect width="16" height="10" x="2" y="7" rx="2" ry="2"/><line x1="22" x2="22" y1="11" y2="13"/><line x1="6" x2="6" y1="11" y2="13"/><line x1="10" x2="10" y1="11" y2="13"/></svg></span></div>
+  <div class="flex items-center gap-1 px-2 pt-1"><button class="grid h-12 w-12 place-items-center"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-6 w-6" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button><div class="flex-1"><p class="text-heading">Umoja Women Chama</p></div></div>
+  <div class="flex border-b border-line px-4" role="tablist">
+    <span class="h-12 flex-1 pt-3 text-center text-small font-semibold text-ink-3">Activity</span>
+    <span class="h-12 flex-1 pt-3 text-center text-small font-semibold text-ink-3">Requests</span>
+    <span class="relative h-12 flex-1 pt-3 text-center text-small font-bold text-brand-700">Votes <span class="rounded-full bg-gold-400 px-1.5 text-[12px] text-brand-950">1</span><span class="absolute inset-x-3 -bottom-px h-[3px] rounded-full bg-brand-600"></span></span>
+    <span class="h-12 flex-1 pt-3 text-center text-small font-semibold text-ink-3">Members</span>
+  </div>
+  <div class="px-4 pt-4">
+    <article class="rounded-xl bg-surface p-5 shadow-e2">
+      <div class="flex items-center justify-between"><span class="text-small text-ink-3">Loan request</span><span class="flex items-center gap-1 rounded-full bg-gold-50 px-3 py-1 text-caption font-semibold text-gold-800"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>2 days left</span></div>
+      <p class="mt-1 text-money-lg">KES 8,000</p>
+      <p class="font-semibold">to Brian Mwangi · 4 months</p>
+      <p class="mt-3 rounded-md bg-sunken px-3 py-2.5 text-small text-ink-2">“School fees for my daughter”</p>
+      <div class="mt-5 flex h-3 gap-1 overflow-hidden rounded-full"><div class="w-1/5 rounded-full bg-pos-500"></div><div class="flex-1 rounded-full bg-sunken"></div></div>
+      <div class="mt-2 flex justify-between text-small"><span><b class="text-pos-700">1 for</b> · <b class="text-neg-700">0 against</b></span><span class="text-ink-3">4 still to vote</span></div>
+      <p class="mt-1 text-caption text-ink-3">Passes with 50% turnout and a simple majority.</p>
+      <div class="mt-5 grid grid-cols-2 gap-3"><button class="h-12 rounded-md bg-sunken font-bold">Against</button><button class="h-12 rounded-md bg-brand-700 font-bold text-white">For</button></div>
+    </article>
+  </div>
+  <nav class="absolute inset-x-0 bottom-0 border-t border-line bg-surface/95 backdrop-blur" aria-label="Main"><div class="mx-auto grid max-w-md grid-cols-4 text-caption font-semibold"><a class="flex h-16 flex-col items-center justify-center gap-1 text-ink-3"><span class="relative grid h-8 w-14 place-items-center rounded-full "><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>Home</a><a class="flex h-16 flex-col items-center justify-center gap-1 text-brand-700"><span class="relative grid h-8 w-14 place-items-center rounded-full bg-brand-100"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>Groups</a><a class="flex h-16 flex-col items-center justify-center gap-1 text-ink-3"><span class="relative grid h-8 w-14 place-items-center rounded-full "><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M21.801 10A10 10 0 1 1 17 3.335"/><path d="m9 11 3 3L22 4"/></svg><span class="absolute right-2 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-gold-400 px-1 text-[12px] font-bold text-brand-950">1</span></span>Approvals</a><a class="flex h-16 flex-col items-center justify-center gap-1 text-ink-3"><span class="relative grid h-8 w-14 place-items-center rounded-full "><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M19 5c-1.5 0-2.8 1.4-3 2-3.5-1.5-11-.3-11 5 0 1.8 0 3 2 4.5V20h4v-2h3v2h4v-4c1-.5 1.7-1 2-2h2v-4h-2c0-1-.5-1.5-1-2V5z"/><path d="M2 9v1c0 1.1.9 2 2 2h1"/><path d="M16 11h.01"/></svg></span>Money</a></div></nav>
+</div>
+</figure>
+
+</div>
+</body>
+</html>

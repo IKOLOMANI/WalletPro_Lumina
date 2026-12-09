@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Journey 5 — Groups and account</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="mockups.css">
+</head>
+<body class="bg-sunken p-10">
+<h1 class="text-title">Journey 5 · Groups and account</h1>
+<p class="mt-1 text-ink-2">My groups → start a chama → invite members · join with a link · notifications · profile and demo tools. Specs: <code>screens/home.md</code>, <code>screens/group.md</code></p>
+<div class="mt-8 flex flex-wrap gap-10">
+
+<figure>
+<figcaption class="mb-3 font-bold">1 · Groups</figcaption>
+<div id="j5-01-groups" class="relative h-[844px] w-[390px] overflow-hidden rounded-[36px] bg-canvas shadow-e3">
+  <!--STATUS-->
+  <div class="px-4 pt-3">
+    <div class="flex items-center justify-between"><h2 class="text-title">Groups</h2><button class="flex h-10 items-center gap-1 rounded-full bg-brand-700 px-4 text-small font-bold text-white"><i data-i="plus" class="h-4 w-4"></i>New</button></div>
+    <div class="mt-4 space-y-3">
+      <a class="block rounded-lg bg-surface p-4 shadow-e2"><div class="flex items-center gap-3"><span class="grid h-12 w-12 place-items-center rounded-md bg-brand-600 font-extrabold text-white">UW</span><div class="flex-1"><p class="font-bold">Umoja Women Chama</p><p class="text-small text-ink-3">Chairperson · 5 members</p></div><span class="rounded-full bg-gold-400 px-2 text-caption font-bold text-brand-950">1</span></div><div class="mt-3 flex items-end justify-between"><p class="text-money-lg">KES 185,000</p><p class="text-small font-bold text-pos-700">4 of 5 paid</p></div></a>
+      <a class="block rounded-lg bg-surface p-4 shadow-e1"><div class="flex items-center gap-3"><span class="grid h-12 w-12 place-items-center rounded-md bg-gold-400 font-extrabold text-brand-950">JI</span><div class="flex-1"><p class="font-bold">Jamii Investment Club</p><p class="text-small text-ink-3">Member · 3 members</p></div></div><p class="mt-3 flex items-center gap-2 rounded-md bg-gold-50 px-3 py-2 text-small text-gold-800"><i data-i="hourglass" class="h-4 w-4"></i>Starts when all 3 officials accept (1 of 3)</p></a>
+    </div>
+    <button class="mt-4 flex h-14 w-full items-center justify-center gap-2 rounded-md border-[1.5px] border-dashed bg-surface font-bold text-brand-600" style="border-color:rgb(var(--brand-200))"><i data-i="link"></i>Join with an invite link</button>
+  </div>
+  <!--FNAV:Groups-->
+</div>
+</figure>
+
+<figure>
+<figcaption class="mb-3 font-bold">2 · Start a chama</figcaption>
+<div id="j5-02-new-group" class="relative h-[844px] w-[390px] overflow-hidden rounded-[36px] bg-canvas shadow-e3">
+  <!--STATUS-->
+  <div class="flex items-center gap-1 px-2 pt-1"><button class="grid h-12 w-12 place-items-center"><i data-i="x" class="h-6 w-6"></i></button><p class="flex-1 text-heading">Start a chama</p></div>
+  <div class="space-y-4 px-5 pt-3">
+    <div><label class="text-small font-semibold">Group name</label><div class="mt-1.5 flex h-14 items-center rounded-md border-[1.5px] border-brand-600 bg-surface px-4 font-semibold ring-4 ring-brand-100">Tumaini Self Help Group</div></div>
+    <div><label class="text-small font-semibold">What is it for?</label><div class="mt-1.5 flex h-14 items-center rounded-md border-[1.5px] border-line bg-surface px-4 text-ink-2">Monthly savings and school fees loans</div></div>
+    <div class="grid grid-cols-[1.3fr_1fr] gap-3"><div><label class="text-small font-semibold">Contribution</label><div class="mt-1.5 flex h-14 items-center rounded-md border-[1.5px] border-line bg-surface px-4"><span class="font-bold text-ink-3">KES</span><span class="ml-2 font-extrabold">2,000</span></div></div><div><label class="text-small font-semibold">How often</label><div class="mt-1.5 flex h-14 items-center justify-between rounded-md border-[1.5px] border-line bg-surface px-4 font-semibold">Monthly<i data-i="chevron-down" class="h-4 w-4 text-ink-3"></i></div></div></div>
+    <section class="rounded-lg bg-surface p-4 shadow-e1">
+      <p class="font-bold">Three officials</p><p class="text-small text-ink-2">You’ll be Chairperson. Choose a Treasurer and Secretary after inviting members. Every payout needs all three.</p>
+      <div class="mt-3 flex gap-2"><span class="grid h-10 w-10 place-items-center rounded-full bg-gold-300 text-small font-bold text-brand-950">You</span><span class="grid h-10 w-10 place-items-center rounded-full border-2 border-dashed text-ink-3" style="border-color:rgb(var(--n-300))"><i data-i="plus" class="h-4 w-4"></i></span><span class="grid h-10 w-10 place-items-center rounded-full border-2 border-dashed text-ink-3" style="border-color:rgb(var(--n-300))"><i data-i="plus" class="h-4 w-4"></i></span></div>
+    </section>
+  </div>
+  <div class="absolute inset-x-0 bottom-0 px-5 pb-8"><button class="flex h-14 w-full items-center justify-center rounded-md bg-brand-700 text-[17px] font-bold text-white shadow-e2">Create group</button></div>
+</div>
+</figure>
+
+<figure>
+<figcaption class="mb-3 font-bold">3 · Invite members</figcaption>
+<div id="j5-03-invite" class="relative h-[844px] w-[390px] overflow-hidden rounded-[36px] bg-canvas shadow-e3">
+  <!--STATUS-->
+  <div class="px-4 pt-3"><p class="text-heading">Tumaini Self Help Group</p><div class="mt-4 h-52 rounded-xl bg-brand-800"></div></div>
+  <div class="absolute inset-0 bg-ink/40"></div>
+  <div class="absolute inset-x-0 bottom-0 rounded-t-xl bg-surface px-5 pb-8 pt-3 shadow-e3">
+    <div class="mx-auto h-1 w-9 rounded-full bg-line"></div>
+    <div class="mt-3 flex items-start justify-between"><div><p class="text-heading">Invite members</p><p class="text-small text-ink-3">They join after verifying their ID</p></div><button class="grid h-12 w-12 place-items-center rounded-full bg-sunken"><i data-i="x"></i></button></div>
+    <button class="mt-5 flex h-14 w-full items-center justify-center gap-2 rounded-md bg-[#25D366] text-[17px] font-bold text-white"><i data-i="message-circle"></i>Share on WhatsApp</button>
+    <div class="mt-3 flex h-14 items-center gap-2 rounded-md bg-sunken px-4"><i data-i="link" class="h-5 w-5 text-ink-3"></i><span class="flex-1 truncate text-small">…/join/7KQ2-TUMAINI</span><button class="h-10 rounded-md bg-surface px-3 text-small font-bold shadow-e1">Copy</button></div>
+    <div class="my-5 flex items-center gap-3 text-caption text-ink-3"><span class="h-px flex-1 bg-line"></span>or by phone<span class="h-px flex-1 bg-line"></span></div>
+    <div class="flex gap-2"><div class="flex h-14 flex-1 items-center rounded-md border-[1.5px] border-line bg-surface px-4">0722 000 111</div><button class="h-14 rounded-md bg-brand-700 px-5 font-bold text-white">Send</button></div>
+    <p class="mt-3 text-caption text-ink-3">They get an SMS. The link works for 7 days; revoke it any time from Members.</p>
+  </div>
+</div>
+</figure>
+
+<figure>
+<figcaption class="mb-3 font-bold">4 · Join with a link</figcaption>
+<div id="j5-04-join" class="relative h-[844px] w-[390px] overflow-hidden rounded-[36px] bg-canvas shadow-e3">
+  <!--STATUS-->
+  <div class="px-5 pt-10 text-center">
+    <span class="mx-auto grid h-20 w-20 place-items-center rounded-lg bg-brand-600 text-2xl font-extrabold text-white shadow-e2">UW</span>
+    <p class="mt-5 text-small text-ink-3">Wanjiku Kamau invited you to join</p>
+    <h2 class="mt-1 text-title">Umoja Women Chama</h2>
+    <p class="mt-2 text-ink-2">Monthly savings, welfare support and small loans for members.</p>
+  </div>
+  <div class="mx-5 mt-6 divide-y divide-line rounded-lg bg-surface text-small shadow-e1">
+    <div class="flex justify-between px-4 py-3"><span class="text-ink-3">Members</span><b>5</b></div>
+    <div class="flex justify-between px-4 py-3"><span class="text-ink-3">Contribution</span><b>KES 5,000 a month</b></div>
+    <div class="flex justify-between px-4 py-3"><span class="text-ink-3">Officials</span><b>Wanjiku, Otieno, Amina</b></div>
+  </div>
+  <p class="mx-5 mt-4 flex gap-2 text-small text-ink-2"><i data-i="shield-check" class="h-5 w-5 shrink-0 text-brand-600"></i>Every member sees every shilling. Payouts need all three officials.</p>
+  <div class="absolute inset-x-0 bottom-0 px-5 pb-8"><button class="flex h-14 w-full items-center justify-center rounded-md bg-brand-700 text-[17px] font-bold text-white shadow-e2">Join group</button><button class="mt-2 flex h-12 w-full items-center justify-center font-bold text-ink-2">Not now</button></div>
+</div>
+</figure>
+
+<figure>
+<figcaption class="mb-3 font-bold">5 · Notifications</figcaption>
+<div id="j5-05-notifications" class="relative h-[844px] w-[390px] overflow-hidden rounded-[36px] bg-canvas shadow-e3">
+  <!--STATUS-->
+  <div class="flex items-center gap-1 px-2 pt-1"><button class="grid h-12 w-12 place-items-center"><i data-i="arrow-left" class="h-6 w-6"></i></button><p class="flex-1 text-heading">Notifications</p><button class="mr-2 h-10 px-2 text-small font-bold text-brand-600">Mark all read</button></div>
+  <div class="px-4 pt-2">
+    <p class="text-caption text-ink-3">Today</p>
+    <ul class="mt-2 divide-y divide-line rounded-lg bg-surface shadow-e1">
+      <li class="flex gap-3 bg-gold-50 p-4"><span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gold-400 text-brand-950"><i data-i="hand"></i></span><div class="flex-1"><p class="font-bold">Approval needed</p><p class="text-small text-ink-2">KES 8,000 welfare payout · Umoja. Expires 12 Dec.</p><p class="mt-1 text-caption text-ink-3">14:31</p></div><span class="mt-1 h-2.5 w-2.5 rounded-full bg-brand-600"></span></li>
+      <li class="flex gap-3 p-4"><span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-pos-50 text-pos-700"><i data-i="arrow-down-left"></i></span><div class="flex-1"><p class="font-bold">Otieno contributed KES 5,000</p><p class="text-small text-ink-2">Umoja Women Chama</p><p class="mt-1 text-caption text-ink-3">14:33</p></div><span class="mt-1 h-2.5 w-2.5 rounded-full bg-brand-600"></span></li>
+      <li class="flex gap-3 p-4"><span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-600"><i data-i="vote"></i></span><div class="flex-1"><p class="font-semibold">Vote on Brian’s loan</p><p class="text-small text-ink-2">KES 8,000 · 2 days left</p><p class="mt-1 text-caption text-ink-3">11:05</p></div></li>
+    </ul>
+    <p class="mt-5 text-caption text-ink-3">Yesterday</p>
+    <ul class="mt-2 rounded-lg bg-surface shadow-e1"><li class="flex gap-3 p-4"><span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-pos-50 text-pos-700"><i data-i="badge-check"></i></span><div class="flex-1"><p class="font-semibold">You’re verified</p><p class="text-small text-ink-2">You can now create or join groups.</p></div></li></ul>
+  </div>
+</div>
+</figure>
+
+<figure>
+<figcaption class="mb-3 font-bold">6 · Profile (+ demo tools)</figcaption>
+<div id="j5-06-profile" class="relative h-[844px] w-[390px] overflow-hidden rounded-[36px] bg-canvas shadow-e3">
+  <!--STATUS-->
+  <div class="px-4 pt-6 text-center">
+    <span class="mx-auto grid h-20 w-20 place-items-center rounded-full bg-brand-100 text-2xl font-extrabold text-brand-800">WK</span>
+    <p class="mt-3 text-heading">Wanjiku Kamau</p>
+    <p class="flex items-center justify-center gap-1.5 text-small text-ink-3">0700 000 001 · <span class="inline-flex items-center gap-1 font-semibold text-pos-700"><i data-i="badge-check" class="h-4 w-4"></i>Verified</span></p>
+  </div>
+  <ul class="mx-4 mt-6 divide-y divide-line rounded-lg bg-surface shadow-e1">
+    <li class="flex h-14 items-center gap-3 px-4"><i data-i="lock-keyhole" class="h-5 w-5 shrink-0 text-ink-3"></i><span class="flex-1 font-semibold">Change PIN</span><i data-i="chevron-right" class="h-5 w-5 text-ink-3"></i></li>
+    <li class="flex h-14 items-center gap-3 px-4"><i data-i="bell" class="h-5 w-5 shrink-0 text-ink-3"></i><span class="flex-1 font-semibold">SMS and notifications</span><i data-i="chevron-right" class="h-5 w-5 text-ink-3"></i></li>
+    <li class="flex h-14 items-center gap-3 px-4"><i data-i="file-text" class="h-5 w-5 shrink-0 text-ink-3"></i><span class="flex-1 font-semibold">Consents and privacy</span><i data-i="chevron-right" class="h-5 w-5 text-ink-3"></i></li>
+    <li class="flex h-14 items-center gap-3 px-4"><i data-i="life-buoy" class="h-5 w-5 shrink-0 text-ink-3"></i><span class="flex-1 font-semibold">Help · +254 718 209 018</span><i data-i="chevron-right" class="h-5 w-5 text-ink-3"></i></li>
+  </ul>
+  <section class="mx-4 mt-4 rounded-lg border border-dashed bg-brand-50 p-4" style="border-color:rgb(var(--brand-200))">
+    <p class="flex items-center gap-2 font-bold text-brand-800"><i data-i="flask-conical" class="h-5 w-5"></i>Demo tools</p>
+    <div class="mt-3 grid grid-cols-3 gap-2 text-caption font-bold"><button class="h-12 rounded-md bg-surface shadow-e1">Switch person</button><button class="h-12 rounded-md bg-surface shadow-e1">SMS inbox</button><button class="h-12 rounded-md bg-surface shadow-e1">Clock</button></div>
+  </section>
+  <button class="mx-4 mt-4 flex h-12 w-[358px] items-center justify-center font-bold text-neg-700">Sign out</button>
+  <!--FNAV:Home-->
+</div>
+</figure>
+
+</div>
+</body>
+</html>
