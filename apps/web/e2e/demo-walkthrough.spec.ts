@@ -36,9 +36,10 @@ test('1. The group: home, wallet, contribute KES 5,000 through simulated M-Pesa'
   const before = await availableKes(page);
 
   await page.getByRole('button', { name: 'Contribute' }).click();
-  const sheet = page.getByRole('dialog', { name: 'Contribute to Umoja Women Chama' });
+  const sheet = page.getByRole('dialog', { name: 'Contribute' });
+  await expect(sheet.getByLabel('Amount')).toHaveValue('5000'); // prefilled with the agreed contribution
   await sheet.getByLabel('Amount').fill('5000');
-  await sheet.getByRole('button', { name: 'Pay with M-Pesa' }).click();
+  await sheet.getByRole('button', { name: 'Pay KES 5,000 with M-Pesa' }).click();
 
   const stk = page.getByRole('dialog', { name: 'Contribute with M-Pesa' });
   await expect(stk.getByText(/Do you want to pay KES 5,000/)).toBeVisible();
