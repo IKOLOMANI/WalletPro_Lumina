@@ -154,13 +154,16 @@ function ClockTools() {
  * item at the bottom of the desktop sidebar (system.md §4 Navigation).
  */
 /** `compact`: a 48 px icon button, for headers that are already full (group top bar). */
-export default function DemoPanel({ trigger, compact }: { trigger: 'header' | 'sidebar'; compact?: boolean }) {
-  const [open, setOpen] = useState(false);
+export default function DemoPanel({ trigger, compact, open: controlled, onClose }: { trigger: 'header' | 'sidebar' | 'none'; compact?: boolean; open?: boolean; onClose?: () => void }) {
+  const [own, setOwn] = useState(false);
+  // trigger="none": the sheet is opened from elsewhere (the group ⋮ menu) and controlled by props.
+  const open = trigger === 'none' ? !!controlled : own;
+  const setOpen = (v: boolean) => (trigger === 'none' ? !v && onClose?.() : setOwn(v));
   const [tab, setTab] = useState<'people' | 'sms' | 'clock'>('people');
   const { data: me } = useMe();
   return (
     <>
-      {trigger === 'header' && compact ? (
+      {trigger === 'none' ? null : trigger === 'header' && compact ? (
         <button onClick={() => setOpen(true)} className="grid h-12 w-12 place-items-center rounded-full text-brand-700 hover:bg-brand-50" aria-label="Open demo tools">
           <FlaskConical className="h-6 w-6" strokeWidth={1.75} aria-hidden />
         </button>
