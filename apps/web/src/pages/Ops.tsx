@@ -1,80 +1,157 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, RefreshCw, XCircle } from 'lucide-react';
-import { useState } from 'react';
+import { ArrowRight, BookOpen, CheckCircle2, GitCompareArrows, IdCard, LayoutGrid, MessageSquare, Package, RefreshCw, Scale, ScrollText, Settings2, Siren, XCircle } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { get, post, put } from '@/lib/api';
 import { date, dateTime, kes, KIND_LABEL, pct } from '@/lib/format';
 import { useAction, useMe, useToast } from '@/lib/hooks';
-import { Alert, Badge, Button, Card, Empty, Field, Input, PageLoader, Sheet, Stat, Tabs, cx } from '@/components/ui';
+import { Alert, Badge, Button, Card, EmptyState, Field, Input, Sheet, Skeleton, SkeletonList, Stat, Tabs, cx } from '@/components/ui';
 
 type Tab = 'overview' | 'kyc' | 'transactions' | 'recon' | 'alerts' | 'products' | 'settings' | 'audit' | 'messages';
 
-export default function OpsPage() {
-  const [params, setParams] = useSearchParams();
-  const tab = (params.get('tab') as Tab) || (location.pathname.endsWith('/recon') ? 'recon' : 'overview');
-  const { data: ov } = useQuery<any>({ queryKey: ['ops-overview'], queryFn: () => get('/api/ops/overview'), refetchInterval: 15000 });
+const SECTIONS: { value: Tab; label: string; icon: typeof LayoutGrid; count?: 'kyc_queue' | 'recon_open' | 'alerts_open' }[] = [
+  { value: 'overview', label: 'Overview', icon: LayoutGrid },
+  { value: 'kyc', label: 'KYC review', icon: IdCard, count: 'kyc_queue' },
+  { value: 'transactions', label: 'Ledger', icon: BookOpen },
+  { value: 'recon', label: 'Reconciliation', icon: GitCompareArrows, count: 'recon_open' },
+  { value: 'alerts', label: 'Monitoring', icon: Siren, count: 'alerts_open' },
+  { value: 'products', label: 'Savings products', icon: Package },
+  { value: 'settings', label: 'Settings', icon: Settings2 },
+  { value: 'audit', label: 'Audit log', icon: ScrollText },
+  { value: 'messages', label: 'SMS/email', icon: MessageSquare },
+];
+
+/** Section nav: scrolling tabs on phones, a vertical list on desktop (ops is desktop-first). */
+function SectionNav({ tab, onChange, ov }: { tab: Tab; onChange: (t: Tab) => void; ov: any }) {
+  const onKeyDown = (e: React.KeyboardEvent, i: number) => {
+    const keys: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+    if (!(e.key in keys)) return;
+    e.preventDefault();
+    const next = SECTIONS[(i + keys[e.key]! + SECTIONS.length) % SECTIONS.length]!;
+    onChange(next.value);
+    (document.getElementById(`ops-tab-${next.value}`) as HTMLElement | null)?.focus();
+  };
   return (
-    <div>
-      <h1 className="text-2xl font-bold tracking-tight">Operations</h1>
-      <p className="mt-1 text-sub">Every action here is restricted by role and written to the audit log.</p>
-      <div className="mt-4">
-        <Tabs
-          value={tab}
-          onChange={(t) => setParams({ tab: t }, { replace: true })}
-          items={[
-            { value: 'overview', label: 'Overview' },
-            { value: 'kyc', label: 'KYC review', count: ov?.kyc_queue },
-            { value: 'transactions', label: 'Ledger' },
-            { value: 'recon', label: 'Reconciliation', count: ov?.recon_open },
-            { value: 'alerts', label: 'Monitoring', count: ov?.alerts_open },
-            { value: 'products', label: 'Savings products' },
-            { value: 'settings', label: 'Settings' },
-            { value: 'audit', label: 'Audit log' },
-            { value: 'messages', label: 'SMS/email' },
-          ]}
-        />
-      </div>
-      <div className="mt-5">
-        {tab === 'overview' && <Overview ov={ov} />}
-        {tab === 'kyc' && <Kyc />}
-        {tab === 'transactions' && <Ledger />}
-        {tab === 'recon' && <Recon />}
-        {tab === 'alerts' && <Alerts />}
-        {tab === 'products' && <Products />}
-        {tab === 'settings' && <Settings />}
-        {tab === 'audit' && <Audit />}
-        {tab === 'messages' && <Messages />}
+    <div className="-mx-4 overflow-x-auto px-4 lg:mx-0 lg:overflow-visible lg:px-0">
+      <div role="tablist" aria-label="Operations" aria-orientation="vertical" className="flex min-w-max gap-1 border-b border-line lg:min-w-0 lg:flex-col lg:border-0">
+        {SECTIONS.map((s, i) => {
+          const selected = tab === s.value;
+          const n = s.count ? ov?.[s.count] : 0;
+          return (
+            <button
+              key={s.value}
+              id={`ops-tab-${s.value}`}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              tabIndex={selected ? 0 : -1}
+              onClick={() => onChange(s.value)}
+              onKeyDown={(e) => onKeyDown(e, i)}
+              className={cx(
+                'flex h-12 items-center gap-3 whitespace-nowrap px-3 text-small transition lg:rounded-md lg:text-body',
+                selected ? 'border-b-[3px] border-brand-600 font-bold text-brand-700 lg:border-0 lg:bg-brand-50' : 'border-b-[3px] border-transparent font-medium text-ink-3 hover:text-ink lg:border-0 lg:hover:bg-sunken',
+              )}
+            >
+              <s.icon className="hidden h-5 w-5 lg:block" strokeWidth={1.75} aria-hidden />
+              {s.label}
+              {!!n && <span className={cx('min-w-[20px] rounded-full px-1.5 text-center text-xs font-bold leading-5 lg:ml-auto', s.value === 'alerts' ? 'bg-neg-500 text-white' : 'bg-gold-400 text-brand-950')}>{n}</span>}
+            </button>
+          );
+        })}
       </div>
     </div>
   );
 }
 
-function Overview({ ov }: { ov: any }) {
-  if (!ov) return <PageLoader />;
+export default function OpsPage() {
+  const [params, setParams] = useSearchParams();
+  const { data: me } = useMe();
+  const tab = (params.get('tab') as Tab) || (location.pathname.endsWith('/recon') ? 'recon' : 'overview');
+  const { data: ov, dataUpdatedAt } = useQuery<any>({ queryKey: ['ops-overview'], queryFn: () => get('/api/ops/overview'), refetchInterval: 15000 });
+  const go = (t: Tab) => setParams({ tab: t }, { replace: true });
+  const section = SECTIONS.find((s) => s.value === tab);
   return (
-    <div className="space-y-4">
-      <Card className={cx('flex items-center gap-3 p-4', ov.ledgerBalanced ? 'border-good/40 bg-good-soft' : 'border-bad/40 bg-bad-soft')}>
-        {ov.ledgerBalanced ? <CheckCircle2 className="h-6 w-6 text-good" aria-hidden /> : <XCircle className="h-6 w-6 text-bad" aria-hidden />}
-        <div>
-          <p className={cx('font-semibold', ov.ledgerBalanced ? 'text-good' : 'text-bad')}>{ov.ledgerBalanced ? 'Ledger balanced' : 'Ledger imbalance — investigate'}</p>
-          <p className="text-sm text-sub">All entries sum to {kes(ov.ledger_sum)}; {ov.balance_mismatches} wallet balance mismatches.</p>
+    <div className="pt-2 lg:pt-0">
+      <div className="lg:grid lg:grid-cols-[224px_1fr] lg:gap-8">
+        <div className="lg:sticky lg:top-6 lg:self-start">
+          <p className="mb-2 hidden text-caption font-semibold text-ink-3 lg:block">Operations</p>
+          <SectionNav tab={tab} onChange={go} ov={ov} />
         </div>
-      </Card>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <div className="mt-5 min-w-0 lg:mt-0">
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <h1 className="text-title">{section?.label ?? 'Operations'}</h1>
+              <p className="mt-1 text-small text-ink-2">Every action here is restricted by role and written to the audit log.</p>
+            </div>
+            {dataUpdatedAt > 0 && <p className="text-caption text-ink-3">Updated {new Date(dataUpdatedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })} · {me?.user.full_name}</p>}
+          </div>
+          <div role="tabpanel" aria-labelledby={`ops-tab-${tab}`}>
+            {tab === 'overview' && <Overview ov={ov} onGo={go} />}
+            {tab === 'kyc' && <Kyc />}
+            {tab === 'transactions' && <Ledger />}
+            {tab === 'recon' && <Recon />}
+            {tab === 'alerts' && <Alerts />}
+            {tab === 'products' && <Products />}
+            {tab === 'settings' && <Settings />}
+            {tab === 'audit' && <Audit />}
+            {tab === 'messages' && <Messages />}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Attention({ tone, icon, title, body, action, onClick }: { tone: 'gold' | 'neg' | 'plain'; icon: ReactNode; title: string; body: string; action: string; onClick: () => void }) {
+  const card = { gold: 'border border-gold-300 bg-gold-50', neg: 'border border-neg-500/30 bg-neg-50', plain: 'bg-surface shadow-e1' }[tone];
+  const circle = { gold: 'bg-gold-400 text-brand-950', neg: 'bg-neg-500 text-white', plain: 'bg-pos-50 text-pos-700' }[tone];
+  return (
+    <div className={cx('flex flex-col rounded-lg p-5', card)}>
+      <div className="flex items-center gap-3">
+        <span className={cx('grid h-10 w-10 shrink-0 place-items-center rounded-full [&_svg]:h-5 [&_svg]:w-5', circle)}>{icon}</span>
+        <p className="text-heading">{title}</p>
+      </div>
+      <p className="mt-3 flex-1 text-small text-ink-2">{body}</p>
+      <Button variant="ghost" className="-ml-3 mt-2 self-start" onClick={onClick}>{action} <ArrowRight className="h-4 w-4" aria-hidden /></Button>
+    </div>
+  );
+}
+
+function Overview({ ov, onGo }: { ov: any; onGo: (t: Tab) => void }) {
+  if (!ov) return <div role="status" aria-label="Loading" className="space-y-4"><Skeleton className="h-24 w-full rounded-xl" /><div className="grid grid-cols-2 gap-3 xl:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-32 rounded-lg" />)}</div></div>;
+  return (
+    <div className="space-y-6">
+      <div className={cx('flex flex-wrap items-center gap-4 rounded-xl p-5 text-white shadow-e2', ov.ledgerBalanced ? 'bg-pos-700' : 'bg-neg-700')} role="status">
+        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-white/15">{ov.ledgerBalanced ? <Scale className="h-6 w-6" aria-hidden /> : <XCircle className="h-6 w-6" aria-hidden />}</span>
+        <div className="min-w-0 flex-1">
+          <p className="text-heading">{ov.ledgerBalanced ? 'Ledger balanced' : 'Ledger imbalance — investigate'}</p>
+          <p className="text-small text-white">All entries sum to {kes(ov.ledger_sum)} · {ov.balance_mismatches} wallet balance mismatches</p>
+        </div>
+        <Button variant="secondary" onClick={() => onGo('transactions')}>View ledger</Button>
+      </div>
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {[
-          ['Users', ov.users, `${ov.verified} verified`],
-          ['Groups', ov.groups, `${ov.active_groups} active`],
           ['Group funds', kes(ov.group_funds), 'wallets + pots'],
           ['Member funds', kes(ov.member_funds), 'savings + wallets'],
-          ['Active loans', ov.active_loans, `${ov.overdue_loans} overdue 30+ days`],
-          ['Pending approvals', ov.pending_requests, 'outflow requests'],
-          ['Open recon items', ov.recon_open, 'need resolution'],
-          ['Open alerts', ov.alerts_open, 'monitoring'],
+          ['Loans out', ov.active_loans, `${ov.overdue_loans} overdue 30+ days`],
+          ['Users', ov.users, `${ov.verified} verified · ${ov.groups} groups (${ov.active_groups} active)`],
         ].map(([label, value, sub]) => (
-          <Card key={label as string} className="p-4"><Stat label={label as string} value={value as any} sub={sub as string} /></Card>
+          <Card key={label as string} className="p-5">
+            <p className="text-small text-ink-3">{label}</p>
+            <p className="mt-1 whitespace-nowrap text-[1.375rem] font-extrabold leading-tight tabular xl:text-[1.5rem]">{value}</p>
+            <p className="mt-1 text-caption text-ink-3">{sub}</p>
+          </Card>
         ))}
       </div>
-      <p className="text-xs text-sub">App clock: {dateTime(ov.clock.now)}{ov.clock.offset_seconds ? ` (demo: ${Math.round(ov.clock.offset_seconds / 86400)} days ahead)` : ''}. Metrics for Prometheus at <code>/metrics</code>.</p>
+      <section>
+        <h2 className="mb-3 text-heading">Needs attention</h2>
+        <div className="grid gap-3 lg:grid-cols-3">
+          <Attention tone={ov.kyc_queue ? 'gold' : 'plain'} icon={<IdCard aria-hidden />} title={ov.kyc_queue ? `${ov.kyc_queue} KYC to review` : 'KYC queue clear'} body="People land here after 3 failed automatic checks." action="Review" onClick={() => onGo('kyc')} />
+          <Attention tone={ov.alerts_open ? 'neg' : 'plain'} icon={<Siren aria-hidden />} title={ov.alerts_open ? `${ov.alerts_open} open alert${ov.alerts_open === 1 ? '' : 's'}` : 'No open alerts'} body="Monitoring rules flag unusual activity for review or an STR." action="Investigate" onClick={() => onGo('alerts')} />
+          <Attention tone={ov.recon_open ? 'gold' : 'plain'} icon={<GitCompareArrows aria-hidden />} title={ov.recon_open ? `${ov.recon_open} reconciliation item${ov.recon_open === 1 ? '' : 's'}` : 'Reconciliation clear'} body={`${ov.recon_open} unmatched lines · ${ov.pending_requests} payout${ov.pending_requests === 1 ? '' : 's'} awaiting approval`} action="Open" onClick={() => onGo('recon')} />
+        </div>
+      </section>
+      <p className="text-caption text-ink-3">App clock: {dateTime(ov.clock.now)}{ov.clock.offset_seconds ? ` (demo: ${Math.round(ov.clock.offset_seconds / 86400)} days ahead)` : ''}. Metrics for Prometheus at <code>/metrics</code>.</p>
     </div>
   );
 }
@@ -99,38 +176,38 @@ function Kyc() {
       qc.invalidateQueries();
     }
   };
-  if (isLoading) return <PageLoader />;
+  if (isLoading) return <Card><SkeletonList rows={4} /></Card>;
   return (
     <div className="space-y-3">
-      {!data?.items.length && <Card><Empty title="Queue is empty">Users land here after 3 failed automatic checks.</Empty></Card>}
+      {!data?.items.length && <Card><EmptyState title="Queue is empty">Users land here after 3 failed automatic checks.</EmptyState></Card>}
       {data?.items.map((u) => (
         <Card key={u.id} className="p-4">
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="font-semibold">{u.full_name}</p>
-              <p className="text-sm text-sub">{u.phone} · born {date(u.date_of_birth)} · ID {ids[u.id] ?? `••••${u.national_id_last4}`}</p>
-              {!ids[u.id] && <button className="text-xs font-semibold text-brand" onClick={() => reveal(u.id)}>Show full ID (logged)</button>}
+              <p className="text-sm text-ink-2">{u.phone} · born {date(u.date_of_birth)} · ID {ids[u.id] ?? `••••${u.national_id_last4}`}</p>
+              {!ids[u.id] && <button className="text-caption font-semibold text-brand-600" onClick={() => reveal(u.id)}>Show full ID (logged)</button>}
             </div>
             {u.decide_by && <Badge tone="warn">Decide by {date(u.decide_by)}</Badge>}
           </div>
-          <ul className="mt-2 space-y-1 text-xs text-sub">
+          <ul className="mt-2 space-y-1 text-caption text-ink-2">
             {u.checks.map((c: any) => <li key={c.attempt}>Attempt {c.attempt}: {c.status}{c.failure_reason && ` — ${c.failure_reason}`} ({dateTime(c.decided_at ?? c.created_at)})</li>)}
           </ul>
           <div className="mt-3 grid grid-cols-2 gap-2">
-            <Button variant="danger" onClick={() => setDeciding({ user: u, decision: 'reject' })}>Reject</Button>
-            <Button variant="good" onClick={() => setDeciding({ user: u, decision: 'approve' })}>Approve</Button>
+            <Button variant="danger-ghost" onClick={() => setDeciding({ user: u, decision: 'reject' })}>Reject</Button>
+            <Button variant="primary" onClick={() => setDeciding({ user: u, decision: 'approve' })}>Approve</Button>
           </div>
         </Card>
       ))}
       {!!data?.recent.length && (
         <Card className="p-4">
           <p className="mb-2 font-semibold">Recent decisions</p>
-          <ul className="space-y-1.5 text-sm">{data.recent.map((r, i) => <li key={i}><Badge tone={r.decision === 'approve' ? 'good' : 'bad'}>{r.decision}</Badge> {r.full_name} by {r.reviewer} — “{r.reason}” <span className="text-xs text-sub">{dateTime(r.created_at)}</span></li>)}</ul>
+          <ul className="space-y-1.5 text-sm">{data.recent.map((r, i) => <li key={i}><Badge tone={r.decision === 'approve' ? 'good' : 'bad'}>{r.decision}</Badge> {r.full_name} by {r.reviewer} — “{r.reason}” <span className="text-caption text-ink-2">{dateTime(r.created_at)}</span></li>)}</ul>
         </Card>
       )}
       <Sheet open={!!deciding} onClose={() => setDeciding(null)} title={`${deciding?.decision === 'approve' ? 'Approve' : 'Reject'} ${deciding?.user.full_name ?? ''}`}>
         <Field label="Reason (recorded in the audit log)" error={error}>{(id) => <Input id={id} value={reason} onChange={(e) => setReason(e.target.value)} autoFocus />}</Field>
-        <Button className="mt-4" block variant={deciding?.decision === 'approve' ? 'good' : 'danger'} loading={busy} disabled={reason.trim().length < 5} onClick={decide}>Confirm</Button>
+        <Button className="mt-4" block variant={deciding?.decision === 'approve' ? 'primary' : 'danger'} loading={busy} disabled={reason.trim().length < 5} onClick={decide}>Confirm</Button>
       </Sheet>
     </div>
   );
@@ -157,13 +234,13 @@ function Ledger() {
   return (
     <div className="space-y-3">
       <Input placeholder="Search description, M-Pesa ref or group" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search ledger" />
-      {isLoading ? <PageLoader /> : (
+      {isLoading ? <Card><SkeletonList rows={4} /></Card> : (
         <Card className="divide-y divide-line">
           {data?.items.map((t) => (
             <div key={t.id} className="flex items-center gap-3 px-4 py-3 text-sm">
               <div className="min-w-0 flex-1">
                 <p className={cx('font-medium', t.reversed_by && 'line-through')}>{t.description}</p>
-                <p className="text-xs text-sub">{KIND_LABEL[t.kind] ?? t.kind} · {t.group_name ?? 'personal'} · {t.external_ref ?? '—'} · {dateTime(t.created_at)}</p>
+                <p className="text-caption text-ink-2">{KIND_LABEL[t.kind] ?? t.kind} · {t.group_name ?? 'personal'} · {t.external_ref ?? '—'} · {dateTime(t.created_at)}</p>
               </div>
               <p className="font-semibold tabular">{kes(t.amount)}</p>
               {isAdmin && !t.reversed_by && ['contribution', 'savings_deposit', 'member_transfer', 'loan_repayment'].includes(t.kind) && <Button size="sm" variant="ghost" onClick={() => setRev(t)}>Reverse</Button>}
@@ -174,7 +251,7 @@ function Ledger() {
       )}
       <Sheet open={!!rev} onClose={() => setRev(null)} title="Reverse transaction">
         <p className="text-sm">{rev?.description} · {kes(rev?.amount)}</p>
-        <p className="mt-1 text-xs text-sub">A reversal posts equal and opposite entries linked to this one. Nothing is deleted.</p>
+        <p className="mt-1 text-caption text-ink-2">A reversal posts equal and opposite entries linked to this one. Nothing is deleted.</p>
         <div className="mt-4"><Field label="Reason" error={error}>{(id) => <Input id={id} value={reason} onChange={(e) => setReason(e.target.value)} autoFocus />}</Field></div>
         <Button className="mt-4" block variant="danger" loading={busy} disabled={reason.trim().length < 5} onClick={reverse}>Reverse</Button>
       </Sheet>
@@ -222,7 +299,7 @@ function Recon() {
     setText('');
     qc.invalidateQueries();
   };
-  if (isLoading) return <PageLoader />;
+  if (isLoading) return <Card><SkeletonList rows={4} /></Card>;
   const last = data.runs[0];
   const label: Record<string, string> = { missing_in_ledger: 'On partner statement, not in ledger', missing_at_partner: 'In ledger, not on partner statement', amount_mismatch: 'Amounts differ' };
   return (
@@ -237,21 +314,21 @@ function Recon() {
         </label>
         <Button variant="secondary" loading={busy} onClick={runNow}><RefreshCw className="h-4 w-4" aria-hidden /> Run now</Button>
       </Card>
-      <p className="text-xs text-sub">Runs automatically every few minutes, comparing M-Pesa and bank statements with the ledger. New mismatches notify the operations team immediately.</p>
+      <p className="text-caption text-ink-2">Runs automatically every few minutes, comparing M-Pesa and bank statements with the ledger. New mismatches notify the operations team immediately.</p>
       {data.exceptions.length ? (
         <Card className="divide-y divide-line">
           {data.exceptions.map((e: any) => (
             <div key={e.id} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
               <div className="min-w-0 flex-1">
                 <p className="font-medium">{e.receipt} — {label[e.kind]}</p>
-                <p className="text-xs text-sub">Ledger {e.ledger_amount === null ? '—' : kes(e.ledger_amount)} · Partner {e.partner_amount === null ? '—' : kes(e.partner_amount)} · {dateTime(e.created_at)}</p>
-                {e.resolution && <p className="text-xs text-sub">Resolved by {e.resolved_by_name}: {e.resolution}</p>}
+                <p className="text-caption text-ink-2">Ledger {e.ledger_amount === null ? '—' : kes(e.ledger_amount)} · Partner {e.partner_amount === null ? '—' : kes(e.partner_amount)} · {dateTime(e.created_at)}</p>
+                {e.resolution && <p className="text-caption text-ink-2">Resolved by {e.resolved_by_name}: {e.resolution}</p>}
               </div>
               {e.status === 'open' ? <Button size="sm" variant="secondary" onClick={() => setResolving(e)}>Resolve</Button> : <Badge tone="good">Resolved</Badge>}
             </div>
           ))}
         </Card>
-      ) : <Card><Empty title="No exceptions">Ledger and partner statements agree.</Empty></Card>}
+      ) : <Card><EmptyState title="No exceptions">Ledger and partner statements agree.</EmptyState></Card>}
       <Sheet open={!!resolving} onClose={() => setResolving(null)} title={`Resolve ${resolving?.receipt ?? ''}`}>
         <Field label="What was done">{(id) => <Input id={id} value={text} onChange={(e) => setText(e.target.value)} placeholder="Confirmed with Safaricom; credited manually" autoFocus />}</Field>
         <Button className="mt-4" block disabled={text.trim().length < 5} onClick={resolve}>Mark resolved</Button>
@@ -277,31 +354,31 @@ function Alerts() {
     }
   };
   const ruleLabel: Record<string, string> = { LARGE_TRANSACTION: 'Large transaction', NEW_ACCOUNT_LARGE: 'Large amount, new account', RAPID_CONTRIBUTIONS: 'Many contributions in an hour' };
-  if (isLoading) return <PageLoader />;
+  if (isLoading) return <Card><SkeletonList rows={4} /></Card>;
   return (
     <div className="space-y-3">
-      {!data?.items.length && <Card><Empty title="No alerts">Rules flag unusual activity here for review.</Empty></Card>}
+      {!data?.items.length && <Card><EmptyState title="No alerts">Rules flag unusual activity here for review.</EmptyState></Card>}
       {data?.items.map((a) => (
         <Card key={a.id} className="p-4">
           <div className="flex items-start justify-between gap-2">
             <div>
               <p className="font-semibold">{ruleLabel[a.rule] ?? a.rule}</p>
-              <p className="text-sm text-sub">{a.details}</p>
-              <p className="mt-1 text-xs text-sub">{a.full_name ?? '—'}{a.group_name && ` · ${a.group_name}`} · {a.txn_description} · {dateTime(a.created_at)}</p>
+              <p className="text-sm text-ink-2">{a.details}</p>
+              <p className="mt-1 text-caption text-ink-2">{a.full_name ?? '—'}{a.group_name && ` · ${a.group_name}`} · {a.txn_description} · {dateTime(a.created_at)}</p>
             </div>
             <Badge tone={a.status === 'open' ? 'warn' : a.status === 'reported' ? 'bad' : 'neutral'}>{a.status === 'reported' ? `STR ${a.str_reference}` : a.status}</Badge>
           </div>
           {a.status === 'open' && (
             <div className="mt-3 grid grid-cols-2 gap-2">
               <Button variant="secondary" onClick={() => setActing({ alert: a, kind: 'dismiss' })}>Dismiss</Button>
-              <Button variant="danger" onClick={() => setActing({ alert: a, kind: 'str' })}>File STR</Button>
+              <Button variant="danger-ghost" onClick={() => setActing({ alert: a, kind: 'str' })}>File STR</Button>
             </div>
           )}
         </Card>
       ))}
       <Sheet open={!!acting} onClose={() => setActing(null)} title={acting?.kind === 'str' ? 'File a suspicious transaction report' : 'Dismiss alert'}>
         <Field label={acting?.kind === 'str' ? 'Narrative for the Financial Reporting Centre' : 'Why is this not suspicious?'} error={error}>
-          {(id) => <textarea id={id} rows={4} className="w-full rounded-xl border border-line bg-surface p-3 text-base focus:border-brand focus:outline-none" value={text} onChange={(e) => setText(e.target.value)} />}
+          {(id) => <textarea id={id} rows={4} className="w-full rounded-md border border-line bg-surface p-3 text-base focus:border-brand-600 focus:outline-none" value={text} onChange={(e) => setText(e.target.value)} />}
         </Field>
         <Button className="mt-4" block variant={acting?.kind === 'str' ? 'danger' : 'primary'} loading={busy} onClick={submit}>{acting?.kind === 'str' ? 'File report' : 'Dismiss'}</Button>
       </Sheet>
@@ -334,7 +411,7 @@ function Products() {
       qc.invalidateQueries();
     }
   };
-  if (isLoading) return <PageLoader />;
+  if (isLoading) return <Card><SkeletonList rows={4} /></Card>;
   return (
     <div className="space-y-3">
       {isAdmin && <div className="flex justify-end"><Button size="sm" onClick={() => setNewProduct(true)}>New product</Button></div>}
@@ -343,16 +420,16 @@ function Products() {
           <div className="flex items-start justify-between gap-2">
             <div>
               <p className="font-semibold">{pr.name} {!pr.active && <Badge>Inactive</Badge>}</p>
-              <p className="text-sm text-sub">{pr.description}</p>
+              <p className="text-sm text-ink-2">{pr.description}</p>
             </div>
             <p className="text-xl font-bold">{pct(pr.current_rate_bps)}</p>
           </div>
-          <div className="mt-2 flex flex-wrap gap-4 text-sm text-sub">
+          <div className="mt-2 flex flex-wrap gap-4 text-sm text-ink-2">
             <span>Min balance {kes(pr.min_balance)}</span><span>Lock {pr.lock_days} days</span><span>{pr.accounts} accounts</span>
           </div>
-          <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-sub">Rate history</p>
+          <p className="mt-3 text-caption font-semibold uppercase tracking-wide text-ink-2">Rate history</p>
           <ul className="mt-1 space-y-0.5 text-sm">
-            {pr.rates.map((r: any, i: number) => <li key={i}>{pct(r.annual_rate_bps)} from {date(r.effective_from)} <span className="text-xs text-sub">— set by {r.created_by ?? 'system'} {dateTime(r.created_at)}</span></li>)}
+            {pr.rates.map((r: any, i: number) => <li key={i}>{pct(r.annual_rate_bps)} from {date(r.effective_from)} <span className="text-caption text-ink-2">— set by {r.created_by ?? 'system'} {dateTime(r.created_at)}</span></li>)}
           </ul>
           {isAdmin && <Button className="mt-3" size="sm" variant="secondary" onClick={() => { setRateFor(pr); setF({ rate: String(pr.current_rate_bps / 100), from: '' }); }}>Schedule a rate change</Button>}
         </Card>
@@ -388,7 +465,7 @@ function Settings() {
   const { data: me } = useMe();
   const { data, isLoading } = useQuery<{ items: { key: string; value: any; updated_at: string }[] }>({ queryKey: ['ops-settings'], queryFn: () => get('/api/admin/settings') });
   const isAdmin = me?.user.roles.includes('admin');
-  if (isLoading || !data) return <PageLoader />;
+  if (isLoading || !data) return <Card><SkeletonList rows={4} /></Card>;
   const v = Object.fromEntries(data.items.map((i) => [i.key, i.value]));
   const save = async (key: string, value: unknown) => {
     try {
@@ -403,7 +480,7 @@ function Settings() {
     <div className="space-y-3">
       <Card className="p-4">
         <p className="font-semibold">Interest crediting</p>
-        <p className="text-sm text-sub">Interest accrues daily either way. It is only credited to real balances once finance has signed off how the interest pool is funded (BL-094).</p>
+        <p className="text-sm text-ink-2">Interest accrues daily either way. It is only credited to real balances once finance has signed off how the interest pool is funded (BL-094).</p>
         <div className="mt-3 flex items-center gap-3">
           <Badge tone={v.interest_crediting_enabled ? 'good' : 'warn'}>{v.interest_crediting_enabled ? 'On' : 'Off — awaiting finance sign-off'}</Badge>
           {isAdmin && <Button size="sm" variant="secondary" onClick={() => save('interest_crediting_enabled', !v.interest_crediting_enabled)}>Turn {v.interest_crediting_enabled ? 'off' : 'on'}</Button>}
@@ -433,19 +510,19 @@ function Audit() {
   const entities = ['', 'ledger_transactions', 'outflow_requests', 'approvals', 'group_members', 'official_seats', 'groups', 'loans', 'kyc_reviews', 'savings_product_rates', 'platform_settings', 'users'];
   return (
     <div className="space-y-3">
-      <select aria-label="Filter by entity" className="h-10 rounded-xl border border-line bg-surface px-3 text-sm" value={entity} onChange={(e) => setEntity(e.target.value)}>
+      <select aria-label="Filter by entity" className="h-11 rounded-md border-[1.5px] border-line bg-surface px-3 text-small" value={entity} onChange={(e) => setEntity(e.target.value)}>
         {entities.map((e) => <option key={e} value={e}>{e || 'All entities'}</option>)}
       </select>
-      <p className="text-xs text-sub">Append-only: the database rejects any update or delete on this log.</p>
-      {isLoading ? <PageLoader /> : (
+      <p className="text-caption text-ink-2">Append-only: the database rejects any update or delete on this log.</p>
+      {isLoading ? <Card><SkeletonList rows={4} /></Card> : (
         <Card className="divide-y divide-line">
           {data?.items.map((a) => (
             <details key={a.id} className="px-4 py-2.5 text-sm">
               <summary className="cursor-pointer list-none">
-                <span className="font-medium">{a.action}</span> <span className="text-sub">{a.entity_type}</span>
-                <span className="float-right text-xs text-sub">{a.actor ?? 'system'} · {dateTime(a.occurred_at)}</span>
+                <span className="font-medium">{a.action}</span> <span className="text-ink-2">{a.entity_type}</span>
+                <span className="float-right text-caption text-ink-2">{a.actor ?? 'system'} · {dateTime(a.occurred_at)}</span>
               </summary>
-              <pre className="mt-2 max-h-60 overflow-auto rounded-lg bg-muted p-2 text-[11px]">{JSON.stringify(a.details, null, 2)}</pre>
+              <pre className="mt-2 max-h-60 overflow-auto rounded-sm bg-sunken p-2 text-caption">{JSON.stringify(a.details, null, 2)}</pre>
             </details>
           ))}
         </Card>
@@ -456,14 +533,14 @@ function Audit() {
 
 function Messages() {
   const { data, isLoading } = useQuery<{ items: any[] }>({ queryKey: ['ops-messages'], queryFn: () => get('/api/ops/messages'), refetchInterval: 5000 });
-  if (isLoading) return <PageLoader />;
+  if (isLoading) return <Card><SkeletonList rows={4} /></Card>;
   return (
     <div className="space-y-2">
-      <p className="text-xs text-sub">Outgoing SMS and email (simulated until the SMS provider contract is signed). Codes are masked here.</p>
+      <p className="text-caption text-ink-2">Outgoing SMS and email (simulated until the SMS provider contract is signed). Codes are masked here.</p>
       <Card className="divide-y divide-line">
         {data?.items.map((m, i) => (
           <div key={i} className="px-4 py-2.5 text-sm">
-            <p className="text-xs text-sub"><Badge>{m.channel}</Badge> {m.recipient} · {dateTime(m.created_at)}</p>
+            <p className="text-caption text-ink-2"><Badge>{m.channel}</Badge> {m.recipient} · {dateTime(m.created_at)}</p>
             <p className="mt-1">{m.body}</p>
           </div>
         ))}

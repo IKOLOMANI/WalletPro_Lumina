@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { advanceClock, closeSheet, expectAccessible, openDemo, openGroup, signIn, switchTo } from './helpers';
+import { advanceClock, closeSheet, expectAccessible, openDemo, openGroup, openMoney, signIn, switchTo } from './helpers';
 
 /**
  * docs/DEMO.md, step by step, at phone and desktop sizes. Steps depend on each other
@@ -29,15 +29,17 @@ test('1. The group: home, wallet, contribute KES 5,000 through simulated M-Pesa'
   await expectAccessible(page, 'Home');
 
   await openGroup(page);
-  for (const label of ['Available', 'On hold', 'Lent out']) await expect(page.getByText(label, { exact: true })).toBeVisible();
+  for (const label of ['Available', 'On hold']) await expect(page.getByText(label, { exact: true })).toBeVisible();
+  await expect(page.getByText(/lent to members/)).toBeVisible();
   await expect(page.getByRole('tab', { name: /Activity/ })).toHaveAttribute('aria-selected', 'true');
   await expectAccessible(page, 'Group');
   const before = await availableKes(page);
 
   await page.getByRole('button', { name: 'Contribute' }).click();
-  const sheet = page.getByRole('dialog', { name: 'Contribute to Umoja Women Chama' });
+  const sheet = page.getByRole('dialog', { name: 'Contribute' });
+  await expect(sheet.getByLabel('Amount')).toHaveValue('5000'); // prefilled with the agreed contribution
   await sheet.getByLabel('Amount').fill('5000');
-  await sheet.getByRole('button', { name: 'Pay with M-Pesa' }).click();
+  await sheet.getByRole('button', { name: 'Pay KES 5,000 with M-Pesa' }).click();
 
   const stk = page.getByRole('dialog', { name: 'Contribute with M-Pesa' });
   await expect(stk.getByText(/Do you want to pay KES 5,000/)).toBeVisible();
@@ -84,7 +86,7 @@ test('2. Three-official approvals: welfare payout 1 → 2 → 3 of 3, then Compl
 
 async function requestPayout(p: Page, amount: string, phone: string, reason: string) {
   await openGroup(p);
-  await p.getByRole('button', { name: 'Payout' }).click();
+  await p.getByRole('button', { name: 'Payout', exact: true }).click();
   const sheet = p.getByRole('dialog', { name: 'Request a payout' });
   await sheet.getByLabel('Amount').fill(amount);
   await sheet.getByLabel('M-Pesa number').fill(phone);
@@ -104,7 +106,7 @@ test('2.4 Failed payout to 0711 000 999 returns the money and every member sees 
     await expect(page.getByLabel('Loading')).toHaveCount(0);
     const pending = page.getByRole('link', { name: /Demo failure case/ });
     if ((await pending.count()) === 0) continue; // the requester may already have approved
-    await page.locator('div.p-4', { has: pending }).getByRole('button', { name: 'Approve' }).click();
+    await page.locator('article', { has: pending }).getByRole('button', { name: /^Approve/ }).click();
     await expect(page.getByText(/Approved \(\d of 3\)\.|Third approval/).first()).toBeVisible();
   }
   await switchTo(page, 'brian');
@@ -135,26 +137,27 @@ test('3.2 Loan release: all three officials approve in Approvals', async () => {
   for (const who of ['wanjiku', 'otieno', 'amina'] as const) {
     await switchTo(page, who);
     await page.getByRole('link', { name: 'Approvals' }).first().click();
-    const release = page.locator('div.p-4', { has: page.getByRole('link', { name: /Brian Mwangi|School fees/ }) });
-    await release.getByRole('button', { name: 'Approve' }).first().click();
+    const release = page.locator('article', { has: page.getByRole('link', { name: /Brian Mwangi|School fees/ }) });
+    await release.getByRole('button', { name: /^Approve/ }).first().click();
     await expect(page.getByText(/Approved \(\d of 3\)\.|Third approval — the money is on its way\./).first()).toBeVisible();
   }
 });
 
 test('3.3 Brian sees his schedule and repays with M-Pesa', async () => {
   await switchTo(page, 'brian');
-  await page.getByRole('link', { name: 'Loans' }).first().click();
+  await openMoney(page, 'Loans');
   const loan = page.getByRole('link', { name: /School fees/ });
   await expect(loan.getByText('Active')).toBeVisible({ timeout: 20_000 });
   await loan.click();
   await expect(page.getByRole('heading', { name: 'Repayment schedule' }).or(page.getByText('Repayment schedule'))).toBeVisible();
-  await expect(page.getByRole('table')).toContainText('Principal');
-  await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(4);
+  const schedule = page.getByRole('table', { name: 'Repayment schedule' }).or(page.getByRole('list', { name: 'Repayment schedule' }));
+  await expect(schedule).toContainText('Principal');
+  await expect(schedule.locator('tbody tr, li')).toHaveCount(4);
   await expectAccessible(page, 'Loan detail');
   await page.getByRole('button', { name: 'Repay with M-Pesa' }).click();
   const sheet = page.getByRole('dialog', { name: 'Repay loan' });
   await sheet.getByLabel('Amount').fill('2000');
-  await sheet.getByRole('button', { name: 'Pay with M-Pesa' }).click();
+  await sheet.getByRole('button', { name: /^Pay KES [\d,]+ with M-Pesa$/ }).click();
   const stk = page.getByRole('dialog', { name: 'Repay with M-Pesa' });
   await stk.getByLabel('Enter M-PESA PIN').fill('4321');
   await stk.getByRole('button', { name: 'Send' }).click();
@@ -166,7 +169,7 @@ test('3.3 Brian sees his schedule and repays with M-Pesa', async () => {
 test('3.4 Eligibility: KES 200,000 fails the 50%-of-free-balance rule and says why', async () => {
   await openGroup(page);
   await page.getByRole('link', { name: 'Borrow' }).click();
-  await expect(page.getByRole('heading', { name: 'Apply for a loan' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Borrow from/ })).toBeVisible();
   await page.getByRole('textbox', { name: 'Amount' }).fill('200000');
   await page.getByLabel('What is it for?').fill('Big plans');
   await expect(page.getByLabel('Failed').first()).toBeVisible();
@@ -190,29 +193,29 @@ test('4.2–4.3 +31 days: request Expired; +65 days: Grace overdue, penalties, s
   await advanceClock(page, '+65 days');
 
   await switchTo(page, 'grace');
-  await page.getByRole('link', { name: 'Loans' }).first().click();
+  await openMoney(page, 'Loans');
   const loan = page.getByRole('link', { name: /vegetable stall/i });
   await expect(loan.getByText('30+ days overdue')).toBeVisible();
   await loan.click();
   await expect(page.getByText(/More than 30 days overdue/)).toBeVisible();
   // Penalties were charged on the overdue instalments…
-  await expect(page.getByRole('table').getByRole('row').filter({ hasText: 'overdue' }).first()).toContainText(/KES [\d,.]+\s*overdue$/);
+  const schedule = page.getByRole('table', { name: 'Repayment schedule' }).or(page.getByRole('list', { name: 'Repayment schedule' }));
+  const overdueRow = schedule.locator('tbody tr, li').filter({ hasText: /overdue/i }).first();
+  await expect(overdueRow.locator('[data-penalty]')).toContainText(/KES [\d,.]+/);
   // …and the consented offset paid penalties → interest → principal from savings.
   await expect(page.getByText(/From savings \(consented offset\) · penalties KES [\d,.]+ → interest KES [\d,.]+ → principal/).first()).toBeVisible();
 });
 
 test('4.4 Wanjiku: Flexi Save statement for last month shows gross, 15% tax, net', async () => {
   await switchTo(page, 'wanjiku');
-  await page.getByRole('link', { name: 'Savings' }).first().click();
+  await openMoney(page, 'Savings');
   await expectAccessible(page, 'Savings');
   const flexi = page.locator('div.p-4', { hasText: 'Flexi Save' }).first();
-  await flexi.getByRole('button', { name: 'Statement' }).click();
-  await expect(page.getByRole('heading', { name: 'Statement' })).toBeVisible();
-  const month = page.getByLabel('Month');
-  const current = await month.inputValue();
-  const [y, m] = current.split('-').map(Number);
-  const prev = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`;
-  await month.fill(prev);
+  await flexi.getByRole('link', { name: 'Statement' }).click();
+  await expect(page.getByRole('heading', { name: /statement/i })).toBeVisible();
+  // Month chip → month sheet → the previous month (second in the list).
+  await page.getByRole('button', { name: /^Month:/ }).click();
+  await page.getByRole('dialog', { name: 'Statement month' }).locator('li button').nth(1).click();
   await expect(page.getByText('Gross')).toBeVisible();
   await expect(page.getByText('Tax (15%)')).toBeVisible();
   await expect(page.getByText('Net credited')).toBeVisible();
@@ -286,7 +289,7 @@ test('6. Sign up live: OTP from the on-screen SMS inbox → profile → PIN → 
   await expectAccessible(page, 'Profile step');
   await page.getByLabel('Full name').fill('Akinyi Otieno');
   await page.getByLabel('National ID number').fill('31415926');
-  await page.getByLabel('Date of birth').fill('1994-05-17');
+  await page.getByLabel('Date of birth').fill('17/05/1994'); // dd/mm/yyyy, never US order
   await page.getByRole('checkbox', { name: /Terms of Service/ }).check();
   await page.getByRole('checkbox', { name: /Privacy Notice/ }).check();
   await page.getByRole('checkbox', { name: /identity checks/ }).check();

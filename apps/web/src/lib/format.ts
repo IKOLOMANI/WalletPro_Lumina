@@ -36,6 +36,13 @@ export function pct(bps: number | null | undefined) {
   return `${((bps ?? 0) / 100).toLocaleString('en-KE', { maximumFractionDigits: 2 })}%`;
 }
 
+/** Kenyan phone for display: "0712 345 678" (system.md §3). Accepts +254… or 07…/01…. */
+export function phone(p: string | null | undefined) {
+  if (!p) return '';
+  const local = p.replace(/\s+/g, '').replace(/^\+?254/, '0');
+  return /^0\d{9}$/.test(local) ? `${local.slice(0, 4)} ${local.slice(4, 7)} ${local.slice(7)}` : p;
+}
+
 export const SEAT_LABEL: Record<string, string> = { chairperson: 'Chairperson', treasurer: 'Treasurer', secretary: 'Secretary' };
 
 export function initials(name?: string | null) {
@@ -62,3 +69,42 @@ export const KIND_LABEL: Record<string, string> = {
   reversal: 'Reversal',
   adjustment: 'Adjustment',
 };
+
+/** "Good morning / afternoon / evening" by Nairobi time (system.md §3). */
+export function greeting(now: Date = new Date()) {
+  const h = Number(now.toLocaleString('en-GB', { hour: '2-digit', hour12: false, timeZone: TZ }));
+  return h >= 5 && h < 12 ? 'Good morning' : h >= 12 && h < 17 ? 'Good afternoon' : 'Good evening';
+}
+
+/** Day header for grouped lists: "Today, 9 Dec", "Yesterday", "Mon 7 Dec". */
+export function dayLabel(d: string | Date, now: Date = new Date()) {
+  const key = (x: Date) => x.toLocaleDateString('en-CA', { timeZone: TZ });
+  const dt = new Date(d);
+  const yest = new Date(now.getTime() - 86400000);
+  const short = dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: TZ });
+  if (key(dt) === key(now)) return `Today, ${short}`;
+  if (key(dt) === key(yest)) return 'Yesterday';
+  return dt.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: TZ }).replace(',', '');
+}
+
+/** "14:31" in Nairobi time. */
+export function time(d: string | Date) {
+  return new Date(d).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: TZ });
+}
+
+/** Masked or full phone for display: "+254700***003" → "0700 ••• 003". */
+export function maskedPhone(p: string | null | undefined) {
+  if (!p) return '';
+  const local = p.replace(/\s+/g, '').replace(/^\+?254/, '0');
+  const m = /^(0\d{3})\*+(\d{3})$/.exec(local);
+  return m ? `${m[1]} ••• ${m[2]}` : phone(p);
+}
+
+/** "Expires in 2 days" / "Expires in 5 hours" (relative to the app clock); urgent under 12 h. */
+export function expiresIn(until: string | Date, now: Date = new Date()) {
+  const ms = new Date(until).getTime() - now.getTime();
+  if (ms <= 0) return { text: 'Expired', urgent: true };
+  const h = Math.floor(ms / 3600000);
+  const text = h >= 48 ? `Expires in ${Math.floor(h / 24)} days` : h >= 1 ? `Expires in ${h} hour${h === 1 ? '' : 's'}` : `Expires in ${Math.max(1, Math.floor(ms / 60000))} min`;
+  return { text, urgent: h < 12 };
+}

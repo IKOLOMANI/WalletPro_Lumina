@@ -1,10 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { BadgeCheck, Camera, Clock, IdCard, ShieldAlert } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { post } from '@/lib/api';
 import { useAction, useMe } from '@/lib/hooks';
-import { Alert, Button, Card, Spinner, cx } from '@/components/ui';
+import { Alert, Button, ButtonLink, Card, Spinner, cx } from '@/components/ui';
 
 /** Downscale a photo before upload so it stays small on mobile data. */
 async function toDataUrl(file: File, max = 900): Promise<string> {
@@ -19,10 +18,10 @@ async function toDataUrl(file: File, max = 900): Promise<string> {
 
 function Capture({ label, icon: Icon, value, onChange, selfie }: { label: string; icon: typeof IdCard; value: string | null; onChange: (v: string) => void; selfie?: boolean }) {
   return (
-    <label className={cx('flex cursor-pointer flex-col items-center justify-center gap-2 overflow-hidden rounded-2xl border-2 border-dashed p-4 text-center', value ? 'border-good bg-good-soft' : 'border-line bg-muted hover:border-brand')}>
-      {value ? <img src={value} alt="" className="h-28 w-full rounded-lg object-cover" /> : <Icon className="h-8 w-8 text-sub" aria-hidden />}
-      <span className="text-sm font-semibold">{value ? `${label} ✓` : label}</span>
-      {!value && <span className="text-xs text-sub">Tap to {selfie ? 'take a selfie' : 'take a photo'}</span>}
+    <label className={cx('flex min-h-[176px] cursor-pointer flex-col items-center justify-center gap-2 overflow-hidden rounded-lg border-2 border-dashed p-4 text-center transition', value ? 'border-pos-500 bg-pos-50' : 'border-n-300 bg-surface hover:border-brand-600')}>
+      {value ? <img src={value} alt="" className="h-28 w-full rounded-md object-cover" /> : <span className="grid h-14 w-14 place-items-center rounded-full bg-brand-50 text-brand-600"><Icon className="h-7 w-7" aria-hidden /></span>}
+      <span className="text-small font-bold">{label}</span>
+      <span className="text-caption text-ink-3">{value ? 'Tap to retake' : `Tap to ${selfie ? 'take a selfie' : 'take a photo'}`}</span>
       <input
         type="file"
         accept="image/*"
@@ -63,46 +62,46 @@ export default function Verify() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold tracking-tight">Verify your identity</h1>
-      <p className="mt-1 text-sub">Required before you can create or join a group, or move money.</p>
+      <h1 className="text-title">Verify your identity</h1>
+      <p className="mt-1 text-body text-ink-2">We check your ID to keep every group safe. It takes a few seconds.</p>
 
       {status === 'verified' && (
-        <Card className="mt-6 flex flex-col items-center gap-2 p-8 text-center">
-          <BadgeCheck className="h-12 w-12 text-good" aria-hidden />
-          <p className="text-lg font-semibold">You're verified</p>
-          <p className="text-sm text-sub">You can now create or join groups, contribute and save.</p>
-          <Link to="/groups" className="mt-3"><Button>Go to groups</Button></Link>
+        <Card className="mt-6 flex flex-col items-center gap-2 p-8 text-center" aria-live="polite">
+          <span className="grid h-16 w-16 place-items-center rounded-full bg-pos-500 text-white"><BadgeCheck className="h-8 w-8" aria-hidden /></span>
+          <p className="mt-2 text-heading">You're verified</p>
+          <p className="text-small text-ink-2">You can now create or join groups, contribute and save.</p>
+          <ButtonLink to="/groups" className="mt-3">Go to groups</ButtonLink>
         </Card>
       )}
       {status === 'pending' && (
-        <Card className="mt-6 flex flex-col items-center gap-3 p-8 text-center">
-          <Spinner className="h-8 w-8" />
-          <p className="text-lg font-semibold">Checking your documents…</p>
-          <p className="text-sm text-sub">This usually takes a few seconds. You can leave this page — we'll notify you.</p>
+        <Card className="mt-6 flex flex-col items-center gap-3 p-8 text-center" aria-live="polite">
+          <Spinner className="h-8 w-8 text-brand-600" />
+          <p className="text-heading">Checking your documents…</p>
+          <p className="text-small text-ink-2">This usually takes a few seconds. You can leave this page — we'll notify you.</p>
         </Card>
       )}
       {status === 'in_review' && (
         <Card className="mt-6 flex flex-col items-center gap-2 p-8 text-center">
-          <Clock className="h-12 w-12 text-warn" aria-hidden />
-          <p className="text-lg font-semibold">With our review team</p>
-          <p className="text-sm text-sub">Automatic checks didn't pass after 3 attempts, so a person will review your documents. We'll notify you within 1 business day.</p>
+          <span className="grid h-16 w-16 place-items-center rounded-full bg-gold-50 text-gold-800"><Clock className="h-8 w-8" aria-hidden /></span>
+          <p className="mt-2 text-heading">With our review team</p>
+          <p className="text-small text-ink-2">Automatic checks didn't pass after 3 attempts, so a person will review your documents. We'll notify you within 1 business day.</p>
         </Card>
       )}
       {status === 'rejected' && (
         <Card className="mt-6 flex flex-col items-center gap-2 p-8 text-center">
-          <ShieldAlert className="h-12 w-12 text-bad" aria-hidden />
-          <p className="text-lg font-semibold">Verification declined</p>
-          <p className="text-sm text-sub">Please contact support on +254 718 209 018 for help.</p>
+          <span className="grid h-16 w-16 place-items-center rounded-full bg-neg-50 text-neg-700"><ShieldAlert className="h-8 w-8" aria-hidden /></span>
+          <p className="mt-2 text-heading">Verification declined</p>
+          <p className="text-small text-ink-2">Please contact support on +254 718 209 018 for help.</p>
         </Card>
       )}
       {(status === 'not_started' || status === 'failed') && (
-        <div className="mt-6 space-y-4">
+        <div className="mx-auto mt-6 max-w-xl space-y-4">
           {status === 'failed' && <Alert tone="warn">The last check didn't pass. Make sure your ID is in focus and your face is well lit. {attemptsLeft} attempt{attemptsLeft === 1 ? '' : 's'} left before a person reviews it.</Alert>}
           <div className="grid grid-cols-2 gap-3">
             <Capture label="Front of ID" icon={IdCard} value={idDoc} onChange={setIdDoc} />
             <Capture label="Selfie" icon={Camera} value={selfie} onChange={setSelfie} selfie />
           </div>
-          <p className="text-xs text-sub">Photos go only to our verification partner to match your face with your ID. Demo tip: an ID number ending in 000 fails the check, to show retries and review.</p>
+          <p className="text-caption text-ink-2">Photos go only to our verification partner to match your face with your ID. Demo tip: an ID number ending in 000 fails the check, to show retries and review.</p>
           {error && <Alert>{error}</Alert>}
           <Button block size="lg" disabled={!idDoc || !selfie} loading={busy} onClick={submit}>Submit for verification</Button>
         </div>
