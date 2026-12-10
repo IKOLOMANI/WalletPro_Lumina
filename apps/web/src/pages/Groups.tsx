@@ -68,7 +68,7 @@ export function NewGroup() {
   return (
     <div>
       <h1 className="text-2xl font-bold tracking-tight">Create a group</h1>
-      <p className="mt-1 text-sub">The group starts as <strong>Pending officials</strong>. It becomes active once a Chairperson, Treasurer and Secretary have all accepted.</p>
+      <p className="mt-1 text-ink-2">The group starts as <strong>Pending officials</strong>. It becomes active once a Chairperson, Treasurer and Secretary have all accepted.</p>
       <form onSubmit={submit} className="mt-6 space-y-5">
         <Field label="Group name">{(id) => <Input id={id} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="e.g. Umoja Women Chama" required />}</Field>
         <Field label="What is it for?">{(id) => <Input id={id} value={f.purpose} onChange={(e) => setF({ ...f, purpose: e.target.value })} placeholder="Monthly savings and welfare" required />}</Field>
@@ -111,11 +111,11 @@ export function JoinPage() {
   if (error) return <Card className="p-6"><Alert>{error.message}</Alert></Card>;
   return (
     <Card className="p-6">
-      <p className="text-sm text-sub">{data.group.invited_by} invited you to join</p>
+      <p className="text-sm text-ink-2">{data.group.invited_by} invited you to join</p>
       <h1 className="mt-1 text-2xl font-bold">{data.group.name}</h1>
-      <p className="mt-2 text-sub">{data.group.purpose}</p>
+      <p className="mt-2 text-ink-2">{data.group.purpose}</p>
       <p className="mt-4 text-sm">Contribution: <strong>{kes(data.group.contribution_amount)}</strong> {data.group.contribution_frequency}</p>
-      <p className="text-sm text-sub">Invitation expires {date(data.invitation.expires_at)}</p>
+      <p className="text-sm text-ink-2">Invitation expires {date(data.invitation.expires_at)}</p>
       {me?.user.kyc_status !== 'verified' && <div className="mt-4"><Alert tone="warn">Verify your identity first, then come back to this link.</Alert></div>}
       {actionError && <div className="mt-4"><Alert>{actionError}</Alert></div>}
       <Button className="mt-6" block size="lg" loading={busy} onClick={accept} disabled={me?.user.kyc_status !== 'verified'}>Join group</Button>

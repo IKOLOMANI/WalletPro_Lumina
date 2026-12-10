@@ -43,13 +43,13 @@ export default function GroupPage() {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="truncate text-2xl font-bold tracking-tight">{g.name}</h1>
-          <p className="text-sub">{g.purpose}</p>
+          <p className="text-ink-2">{g.purpose}</p>
         </div>
         <GroupStatus status={g.status} />
       </div>
 
       <Card className="mt-4 overflow-hidden">
-        <div className="bg-brand p-5 text-brand-fg">
+        <div className="bg-brand-700 p-5 text-white">
           <p className="text-sm opacity-80">Group wallet</p>
           <p className="mt-1 text-3xl font-bold tabular">{kes(data.wallet.balance)}</p>
           <p className="mt-1 text-sm opacity-80">
@@ -106,8 +106,8 @@ export default function GroupPage() {
 
 function ActionButton({ icon: Icon, label, onClick, to, disabled }: { icon: typeof Send; label: string; onClick?: () => void; to?: string; disabled?: boolean }) {
   const inner = (
-    <span className={cx('flex flex-col items-center gap-1.5 rounded-2xl border border-line bg-surface py-3 text-xs font-semibold shadow-card transition', disabled ? 'opacity-40' : 'hover:border-brand/40 active:scale-[0.97]')}>
-      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-soft text-brand"><Icon className="h-[18px] w-[18px]" aria-hidden /></span>
+    <span className={cx('flex flex-col items-center gap-1.5 rounded-lg border border-line bg-surface py-3 text-caption font-semibold shadow-e1 transition', disabled ? 'opacity-40' : 'hover:border-brand-600/40 active:scale-[0.97]')}>
+      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-50 text-brand-600"><Icon className="h-[18px] w-[18px]" aria-hidden /></span>
       {label}
     </span>
   );
@@ -133,10 +133,10 @@ function OfficialsSetup({ data }: { data: Summary }) {
   return (
     <Card className="mt-4 p-4">
       <p className="font-semibold">Officials</p>
-      <p className="text-sm text-sub">The group becomes active once all three seats have accepted. Officials approve every payout together.</p>
+      <p className="text-sm text-ink-2">The group becomes active once all three seats have accepted. Officials approve every payout together.</p>
       <ul className="mt-3 space-y-2">
         {data.seats.map((s) => (
-          <li key={s.seat} className="flex flex-wrap items-center gap-2 rounded-xl bg-muted p-3">
+          <li key={s.seat} className="flex flex-wrap items-center gap-2 rounded-md bg-sunken p-3">
             <span className="w-28 text-sm font-semibold">{SEAT_LABEL[s.seat]}</span>
             {s.status === 'accepted' && <span className="flex-1 text-sm">{s.full_name} <Badge tone="good">Accepted</Badge></span>}
             {s.status === 'nominated' && (
@@ -162,7 +162,7 @@ function OfficialsSetup({ data }: { data: Summary }) {
           </li>
         ))}
       </ul>
-      {data.members.length < 3 && <p className="mt-3 text-sm text-sub">You need at least three members. Use <strong>Invite</strong> to add people.</p>}
+      {data.members.length < 3 && <p className="mt-3 text-sm text-ink-2">You need at least three members. Use <strong>Invite</strong> to add people.</p>}
     </Card>
   );
 }
@@ -182,8 +182,8 @@ function Activity({ groupId }: { groupId: string }) {
   return (
     <div>
       <div className="mb-3 flex flex-wrap items-end gap-2">
-        <label className="text-xs text-sub">From<Input type="date" size="sm" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
-        <label className="text-xs text-sub">To<Input type="date" size="sm" value={to} onChange={(e) => setTo(e.target.value)} /></label>
+        <label className="text-caption text-ink-2">From<Input type="date" size="sm" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
+        <label className="text-caption text-ink-2">To<Input type="date" size="sm" value={to} onChange={(e) => setTo(e.target.value)} /></label>
         <div className="ml-auto flex gap-2">
           <ButtonAnchor href={`/api/groups/${groupId}/transactions/export?format=csv${qs}`} size="sm" variant="secondary"><Download className="h-4 w-4" aria-hidden /> CSV</ButtonAnchor>
           <ButtonAnchor href={`/api/groups/${groupId}/transactions/export?format=pdf${qs}`} size="sm" variant="secondary"><Download className="h-4 w-4" aria-hidden /> PDF</ButtonAnchor>
@@ -195,12 +195,12 @@ function Activity({ groupId }: { groupId: string }) {
         <Card className="divide-y divide-line">
           {items.map((t) => (
             <div key={t.cursor} className="flex items-start gap-3 px-4 py-3">
-              <span className={cx('mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full', t.amount > 0 ? 'bg-good-soft text-good' : 'bg-muted text-sub')}>
+              <span className={cx('mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full', t.amount > 0 ? 'bg-pos-50 text-pos-700' : 'bg-sunken text-ink-2')}>
                 {t.amount > 0 ? <ArrowDownLeft className="h-4 w-4" aria-hidden /> : <ArrowUpRight className="h-4 w-4" aria-hidden />}
               </span>
               <div className="min-w-0 flex-1">
-                <p className={cx('text-sm font-medium', t.reversed_by && 'line-through decoration-sub/60')}>{t.description}</p>
-                <p className="text-xs text-sub">
+                <p className={cx('text-sm font-medium', t.reversed_by && 'line-through decoration-ink-2/60')}>{t.description}</p>
+                <p className="text-caption text-ink-2">
                   {KIND_LABEL[t.kind] ?? t.kind} · {dateTime(t.created_at)}
                   {t.external_ref && <> · {t.external_ref}</>}
                   {t.account_kind === 'group_pot' && <> · {t.account_name.split(': ')[1]}</>}
@@ -208,7 +208,7 @@ function Activity({ groupId }: { groupId: string }) {
                 {t.reverses_id && <Badge tone="warn" className="mt-1">Reverses an earlier entry</Badge>}
                 {t.reversed_by && <Badge tone="neutral" className="mt-1">Reversed</Badge>}
               </div>
-              <p className={cx('whitespace-nowrap font-semibold tabular', t.amount > 0 ? 'text-good' : 'text-ink')}>{kes(t.amount, { sign: true })}</p>
+              <p className={cx('whitespace-nowrap font-semibold tabular', t.amount > 0 ? 'text-pos-700' : 'text-ink')}>{kes(t.amount, { sign: true })}</p>
             </div>
           ))}
           {q.hasNextPage && (
@@ -277,15 +277,15 @@ function Votes({ data }: { data: Summary }) {
               <p className="font-semibold">{describe(p)}</p>
               {p.status === 'open' ? <Badge tone="brand">{timeLeft(p.closes_at, now)}</Badge> : <Badge tone={p.status === 'passed' ? 'good' : 'bad'}>{p.status === 'passed' ? 'Passed' : 'Failed'}</Badge>}
             </div>
-            <p className="mt-1 text-xs text-sub">Proposed by {p.created_by_name} · {dateTime(p.created_at)}</p>
+            <p className="mt-1 text-caption text-ink-2">Proposed by {p.created_by_name} · {dateTime(p.created_at)}</p>
             <div className="mt-3 space-y-1">
-              <div className="flex justify-between text-xs text-sub"><span>{t.yes ?? 0} for · {t.no ?? 0} against</span><span>{t.cast ?? 0} of {t.eligible ?? 0} voted · quorum 50%</span></div>
+              <div className="flex justify-between text-caption text-ink-2"><span>{t.yes ?? 0} for · {t.no ?? 0} against</span><span>{t.cast ?? 0} of {t.eligible ?? 0} voted · quorum 50%</span></div>
               <Progress value={t.yes ?? 0} max={Math.max(1, t.eligible ?? 1)} tone="good" label="Votes in favour" />
             </div>
             {p.status === 'open' && (
-              p.my_vote !== null && p.my_vote !== undefined ? <p className="mt-3 text-sm font-medium text-sub">You voted {p.my_vote ? 'for' : 'against'}.</p>
-                : isSubject ? <p className="mt-3 text-sm text-sub">You can't vote on this one.</p>
-                : <div className="mt-3 grid grid-cols-2 gap-2"><Button variant="secondary" onClick={() => vote(p.id, false)}>Against</Button><Button variant="good" onClick={() => vote(p.id, true)}>For</Button></div>
+              p.my_vote !== null && p.my_vote !== undefined ? <p className="mt-3 text-sm font-medium text-ink-2">You voted {p.my_vote ? 'for' : 'against'}.</p>
+                : isSubject ? <p className="mt-3 text-sm text-ink-2">You can't vote on this one.</p>
+                : <div className="mt-3 grid grid-cols-2 gap-2"><Button variant="secondary" onClick={() => vote(p.id, false)}>Against</Button><Button variant="primary" onClick={() => vote(p.id, true)}>For</Button></div>
             )}
           </Card>
         );
@@ -320,7 +320,7 @@ function ProposalSheet({ open, onClose, data }: { open: boolean; onClose: () => 
         <Field label={kind === 'remove_member' ? 'Member to remove' : 'New official'}>
           {(id) => <Select id={id} value={who} onChange={(e) => setWho(e.target.value)} required><option value="">Choose…</option>{data.members.filter((m) => kind === 'replace_official' || m.id !== me?.user.id).map((m) => <option key={m.id} value={m.id}>{m.full_name}</option>)}</Select>}
         </Field>
-        <p className="text-sm text-sub">Passes with a simple majority of votes cast, if at least half the members vote. Voting closes after 72 hours.</p>
+        <p className="text-sm text-ink-2">Passes with a simple majority of votes cast, if at least half the members vote. Voting closes after 72 hours.</p>
         {error && <Alert>{error}</Alert>}
         <Button type="submit" block loading={busy}>Open the vote</Button>
       </form>
@@ -352,8 +352,8 @@ function Members({ data }: { data: Summary }) {
           <div key={m.id} className="flex items-center gap-3 px-4 py-3">
             <Avatar name={m.full_name} />
             <div className="min-w-0 flex-1">
-              <p className="font-medium">{m.full_name}{m.id === me?.user.id && <span className="text-sub"> (you)</span>}</p>
-              <p className="text-xs text-sub">{m.phone} · joined {date(m.joined_at)}</p>
+              <p className="font-medium">{m.full_name}{m.id === me?.user.id && <span className="text-ink-2"> (you)</span>}</p>
+              <p className="text-caption text-ink-2">{m.phone} · joined {date(m.joined_at)}</p>
             </div>
             {m.seat && m.seat_status === 'accepted' && <Badge tone="brand">{SEAT_LABEL[m.seat]}</Badge>}
             {m.seat && m.seat_status === 'nominated' && <Badge tone="warn">Nominated</Badge>}
@@ -364,8 +364,8 @@ function Members({ data }: { data: Summary }) {
       <InvitationsList groupId={data.group.id} />
       <SectionTitle>Leave</SectionTitle>
       <Card className="p-4">
-        <p className="text-sm text-sub">Your personal savings stay yours. Any unpaid loan from this group stays on record and must still be repaid.{data.mySeat && ' Your official seat will become vacant and payouts will pause until it is filled.'}</p>
-        {!confirm ? <Button className="mt-3" variant="danger" onClick={() => setConfirm(true)}><LogOut className="h-4 w-4" aria-hidden /> Leave group</Button>
+        <p className="text-sm text-ink-2">Your personal savings stay yours. Any unpaid loan from this group stays on record and must still be repaid.{data.mySeat && ' Your official seat will become vacant and payouts will pause until it is filled.'}</p>
+        {!confirm ? <Button className="mt-3" variant="danger-ghost" onClick={() => setConfirm(true)}><LogOut className="h-4 w-4" aria-hidden /> Leave group</Button>
           : <div className="mt-3 flex gap-2"><Button variant="secondary" onClick={() => setConfirm(false)}>Cancel</Button><Button variant="danger" onClick={leave}>Yes, leave {data.group.name}</Button></div>}
       </Card>
     </div>
@@ -383,8 +383,8 @@ function OfficialsSummary({ data }: { data: Summary }) {
       <Card className="grid grid-cols-3 divide-x divide-line">
         {data.seats.map((s) => (
           <div key={s.seat} className="p-3 text-center">
-            <p className="text-xs text-sub">{SEAT_LABEL[s.seat]}</p>
-            <p className={cx('mt-0.5 truncate text-sm font-semibold', s.status !== 'accepted' && 'text-warn')}>{s.status === 'accepted' ? s.full_name : s.status === 'nominated' ? `${s.full_name}?` : 'Vacant'}</p>
+            <p className="text-caption text-ink-2">{SEAT_LABEL[s.seat]}</p>
+            <p className={cx('mt-0.5 truncate text-sm font-semibold', s.status !== 'accepted' && 'text-gold-800')}>{s.status === 'accepted' ? s.full_name : s.status === 'nominated' ? `${s.full_name}?` : 'Vacant'}</p>
           </div>
         ))}
       </Card>
@@ -411,7 +411,7 @@ function InvitationsList({ groupId }: { groupId: string }) {
           <div key={i.id} className="flex items-center gap-3 px-4 py-3 text-sm">
             <div className="min-w-0 flex-1">
               <p className="font-medium">{i.kind === 'phone' ? i.phone : 'Share link'}</p>
-              <p className="text-xs text-sub">By {i.invited_by} · expires {date(i.expires_at)}</p>
+              <p className="text-caption text-ink-2">By {i.invited_by} · expires {date(i.expires_at)}</p>
             </div>
             <Badge tone={i.status === 'pending' ? 'brand' : i.status === 'accepted' ? 'good' : 'neutral'}>{i.status}</Badge>
             {i.status === 'pending' && <Button size="sm" variant="ghost" onClick={async () => { try { await post(`/api/invitations/${i.id}/revoke`); toast('Invitation revoked', 'brand'); qc.invalidateQueries(); } catch (e: any) { toast(e.message, 'bad'); } }}>Revoke</Button>}
@@ -441,17 +441,17 @@ function GroupLoans({ data }: { data: Summary }) {
           <Stat label="Max term" value={`${r.max_term_months} mo`} />
           <Stat label="Penalty" value={`${pct(r.penalty_monthly_bps)}/mo`} />
         </div>
-        <p className="mt-3 text-xs text-sub">Total lending is capped at 50% of the group's free balance. Every loan needs a member vote and all three officials to release it.</p>
+        <p className="mt-3 text-caption text-ink-2">Total lending is capped at 50% of the group's free balance. Every loan needs a member vote and all three officials to release it.</p>
         <Link to={`/groups/${data.group.id}/borrow`}><Button className="mt-3" block disabled={data.group.status !== 'active'}><HandCoins className="h-4 w-4" aria-hidden /> Apply for a loan</Button></Link>
       </Card>
       {isLoading ? <PageLoader /> : list?.items.length ? (
         <Card className="divide-y divide-line">
           {list.items.map((l) => (
-            <Link key={l.id} to={`/loans/${l.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-muted/50">
+            <Link key={l.id} to={`/loans/${l.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-sunken/50">
               <Avatar name={l.borrower_name} />
               <div className="min-w-0 flex-1">
                 <p className="font-medium">{l.borrower_name}</p>
-                <p className="truncate text-xs text-sub">{l.purpose} · {l.term_months} months</p>
+                <p className="truncate text-caption text-ink-2">{l.purpose} · {l.term_months} months</p>
               </div>
               <div className="text-right">
                 <p className="font-semibold tabular">{kes(l.principal)}</p>
@@ -489,7 +489,7 @@ function LoanRulesSheet({ open, onClose, data }: { open: boolean; onClose: () =>
           <Field label="Max term (months)">{(id) => <Input id={id} inputMode="numeric" value={f.maxTermMonths} onChange={(e) => setF({ ...f, maxTermMonths: e.target.value })} />}</Field>
           <Field label="Penalty % a month">{(id) => <Input id={id} inputMode="decimal" value={f.penaltyMonthlyPct} onChange={(e) => setF({ ...f, penaltyMonthlyPct: e.target.value })} />}</Field>
         </div>
-        <p className="text-xs text-sub">Platform limits: up to 36% a year, 24 months and 5% a month penalty.</p>
+        <p className="text-caption text-ink-2">Platform limits: up to 36% a year, 24 months and 5% a month penalty.</p>
         {error && <Alert>{error}</Alert>}
         <Button type="submit" block loading={busy}>Save rules</Button>
       </form>
@@ -518,12 +518,12 @@ function Pots({ data, onContribute }: { data: Summary; onContribute: () => void 
       {data.pots.length ? data.pots.map((p) => (
         <Card key={p.id} className="p-4">
           <div className="flex items-start justify-between gap-2">
-            <div className="flex items-center gap-2"><Target className="h-5 w-5 text-brand" aria-hidden /><p className="font-semibold">{p.name}</p></div>
+            <div className="flex items-center gap-2"><Target className="h-5 w-5 text-brand-600" aria-hidden /><p className="font-semibold">{p.name}</p></div>
             <Badge>by {date(p.deadline)}</Badge>
           </div>
-          <p className="mt-2 text-sm"><strong className="tabular">{kes(p.balance)}</strong> <span className="text-sub">of {kes(p.target_amount)}</span></p>
+          <p className="mt-2 text-sm"><strong className="tabular">{kes(p.balance)}</strong> <span className="text-ink-2">of {kes(p.target_amount)}</span></p>
           <div className="mt-2"><Progress label={`${p.name} saved so far`} value={p.balance} max={p.target_amount} tone={p.balance >= p.target_amount ? 'good' : 'brand'} /></div>
-          <p className="mt-2 text-xs text-sub">Withdrawals from a pot need all three officials, like any payout.</p>
+          <p className="mt-2 text-caption text-ink-2">Withdrawals from a pot need all three officials, like any payout.</p>
         </Card>
       )) : <Card><Empty icon={<Target className="h-6 w-6" />} title="No savings pots">Pots let the group save towards a target, like a December party or land deposit.</Empty></Card>}
       {!!data.pots.length && <Button variant="secondary" block onClick={onContribute}>Contribute to a pot</Button>}
@@ -560,7 +560,7 @@ function ContributeSheet({ open, data, onClose, onCheckout }: { open: boolean; d
         {!!data.pots.length && (
           <Field label="Into">{(id) => <Select id={id} value={potId} onChange={(e) => setPotId(e.target.value)}><option value="">Group wallet</option>{data.pots.map((p) => <option key={p.id} value={p.id}>Pot: {p.name}</option>)}</Select>}</Field>
         )}
-        <p className="text-sm text-sub">We'll send an M-Pesa prompt to <strong>{me?.user.phone}</strong>.</p>
+        <p className="text-sm text-ink-2">We'll send an M-Pesa prompt to <strong>{me?.user.phone}</strong>.</p>
         {error && <Alert>{error}</Alert>}
         <Button type="submit" block size="lg" variant="mpesa" loading={busy}>Pay with M-Pesa</Button>
       </form>
@@ -642,12 +642,12 @@ function InviteSheet({ open, groupId, onClose }: { open: boolean; groupId: strin
         </Field>
         <Button type="submit" block loading={busy}>Send invitation</Button>
       </form>
-      <div className="my-5 flex items-center gap-3 text-xs text-sub"><span className="h-px flex-1 bg-line" />or<span className="h-px flex-1 bg-line" /></div>
+      <div className="my-5 flex items-center gap-3 text-caption text-ink-2"><span className="h-px flex-1 bg-line" />or<span className="h-px flex-1 bg-line" /></div>
       {link ? (
         <div className="space-y-2">
-          <div className="break-all rounded-xl bg-muted p-3 text-sm">{link}</div>
+          <div className="break-all rounded-md bg-sunken p-3 text-sm">{link}</div>
           <Button block variant="secondary" onClick={() => { navigator.clipboard?.writeText(link); toast('Link copied'); }}><Copy className="h-4 w-4" aria-hidden /> Copy link</Button>
-          <p className="text-xs text-sub">Anyone with this link can join until it expires in 7 days. You can revoke it from the Members tab.</p>
+          <p className="text-caption text-ink-2">Anyone with this link can join until it expires in 7 days. You can revoke it from the Members tab.</p>
         </div>
       ) : (
         <Button block variant="secondary" onClick={makeLink}>Create a share link</Button>

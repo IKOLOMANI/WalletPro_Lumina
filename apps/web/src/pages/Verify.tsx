@@ -19,10 +19,10 @@ async function toDataUrl(file: File, max = 900): Promise<string> {
 
 function Capture({ label, icon: Icon, value, onChange, selfie }: { label: string; icon: typeof IdCard; value: string | null; onChange: (v: string) => void; selfie?: boolean }) {
   return (
-    <label className={cx('flex cursor-pointer flex-col items-center justify-center gap-2 overflow-hidden rounded-2xl border-2 border-dashed p-4 text-center', value ? 'border-good bg-good-soft' : 'border-line bg-muted hover:border-brand')}>
-      {value ? <img src={value} alt="" className="h-28 w-full rounded-lg object-cover" /> : <Icon className="h-8 w-8 text-sub" aria-hidden />}
+    <label className={cx('flex cursor-pointer flex-col items-center justify-center gap-2 overflow-hidden rounded-lg border-2 border-dashed p-4 text-center', value ? 'border-pos-500 bg-pos-50' : 'border-line bg-sunken hover:border-brand-600')}>
+      {value ? <img src={value} alt="" className="h-28 w-full rounded-sm object-cover" /> : <Icon className="h-8 w-8 text-ink-2" aria-hidden />}
       <span className="text-sm font-semibold">{value ? `${label} ✓` : label}</span>
-      {!value && <span className="text-xs text-sub">Tap to {selfie ? 'take a selfie' : 'take a photo'}</span>}
+      {!value && <span className="text-caption text-ink-2">Tap to {selfie ? 'take a selfie' : 'take a photo'}</span>}
       <input
         type="file"
         accept="image/*"
@@ -64,13 +64,13 @@ export default function Verify() {
   return (
     <div>
       <h1 className="text-2xl font-bold tracking-tight">Verify your identity</h1>
-      <p className="mt-1 text-sub">Required before you can create or join a group, or move money.</p>
+      <p className="mt-1 text-ink-2">Required before you can create or join a group, or move money.</p>
 
       {status === 'verified' && (
         <Card className="mt-6 flex flex-col items-center gap-2 p-8 text-center">
-          <BadgeCheck className="h-12 w-12 text-good" aria-hidden />
+          <BadgeCheck className="h-12 w-12 text-pos-700" aria-hidden />
           <p className="text-lg font-semibold">You're verified</p>
-          <p className="text-sm text-sub">You can now create or join groups, contribute and save.</p>
+          <p className="text-sm text-ink-2">You can now create or join groups, contribute and save.</p>
           <Link to="/groups" className="mt-3"><Button>Go to groups</Button></Link>
         </Card>
       )}
@@ -78,21 +78,21 @@ export default function Verify() {
         <Card className="mt-6 flex flex-col items-center gap-3 p-8 text-center">
           <Spinner className="h-8 w-8" />
           <p className="text-lg font-semibold">Checking your documents…</p>
-          <p className="text-sm text-sub">This usually takes a few seconds. You can leave this page — we'll notify you.</p>
+          <p className="text-sm text-ink-2">This usually takes a few seconds. You can leave this page — we'll notify you.</p>
         </Card>
       )}
       {status === 'in_review' && (
         <Card className="mt-6 flex flex-col items-center gap-2 p-8 text-center">
-          <Clock className="h-12 w-12 text-warn" aria-hidden />
+          <Clock className="h-12 w-12 text-gold-800" aria-hidden />
           <p className="text-lg font-semibold">With our review team</p>
-          <p className="text-sm text-sub">Automatic checks didn't pass after 3 attempts, so a person will review your documents. We'll notify you within 1 business day.</p>
+          <p className="text-sm text-ink-2">Automatic checks didn't pass after 3 attempts, so a person will review your documents. We'll notify you within 1 business day.</p>
         </Card>
       )}
       {status === 'rejected' && (
         <Card className="mt-6 flex flex-col items-center gap-2 p-8 text-center">
-          <ShieldAlert className="h-12 w-12 text-bad" aria-hidden />
+          <ShieldAlert className="h-12 w-12 text-neg-700" aria-hidden />
           <p className="text-lg font-semibold">Verification declined</p>
-          <p className="text-sm text-sub">Please contact support on +254 718 209 018 for help.</p>
+          <p className="text-sm text-ink-2">Please contact support on +254 718 209 018 for help.</p>
         </Card>
       )}
       {(status === 'not_started' || status === 'failed') && (
@@ -102,7 +102,7 @@ export default function Verify() {
             <Capture label="Front of ID" icon={IdCard} value={idDoc} onChange={setIdDoc} />
             <Capture label="Selfie" icon={Camera} value={selfie} onChange={setSelfie} selfie />
           </div>
-          <p className="text-xs text-sub">Photos go only to our verification partner to match your face with your ID. Demo tip: an ID number ending in 000 fails the check, to show retries and review.</p>
+          <p className="text-caption text-ink-2">Photos go only to our verification partner to match your face with your ID. Demo tip: an ID number ending in 000 fails the check, to show retries and review.</p>
           {error && <Alert>{error}</Alert>}
           <Button block size="lg" disabled={!idDoc || !selfie} loading={busy} onClick={submit}>Submit for verification</Button>
         </div>

@@ -24,12 +24,12 @@ function LoanSummaryCard({ d }: { d: any }) {
   const paid = d.totals ? l.principal - d.totals.principal : 0;
   return (
     <Link to={`/loans/${l.id}`}>
-      <Card className="p-4 transition hover:border-brand/40">
+      <Card className="p-4 transition hover:border-brand-600/40">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <p className="text-xs font-medium text-sub">{l.group_name}</p>
+            <p className="text-caption font-medium text-ink-2">{l.group_name}</p>
             <p className="text-xl font-bold tabular">{kes(l.principal)}</p>
-            <p className="text-sm text-sub">{l.purpose}</p>
+            <p className="text-sm text-ink-2">{l.purpose}</p>
           </div>
           <div className="flex flex-col items-end gap-1">
             <Badge tone={s.tone}>{s.label}</Badge>
@@ -39,7 +39,7 @@ function LoanSummaryCard({ d }: { d: any }) {
         {l.status === 'active' && d.totals && (
           <div className="mt-3 space-y-1.5">
             <Progress value={paid} max={l.principal} tone="good" label="Principal repaid" />
-            <div className="flex justify-between text-xs text-sub">
+            <div className="flex justify-between text-caption text-ink-2">
               <span>{kes(paid)} of principal repaid</span>
               <span>Next due {date(d.totals.next_due)}</span>
             </div>
@@ -57,7 +57,7 @@ export function LoansPage() {
   return (
     <div>
       <h1 className="text-2xl font-bold tracking-tight">Loans</h1>
-      <p className="mt-1 text-sub">Borrow from your group's pool. Members vote, and all three officials release the money.</p>
+      <p className="mt-1 text-ink-2">Borrow from your group's pool. Members vote, and all three officials release the money.</p>
       <div className="mt-5 space-y-3">
         {isPending ? <Card><SkeletonList rows={2} /></Card> : isError ? (
           <Card><ErrorState title="We couldn't load your loans" error={error} onRetry={() => refetch()} retrying={isFetching} /></Card>
@@ -71,7 +71,7 @@ export function LoansPage() {
           <div className="space-y-2">
             {active.map((g) => (
               <Link key={g.id} to={`/groups/${g.id}/borrow`}>
-                <Card className="flex items-center justify-between p-4 hover:border-brand/40"><span className="font-semibold">{g.name}</span><span className="text-sm font-semibold text-brand">Apply →</span></Card>
+                <Card className="flex items-center justify-between p-4 hover:border-brand-600/40"><span className="font-semibold">{g.name}</span><span className="text-sm font-semibold text-brand-600">Apply →</span></Card>
               </Link>
             ))}
           </div>
@@ -96,11 +96,11 @@ export function LoanPage() {
   const owed = t ? t.principal + t.interest + t.penalty : 0;
   return (
     <div>
-      <Link to={`/groups/${l.group_id}?tab=loans`} className="text-sm font-semibold text-brand">← {l.group_name}</Link>
+      <Link to={`/groups/${l.group_id}?tab=loans`} className="text-sm font-semibold text-brand-600">← {l.group_name}</Link>
       <div className="mt-2 flex items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">{kes(l.principal)} loan</h1>
-          <p className="text-sub">{mine ? 'Your loan' : l.borrower_name} · {l.purpose}</p>
+          <p className="text-ink-2">{mine ? 'Your loan' : l.borrower_name} · {l.purpose}</p>
         </div>
         <Badge tone={s.tone}>{s.label}</Badge>
       </div>
@@ -123,7 +123,7 @@ export function LoanPage() {
           <SectionTitle>Repayment schedule</SectionTitle>
           <Card className="overflow-x-auto" tabIndex={0} role="region" aria-label="Repayment schedule">
             <table className="w-full min-w-[520px] text-sm">
-              <thead className="text-left text-xs uppercase tracking-wide text-sub">
+              <thead className="text-left text-caption uppercase tracking-wide text-ink-2">
                 <tr className="border-b border-line">
                   <th className="px-4 py-2.5 font-medium">#</th><th className="py-2.5 font-medium">Due</th><th className="py-2.5 text-right font-medium">Principal</th><th className="py-2.5 text-right font-medium">Interest</th><th className="py-2.5 text-right font-medium">Penalty</th><th className="py-2.5 pr-4 text-right font-medium">Status</th>
                 </tr>
@@ -131,11 +131,11 @@ export function LoanPage() {
               <tbody className="tabular">
                 {data.schedule.map((i: any) => (
                   <tr key={i.n} className="border-b border-line last:border-0">
-                    <td className="px-4 py-2.5 text-sub">{i.n}</td>
+                    <td className="px-4 py-2.5 text-ink-2">{i.n}</td>
                     <td className="py-2.5">{date(i.due_date)}</td>
                     <td className="py-2.5 text-right">{kes(i.principal_due, { decimals: true })}</td>
                     <td className="py-2.5 text-right">{kes(i.interest_due, { decimals: true })}</td>
-                    <td className={cx('py-2.5 text-right', i.penalty_due > 0 && 'text-bad')}>{i.penalty_due ? kes(i.penalty_due, { decimals: true }) : '—'}</td>
+                    <td className={cx('py-2.5 text-right', i.penalty_due > 0 && 'text-neg-700')}>{i.penalty_due ? kes(i.penalty_due, { decimals: true }) : '—'}</td>
                     <td className="py-2.5 pr-4 text-right">
                       <Badge tone={i.status === 'paid' ? 'good' : i.status === 'overdue' ? 'bad' : i.status === 'part_paid' ? 'warn' : 'neutral'}>{i.status === 'part_paid' ? `${kes(i.total_paid)} paid` : i.status}</Badge>
                     </td>
@@ -153,8 +153,8 @@ export function LoanPage() {
           <Card className="divide-y divide-line">
             {data.repayments.map((r: any) => (
               <div key={r.id} className="px-4 py-3">
-                <div className="flex justify-between"><p className="font-semibold tabular">{kes(r.amount, { decimals: true })}</p><p className="text-xs text-sub">{dateTime(r.created_at)}</p></div>
-                <p className="text-xs text-sub">{r.source === 'savings_offset' ? 'From savings (consented offset)' : 'M-Pesa'} · penalties {kes(r.penalty_part, { decimals: true })} → interest {kes(r.interest_part, { decimals: true })} → principal {kes(r.principal_part, { decimals: true })}</p>
+                <div className="flex justify-between"><p className="font-semibold tabular">{kes(r.amount, { decimals: true })}</p><p className="text-caption text-ink-2">{dateTime(r.created_at)}</p></div>
+                <p className="text-caption text-ink-2">{r.source === 'savings_offset' ? 'From savings (consented offset)' : 'M-Pesa'} · penalties {kes(r.penalty_part, { decimals: true })} → interest {kes(r.interest_part, { decimals: true })} → principal {kes(r.principal_part, { decimals: true })}</p>
               </div>
             ))}
           </Card>
@@ -220,9 +220,9 @@ export function BorrowPage() {
   const g = group.data;
   return (
     <div>
-      <Link to={`/groups/${id}?tab=loans`} className="text-sm font-semibold text-brand">← {g?.group.name ?? 'Group'}</Link>
+      <Link to={`/groups/${id}?tab=loans`} className="text-sm font-semibold text-brand-600">← {g?.group.name ?? 'Group'}</Link>
       <h1 className="mt-2 text-2xl font-bold tracking-tight">Apply for a loan</h1>
-      {g && <p className="mt-1 text-sub">{pct(g.loanRules.annual_rate_bps)} a year, {g.loanRules.method === 'flat' ? 'flat' : 'on the reducing balance'}, up to {g.loanRules.max_term_months} months.</p>}
+      {g && <p className="mt-1 text-ink-2">{pct(g.loanRules.annual_rate_bps)} a year, {g.loanRules.method === 'flat' ? 'flat' : 'on the reducing balance'}, up to {g.loanRules.max_term_months} months.</p>}
       <form onSubmit={submit} className="mt-5 space-y-4">
         <div className="grid grid-cols-2 gap-3">
           <Field label="Amount">{(fid) => <Input id={fid} prefix="KES" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} required />}</Field>
@@ -236,12 +236,12 @@ export function BorrowPage() {
             <ul className="mt-2 space-y-1.5 text-sm">
               {quote.data.checks.map((c: any) => (
                 <li key={c.rule} className="flex gap-2">
-                  {c.ok ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-good" aria-label="Passed" /> : <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-bad" aria-label="Failed" />}
-                  <span className={c.ok ? 'text-sub' : 'font-medium text-bad'}>{c.ok ? c.message.split('.')[0].replace('must be', 'is').replace("You have a loan more than 30 days overdue", 'No loans 30+ days overdue').replace('You already have a loan in progress or outstanding in this group', 'No other loan in this group') : c.message}</span>
+                  {c.ok ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-pos-700" aria-label="Passed" /> : <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-neg-700" aria-label="Failed" />}
+                  <span className={c.ok ? 'text-ink-2' : 'font-medium text-neg-700'}>{c.ok ? c.message.split('.')[0].replace('must be', 'is').replace("You have a loan more than 30 days overdue", 'No loans 30+ days overdue').replace('You already have a loan in progress or outstanding in this group', 'No other loan in this group') : c.message}</span>
                 </li>
               ))}
             </ul>
-            <p className="mt-2 text-xs text-sub">Most you can borrow now: {kes(quote.data.lendable)} (50% of the group's free balance, less loans already out).</p>
+            <p className="mt-2 text-caption text-ink-2">Most you can borrow now: {kes(quote.data.lendable)} (50% of the group's free balance, less loans already out).</p>
             {quote.data.eligible && (
               <div className="mt-3 border-t border-line pt-3">
                 <div className="grid grid-cols-3 gap-3">
@@ -255,9 +255,9 @@ export function BorrowPage() {
         )}
         {quote.error && <Alert>{quote.error.message}</Alert>}
 
-        <label className="flex items-start gap-3 rounded-xl bg-muted p-4 text-sm">
-          <input type="checkbox" className="mt-0.5 h-5 w-5 accent-[hsl(var(--brand))]" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-          <span>If this loan is more than 30 days overdue, I agree that the overdue amount may be taken from my WalletPro savings. <span className="text-sub">(Optional — it's only ever done if you tick this.)</span></span>
+        <label className="flex items-start gap-3 rounded-md bg-sunken p-4 text-sm">
+          <input type="checkbox" className="mt-0.5 h-5 w-5 accent-brand-700" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+          <span>If this loan is more than 30 days overdue, I agree that the overdue amount may be taken from my WalletPro savings. <span className="text-ink-2">(Optional — it's only ever done if you tick this.)</span></span>
         </label>
         {error && <Alert>{error}</Alert>}
         <Button type="submit" block size="lg" loading={busy} disabled={!quote.data?.eligible}>Send to members for a vote</Button>

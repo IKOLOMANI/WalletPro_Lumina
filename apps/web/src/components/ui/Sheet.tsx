@@ -5,13 +5,22 @@ import { cx } from './cx';
 
 const focusable = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
-type SheetProps = { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean };
+type SheetProps = {
+  open: boolean;
+  onClose: () => void;
+  /** Short, one line: "Contribute", not "Contribute to Umoja Women Chama". */
+  title: string;
+  /** Second line under the title, e.g. the group name. */
+  caption?: ReactNode;
+  children: ReactNode;
+  wide?: boolean;
+};
 
 /**
- * Bottom sheet on phones, centred dialog on larger screens. Moves focus into the sheet on
+ * Bottom sheet on phones (grab handle, radius xl), centred 480 px dialog on larger screens. Moves focus into the sheet on
  * open, keeps Tab inside it, closes on Escape and returns focus to where it was.
  */
-export function Sheet({ open, onClose, title, children, wide }: SheetProps) {
+export function Sheet({ open, onClose, title, caption, children, wide }: SheetProps) {
   const panel = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const closeRef = useRef(onClose);
@@ -54,17 +63,24 @@ export function Sheet({ open, onClose, title, children, wide }: SheetProps) {
   // containing block for position: fixed, and end up off-screen.
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-labelledby={titleId}>
-      <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={onClose} />
+      <div className="absolute inset-0 bg-ink/40" onClick={onClose} />
       <div
         ref={panel}
         tabIndex={-1}
-        className={cx('relative max-h-[92vh] w-full overflow-y-auto rounded-t-card bg-surface p-5 shadow-2xl outline-none safe-bottom sm:rounded-card', wide ? 'sm:max-w-2xl' : 'sm:max-w-md')}
+        className={cx(
+          'relative max-h-[92vh] w-full overflow-y-auto rounded-t-xl bg-surface px-5 pb-5 pt-3 shadow-e3 outline-none safe-bottom sm:rounded-xl sm:pt-5',
+          wide ? 'sm:max-w-2xl' : 'sm:max-w-[480px]',
+        )}
       >
+        <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-line sm:hidden" aria-hidden />
         <div className="mb-4 flex items-start justify-between gap-4">
-          <h2 id={titleId} className="text-lg font-semibold">
-            {title}
-          </h2>
-          <button type="button" onClick={onClose} className="-m-2.5 rounded-lg p-2.5 text-sub hover:bg-muted" aria-label="Close">
+          <div className="min-w-0 pt-2">
+            <h2 id={titleId} className="truncate text-heading text-ink">
+              {title}
+            </h2>
+            {caption && <p className="text-small text-ink-2">{caption}</p>}
+          </div>
+          <button type="button" onClick={onClose} className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-sunken text-ink hover:bg-line" aria-label="Close">
             <X className="h-5 w-5" />
           </button>
         </div>

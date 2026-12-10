@@ -21,12 +21,12 @@ export function SeatTrail({ approvals }: { approvals: any[] }) {
   return (
     <ol className="grid grid-cols-3 gap-2">
       {approvals.map((a) => (
-        <li key={a.seat} className="rounded-xl bg-muted p-2.5 text-center">
+        <li key={a.seat} className="rounded-md bg-sunken p-2.5 text-center">
           <span className="mx-auto flex h-6 w-6 items-center justify-center">
-            {a.decision === 'approve' ? <CheckCircle2 className="h-6 w-6 text-good" aria-label="Approved" /> : a.decision === 'reject' ? <XCircle className="h-6 w-6 text-bad" aria-label="Rejected" /> : <Circle className="h-6 w-6 text-line" aria-label="Waiting" />}
+            {a.decision === 'approve' ? <CheckCircle2 className="h-6 w-6 text-pos-700" aria-label="Approved" /> : a.decision === 'reject' ? <XCircle className="h-6 w-6 text-neg-700" aria-label="Rejected" /> : <Circle className="h-6 w-6 text-line" aria-label="Waiting" />}
           </span>
-          <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-sub">{SEAT_LABEL[a.seat]}</p>
-          <p className="truncate text-xs">{a.official ?? 'Vacant'}</p>
+          <p className="mt-1 text-caption font-semibold uppercase tracking-wide text-ink-2">{SEAT_LABEL[a.seat]}</p>
+          <p className="truncate text-caption">{a.official ?? 'Vacant'}</p>
         </li>
       ))}
     </ol>
@@ -72,8 +72,8 @@ export function DecisionButtons({ r, onDone }: { r: any; onDone?: () => void }) 
   }
   return (
     <div className="grid grid-cols-2 gap-2">
-      <Button variant="danger" onClick={() => setRejecting(true)}><X className="h-4 w-4" aria-hidden /> Reject</Button>
-      <Button variant="good" loading={busy === 'approve'} onClick={() => decide('approve')}><Check className="h-4 w-4" aria-hidden /> Approve</Button>
+      <Button variant="danger-ghost" onClick={() => setRejecting(true)}><X className="h-4 w-4" aria-hidden /> Reject</Button>
+      <Button variant="primary" loading={busy === 'approve'} onClick={() => decide('approve')}><Check className="h-4 w-4" aria-hidden /> Approve</Button>
     </div>
   );
 }
@@ -86,13 +86,13 @@ export function RequestCard({ r, actionable }: { r: any; actionable?: boolean })
       <Link to={`/requests/${r.id}`} className="block">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-xs font-medium text-sub">{r.group_name}</p>
+            <p className="text-caption font-medium text-ink-2">{r.group_name}</p>
             <p className="font-semibold">{r.description}</p>
-            <p className="text-sm text-sub">“{r.reason}”</p>
+            <p className="text-sm text-ink-2">“{r.reason}”</p>
           </div>
           <p className="whitespace-nowrap text-lg font-bold tabular">{kes(r.amount)}</p>
         </div>
-        <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-sub">
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-caption text-ink-2">
           <Badge tone={s.tone}>{s.label}</Badge>
           {r.status === 'pending' && <span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5" aria-hidden /> {timeLeft(r.expires_at, now)}</span>}
           <span>by {r.created_by_name} · {dateTime(r.created_at)}</span>
@@ -110,7 +110,7 @@ export function ApprovalsPage() {
   return (
     <div>
       <h1 className="text-2xl font-bold tracking-tight">Approvals</h1>
-      <p className="mt-1 text-sub">Money leaves a group only when all three officials approve. Requests expire after 72 hours.</p>
+      <p className="mt-1 text-ink-2">Money leaves a group only when all three officials approve. Requests expire after 72 hours.</p>
       <div className="mt-5 space-y-3">
         {isPending ? <Card><SkeletonList rows={2} /></Card> : isError ? (
           <Card><ErrorState title="We couldn't check for approvals" error={error} onRetry={() => refetch()} retrying={isFetching} /></Card>
@@ -132,19 +132,19 @@ export function RequestPage() {
   const mySeat = r.approvals.find((a: any) => a.official_id === me?.user.id);
   return (
     <div className="space-y-4">
-      <Link to={`/groups/${r.group_id}?tab=requests`} className="text-sm font-semibold text-brand">← {r.group_name}</Link>
+      <Link to={`/groups/${r.group_id}?tab=requests`} className="text-sm font-semibold text-brand-600">← {r.group_name}</Link>
       <RequestCard r={r} actionable={r.status === 'pending' && !!mySeat && !mySeat.decision} />
       <Card className="p-4">
         <p className="mb-2 font-semibold">Decisions</p>
         <ul className="space-y-2 text-sm">
           {r.approvals.map((a: any) => (
             <li key={a.seat} className="flex gap-2">
-              <span className="w-28 shrink-0 text-sub">{SEAT_LABEL[a.seat]}</span>
-              <span>{a.decision ? <>{a.official} {a.decision === 'approve' ? 'approved' : 'rejected'} · {dateTime(a.at)}{a.reason && <> — “{a.reason}”</>}</> : <span className="text-sub">Waiting for {a.official ?? 'a vacant seat'}</span>}</span>
+              <span className="w-28 shrink-0 text-ink-2">{SEAT_LABEL[a.seat]}</span>
+              <span>{a.decision ? <>{a.official} {a.decision === 'approve' ? 'approved' : 'rejected'} · {dateTime(a.at)}{a.reason && <> — “{a.reason}”</>}</> : <span className="text-ink-2">Waiting for {a.official ?? 'a vacant seat'}</span>}</span>
             </li>
           ))}
         </ul>
-        {r.partner_ref && <p className="mt-3 text-xs text-sub">Payment reference {r.partner_ref}</p>}
+        {r.partner_ref && <p className="mt-3 text-caption text-ink-2">Payment reference {r.partner_ref}</p>}
       </Card>
     </div>
   );

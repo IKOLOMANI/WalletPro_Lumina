@@ -10,11 +10,11 @@ import DemoPanel from './DemoPanel';
 export function Logo({ compact }: { compact?: boolean }) {
   return (
     <span className="flex items-center gap-2">
-      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand text-brand-fg">
+      <span className="flex h-8 w-8 items-center justify-center rounded-sm bg-brand-700 text-white">
         <Wallet className="h-[18px] w-[18px]" aria-hidden />
       </span>
       {!compact && (
-        <span className="whitespace-nowrap text-base font-bold tracking-tight text-brand sm:text-lg">
+        <span className="whitespace-nowrap text-base font-bold tracking-tight text-brand-600 sm:text-lg">
           WalletPro <span className="font-normal max-[380px]:hidden">Lumina</span>
         </span>
       )}
@@ -55,25 +55,25 @@ export default function AppShell({ children }: { children: ReactNode }) {
               key={n.to}
               to={n.to}
               end={n.end}
-              className={({ isActive }) => cx('flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-medium', isActive ? 'bg-brand-soft text-brand' : 'text-sub hover:bg-muted hover:text-ink')}
+              className={({ isActive }) => cx('flex items-center gap-3 rounded-md px-3 py-2.5 text-body font-medium', isActive ? 'bg-brand-50 text-brand-600' : 'text-ink-2 hover:bg-sunken hover:text-ink')}
             >
               <n.icon className="h-5 w-5" aria-hidden />
               {n.label}
-              {!!n.badge && <span className="ml-auto rounded-full bg-bad px-2 text-xs font-bold text-white">{n.badge}</span>}
+              {!!n.badge && <span className="ml-auto rounded-full bg-neg-700 px-2 text-caption font-bold text-white">{n.badge}</span>}
             </NavLink>
           ))}
           {isOps && (
-            <NavLink to="/ops" className={({ isActive }) => cx('mt-4 flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-medium', isActive ? 'bg-brand-soft text-brand' : 'text-sub hover:bg-muted hover:text-ink')}>
+            <NavLink to="/ops" className={({ isActive }) => cx('mt-4 flex items-center gap-3 rounded-md px-3 py-2.5 text-body font-medium', isActive ? 'bg-brand-50 text-brand-600' : 'text-ink-2 hover:bg-sunken hover:text-ink')}>
               <Shield className="h-5 w-5" aria-hidden />
               Operations
             </NavLink>
           )}
         </nav>
-        <NavLink to="/profile" className="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-muted">
-          <UserRound className="h-5 w-5 text-sub" aria-hidden />
+        <NavLink to="/profile" className="flex items-center gap-3 rounded-md px-3 py-2.5 hover:bg-sunken">
+          <UserRound className="h-5 w-5 text-ink-2" aria-hidden />
           <span className="min-w-0">
             <span className="block truncate text-sm font-semibold">{me?.user.full_name}</span>
-            <span className="block text-xs text-sub">{me?.user.phone}</span>
+            <span className="block text-caption text-ink-2">{me?.user.phone}</span>
           </span>
         </NavLink>
       </aside>
@@ -87,15 +87,15 @@ export default function AppShell({ children }: { children: ReactNode }) {
           <div className="flex items-center gap-1">
             {health?.demoMode && <DemoPanel inline />}
             {isOps && (
-              <NavLink to="/ops" className="rounded-lg p-2 text-sub hover:bg-muted" aria-label="Operations console">
+              <NavLink to="/ops" className="rounded-sm p-2 text-ink-2 hover:bg-sunken" aria-label="Operations console">
                 <Shield className="h-5 w-5" />
               </NavLink>
             )}
-            <NavLink to="/notifications" className="relative rounded-lg p-2 text-sub hover:bg-muted" aria-label={`Notifications${me?.unreadNotifications ? `, ${me.unreadNotifications} unread` : ''}`}>
+            <NavLink to="/notifications" className="relative rounded-sm p-2 text-ink-2 hover:bg-sunken" aria-label={`Notifications${me?.unreadNotifications ? `, ${me.unreadNotifications} unread` : ''}`}>
               <Bell className="h-5 w-5" />
-              {!!me?.unreadNotifications && <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-bad" />}
+              {!!me?.unreadNotifications && <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-neg-700" />}
             </NavLink>
-            <NavLink to="/profile" className="rounded-lg p-2 text-sub hover:bg-muted" aria-label="Profile">
+            <NavLink to="/profile" className="rounded-sm p-2 text-ink-2 hover:bg-sunken" aria-label="Profile">
               <UserRound className="h-5 w-5" />
             </NavLink>
           </div>
@@ -103,9 +103,9 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
         {/* Desktop top bar */}
         <div className="hidden h-14 items-center justify-end gap-2 border-b border-line bg-surface/80 px-8 lg:flex">
-          <NavLink to="/notifications" className="relative flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-sub hover:bg-muted">
+          <NavLink to="/notifications" className="relative flex items-center gap-2 rounded-sm px-3 py-2 text-sm font-medium text-ink-2 hover:bg-sunken">
             <Bell className="h-4 w-4" aria-hidden /> Notifications
-            {!!me?.unreadNotifications && <span className="rounded-full bg-bad px-1.5 text-xs font-bold text-white">{me.unreadNotifications}</span>}
+            {!!me?.unreadNotifications && <span className="rounded-full bg-neg-700 px-1.5 text-caption font-bold text-white">{me.unreadNotifications}</span>}
           </NavLink>
         </div>
 
@@ -119,11 +119,11 @@ export default function AppShell({ children }: { children: ReactNode }) {
                 key={n.to}
                 to={n.to}
                 end={n.end}
-                className={({ isActive }) => cx('relative flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium', isActive ? 'text-brand' : 'text-sub')}
+                className={({ isActive }) => cx('relative flex flex-col items-center gap-0.5 py-2 text-caption font-medium', isActive ? 'text-brand-600' : 'text-ink-2')}
               >
                 <n.icon className="h-[22px] w-[22px]" aria-hidden />
                 {n.label}
-                {!!n.badge && <span className="absolute right-[22%] top-1 min-w-[18px] rounded-full bg-bad px-1 text-center text-[10px] font-bold leading-[18px] text-white">{n.badge}</span>}
+                {!!n.badge && <span className="absolute right-[22%] top-1 min-w-[18px] rounded-full bg-neg-700 px-1 text-center text-xs font-bold leading-[18px] text-white">{n.badge}</span>}
               </NavLink>
             ))}
           </div>

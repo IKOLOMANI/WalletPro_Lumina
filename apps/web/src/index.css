@@ -1,3 +1,4 @@
+@import './styles/fonts.css';
 @import './styles/tokens.css';
 
 @tailwind base;
@@ -5,10 +6,10 @@
 @tailwind utilities;
 
 html, body, #root { min-height: 100%; }
-body { @apply bg-bg text-ink antialiased; font-feature-settings: 'tnum' 1, 'cv11' 1; }
+body { @apply bg-canvas font-sans text-body text-ink antialiased; font-feature-settings: 'tnum' 1; }
 .tabular { font-variant-numeric: tabular-nums; }
 .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
-:focus-visible { outline: 2px solid hsl(var(--brand)); outline-offset: 2px; }
+:focus-visible { outline: 2px solid rgb(var(--brand-500)); outline-offset: 2px; }
 
 /* Respect the system "reduce motion" setting: no transitions, press scaling or pulsing. */
 @media (prefers-reduced-motion: reduce) {

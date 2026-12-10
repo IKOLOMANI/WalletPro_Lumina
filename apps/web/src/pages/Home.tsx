@@ -29,10 +29,10 @@ export function InvitationCard({ inv }: { inv: Invite }) {
   };
   return (
     <Card className="flex items-center gap-3 p-4">
-      <Mail className="h-5 w-5 shrink-0 text-brand" aria-hidden />
+      <Mail className="h-5 w-5 shrink-0 text-brand-600" aria-hidden />
       <div className="min-w-0 flex-1">
         <p className="font-semibold">{inv.group_name}</p>
-        <p className="text-sm text-sub">Invited by {inv.invited_by}</p>
+        <p className="text-sm text-ink-2">Invited by {inv.invited_by}</p>
       </div>
       <Button size="sm" variant="secondary" onClick={() => respond(false)}>Decline</Button>
       <Button size="sm" onClick={() => respond(true)}>Join</Button>
@@ -43,15 +43,15 @@ export function InvitationCard({ inv }: { inv: Invite }) {
 export function GroupCard({ g }: { g: GroupRow }) {
   return (
     <Link to={`/groups/${g.id}`}>
-      <Card className="flex items-center gap-3 p-4 transition hover:border-brand/40">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
+      <Card className="flex items-center gap-3 p-4 transition hover:border-brand-600/40">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-brand-50 text-brand-600">
           <Users className="h-5 w-5" aria-hidden />
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <p className="truncate font-semibold">{g.name}</p>
           </div>
-          <p className="text-sm text-sub">
+          <p className="text-sm text-ink-2">
             {g.member_count} members{g.my_seat && <> · {SEAT_LABEL[g.my_seat]}</>}
           </p>
           <div className="mt-1 flex gap-1.5">
@@ -61,7 +61,7 @@ export function GroupCard({ g }: { g: GroupRow }) {
         </div>
         <div className="text-right">
           <p className="font-semibold tabular">{kes(g.balance)}</p>
-          <ChevronRight className="ml-auto mt-1 h-4 w-4 text-sub" aria-hidden />
+          <ChevronRight className="ml-auto mt-1 h-4 w-4 text-ink-2" aria-hidden />
         </div>
       </Card>
     </Link>
@@ -84,13 +84,13 @@ export default function Home() {
 
       {me && me.user.kyc_status !== 'verified' && (
         <Link to="/verify">
-          <Card className="mt-4 flex items-center gap-3 border-warn/40 bg-warn-soft p-4">
-            <BadgeAlert className="h-6 w-6 shrink-0 text-warn" aria-hidden />
+          <Card className="mt-4 flex items-center gap-3 border-gold-300/40 bg-gold-50 p-4">
+            <BadgeAlert className="h-6 w-6 shrink-0 text-gold-800" aria-hidden />
             <div className="flex-1">
-              <p className="font-semibold text-warn">{me.user.kyc_status === 'in_review' ? 'Your identity is being reviewed' : 'Verify your identity'}</p>
-              <p className="text-sm text-sub">{me.user.kyc_status === 'in_review' ? 'We will notify you within 1 business day.' : 'Needed before you can join a group or move money.'}</p>
+              <p className="font-semibold text-gold-800">{me.user.kyc_status === 'in_review' ? 'Your identity is being reviewed' : 'Verify your identity'}</p>
+              <p className="text-sm text-ink-2">{me.user.kyc_status === 'in_review' ? 'We will notify you within 1 business day.' : 'Needed before you can join a group or move money.'}</p>
             </div>
-            <ArrowRight className="h-5 w-5 text-warn" aria-hidden />
+            <ArrowRight className="h-5 w-5 text-gold-800" aria-hidden />
           </Card>
         </Link>
       )}
@@ -98,13 +98,13 @@ export default function Home() {
       <div className="mt-4 grid grid-cols-2 gap-3">
         <Link to="/savings">
           <Card className="p-4">
-            <p className="text-xs font-medium uppercase tracking-wide text-sub">My savings</p>
+            <p className="text-caption font-medium uppercase tracking-wide text-ink-2">My savings</p>
             <p className="mt-1 text-xl font-bold tabular">{kes(savingsTotal)}</p>
           </Card>
         </Link>
         <Link to="/savings">
           <Card className="p-4">
-            <p className="text-xs font-medium uppercase tracking-wide text-sub">My wallet</p>
+            <p className="text-caption font-medium uppercase tracking-wide text-ink-2">My wallet</p>
             <p className="mt-1 text-xl font-bold tabular">{kes(savings.data?.wallet.balance)}</p>
           </Card>
         </Link>
@@ -112,13 +112,13 @@ export default function Home() {
 
       {pending > 0 && (
         <Link to="/approvals">
-          <Card className="mt-3 flex items-center gap-3 border-brand/30 bg-brand-soft p-4">
-            <CheckSquare className="h-6 w-6 text-brand" aria-hidden />
+          <Card className="mt-3 flex items-center gap-3 border-brand-600/30 bg-brand-50 p-4">
+            <CheckSquare className="h-6 w-6 text-brand-600" aria-hidden />
             <div className="flex-1">
-              <p className="font-semibold text-brand">{pending} request{pending === 1 ? '' : 's'} waiting for your approval</p>
-              <p className="text-sm text-sub">Approve or reject in two taps.</p>
+              <p className="font-semibold text-brand-600">{pending} request{pending === 1 ? '' : 's'} waiting for your approval</p>
+              <p className="text-sm text-ink-2">Approve or reject in two taps.</p>
             </div>
-            <ArrowRight className="h-5 w-5 text-brand" aria-hidden />
+            <ArrowRight className="h-5 w-5 text-brand-600" aria-hidden />
           </Card>
         </Link>
       )}
@@ -130,7 +130,7 @@ export default function Home() {
         </>
       )}
 
-      <SectionTitle action={<Link to="/groups/new" className="flex items-center gap-1 text-sm font-semibold text-brand"><Plus className="h-4 w-4" aria-hidden /> New group</Link>}>My groups</SectionTitle>
+      <SectionTitle action={<Link to="/groups/new" className="flex items-center gap-1 text-sm font-semibold text-brand-600"><Plus className="h-4 w-4" aria-hidden /> New group</Link>}>My groups</SectionTitle>
       {groups.isPending ? (
         <Card><SkeletonList rows={1} /></Card>
       ) : groups.isError ? (
@@ -148,13 +148,13 @@ export default function Home() {
 
       {!!notes.data?.items.length && (
         <>
-          <SectionTitle action={<Link to="/notifications" className="text-sm font-semibold text-brand">See all</Link>}>Recent activity</SectionTitle>
+          <SectionTitle action={<Link to="/notifications" className="text-sm font-semibold text-brand-600">See all</Link>}>Recent activity</SectionTitle>
           <Card className="divide-y divide-line">
             {notes.data.items.slice(0, 4).map((n) => (
-              <Link key={n.id} to={n.link ?? '/notifications'} className="block px-4 py-3 hover:bg-muted/50">
+              <Link key={n.id} to={n.link ?? '/notifications'} className="block px-4 py-3 hover:bg-sunken/50">
                 <p className="text-sm font-semibold">{n.title}</p>
-                <p className="line-clamp-2 text-sm text-sub">{n.body}</p>
-                <p className="mt-0.5 text-xs text-sub">{dateTime(n.created_at)}</p>
+                <p className="line-clamp-2 text-sm text-ink-2">{n.body}</p>
+                <p className="mt-0.5 text-caption text-ink-2">{dateTime(n.created_at)}</p>
               </Link>
             ))}
           </Card>
