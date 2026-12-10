@@ -1,6 +1,6 @@
 /** Contact details and links used across the site. Change them here only. */
 export const SITE = {
-  name: "WalletPro",
+  name: "WalletPro Lumina",
   tagline: "Your chama's money, safe and visible to every member.",
   email: "support@walletpro.com",
   phone: "+254 718 209 018",

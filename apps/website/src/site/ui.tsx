@@ -20,7 +20,7 @@ export function Logo({ onDark }: { onDark?: boolean }) {
       <span className="grid h-9 w-9 place-items-center rounded-md bg-gold-400 text-brand-950">
         <Sun className="h-5 w-5" strokeWidth={2} aria-hidden />
       </span>
-      <span className={cn("text-lg font-extrabold tracking-tight", onDark ? "text-white" : "text-ink")}>WalletPro</span>
+      <span className={cn("text-lg font-extrabold tracking-tight", onDark ? "text-white" : "text-ink")}>WalletPro <span className="font-medium">Lumina</span></span>
     </span>
   );
 }

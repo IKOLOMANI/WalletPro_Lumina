@@ -19,7 +19,7 @@ function Header() {
     <header className="sticky top-0 z-40 border-b border-line/70 bg-canvas/90 backdrop-blur">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:rounded-md focus:bg-surface focus:px-4 focus:py-2 focus:shadow-e2">Skip to content</a>
       <div className="container flex h-16 items-center justify-between gap-4">
-        <Link to="/" aria-label="WalletPro home"><Logo /></Link>
+        <Link to="/" aria-label="WalletPro Lumina home"><Logo /></Link>
         <nav className="hidden items-center gap-1 lg:flex" aria-label="Main">
           {NAV.map((n) => (
             <NavLink key={n.to} to={n.to} className={({ isActive }) => cn("flex h-12 items-center rounded-md px-4 font-semibold transition", isActive ? "text-brand-700" : "text-ink-2 hover:text-ink")}>
