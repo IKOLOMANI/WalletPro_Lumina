@@ -31,16 +31,34 @@ export async function maybe<T extends pg.QueryResultRow = any>(db: Db, text: str
   return rows[0];
 }
 
+const commitHooks = new WeakMap<pg.PoolClient, Array<() => void>>();
+
+/**
+ * Run fn once the current transaction has committed (never if it rolls back). Used to call
+ * partners only after the ledger change they depend on is durable. Outside tx() it runs on
+ * the next tick.
+ */
+export function afterCommit(c: Db, fn: () => void): void {
+  const hooks = commitHooks.get(c as pg.PoolClient);
+  if (hooks) hooks.push(fn);
+  else setImmediate(fn);
+}
+
 /** Run fn in a transaction. actorId is recorded on every audit row written inside it. */
 export async function tx<T>(actorId: string | null, fn: (c: pg.PoolClient) => Promise<T>): Promise<T> {
   const client = await pool.connect();
+  const hooks: Array<() => void> = [];
   try {
     await client.query('begin');
+    commitHooks.set(client, hooks);
     if (actorId) await client.query(`select set_config('app.actor_id', $1, true)`, [actorId]);
     const out = await fn(client);
     await client.query('commit');
+    commitHooks.delete(client);
+    for (const h of hooks) setImmediate(h);
     return out;
   } catch (e) {
+    commitHooks.delete(client);
     await client.query('rollback').catch(() => {});
     throw e;
   } finally {

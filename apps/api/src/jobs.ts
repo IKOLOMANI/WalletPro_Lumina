@@ -4,6 +4,7 @@ import { expireOutflows } from './modules/outflows.js';
 import { accrueInterest, creditMonthlyInterest } from './modules/savings.js';
 import { applyPenalties, overdueAndOffset, sendLoanReminders } from './modules/loans.js';
 import { reconcile } from './modules/ops.js';
+import { dispatchQueuedPayouts, resolveStuckStk } from './mpesa.js';
 import { reencryptPii } from './keyRotation.js';
 
 /** Close votes whose 72 hours are up (BL-026, BL-062). */
@@ -40,6 +41,8 @@ export async function runJobs(): Promise<Record<string, unknown>> {
         console.error(`[jobs] ${name} failed`, e);
       }
     };
+    await step('mpesaStatusQuery', resolveStuckStk);
+    await step('mpesaDispatchPayouts', dispatchQueuedPayouts);
     await step('expireOutflows', expireOutflows);
     await step('closeDueProposals', closeDueProposals);
     await step('accrueInterest', accrueInterest);
