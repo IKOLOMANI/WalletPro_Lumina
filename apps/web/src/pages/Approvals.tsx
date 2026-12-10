@@ -2,7 +2,7 @@ import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Check, CheckCircle2, Clock, Info, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { get, post } from '@/lib/api';
+import { ApiError, get, post } from '@/lib/api';
 import { dateTime, expiresIn, kes, maskedPhone } from '@/lib/format';
 import { useClock, useMe, useToast } from '@/lib/hooks';
 import { Alert, Badge, Button, Card, EmptyState, ErrorState, Field, Money, SeatDots, SeatTrail, Sheet, Skeleton, SkeletonList, cx, type SeatApproval, type Tone } from '@/components/ui';
@@ -380,7 +380,11 @@ export function RequestPage() {
       {isPending ? (
         <Card className="p-5" role="status" aria-label="Loading"><Skeleton className="h-8 w-40" /><Skeleton className="mt-4 h-24 w-full" /></Card>
       ) : isError ? (
-        <Card><ErrorState title="We couldn't load this request" error={error} onRetry={() => refetch()} retrying={isFetching} /></Card>
+        (error as ApiError)?.status === 404 ? (
+          <Card><ErrorState title="This request isn't available" error="It may belong to a group you're not in, or the link is out of date." /></Card>
+        ) : (
+          <Card><ErrorState title="We couldn't load this request" error={error} onRetry={() => refetch()} retrying={isFetching} /></Card>
+        )
       ) : (
         <div className="grid gap-5 lg:grid-cols-[1.1fr_1fr] lg:gap-8">
           <div className="min-w-0 space-y-3">
