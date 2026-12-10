@@ -7,13 +7,17 @@ import { defineConfig, devices } from '@playwright/test';
 // freshly seeded demo data and never race the walkthrough. Update baselines after an intended
 // visual change with `npm run e2e:visual:update -w apps/web` and review the PNG diffs in the PR.
 const visual = /visual\.spec\.ts/;
-const servers = [
+// Visual snapshots only match inside the Playwright image (fonts and rendering differ by OS), so
+// they run only when PW_VISUAL=1: `npm run e2e:visual:docker` locally, the `visual` job in CI.
+const withVisual = process.env.PW_VISUAL === '1';
+const allServers = [
   { name: 'iphone', port: 3101, db: 'walletpro_e2e_iphone', testIgnore: visual, use: { ...devices['iPhone 13'], browserName: 'chromium' as const } },
   { name: 'desktop', port: 3102, db: 'walletpro_e2e_desktop', testIgnore: visual, use: { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 900 } } },
   // 360 px is the design baseline phone; 1440 px the common laptop. Scale 1 keeps baselines small.
   { name: 'visual-phone', port: 3103, db: 'walletpro_e2e_vphone', testMatch: visual, use: { browserName: 'chromium' as const, viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 } },
   { name: 'visual-desktop', port: 3104, db: 'walletpro_e2e_vdesktop', testMatch: visual, use: { browserName: 'chromium' as const, viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 } },
 ];
+const servers = allServers.filter((s) => withVisual || !s.name.startsWith('visual-'));
 
 export default defineConfig({
   testDir: './e2e',
