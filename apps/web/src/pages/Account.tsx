@@ -55,7 +55,7 @@ export function NotificationsPage() {
             ))}
           </Card>
         ) : (
-          <Card><EmptyState icon={<Bell />} title="No notifications yet">Contributions, approvals and votes in your groups appear here.</EmptyState></Card>
+          <Card><EmptyState icon={<Bell />} title="You're up to date">We'll let you know when money moves or a decision needs you.</EmptyState></Card>
         )}
       </div>
     </div>
