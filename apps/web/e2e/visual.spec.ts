@@ -90,7 +90,10 @@ test.describe('member', () => {
   test('group loans', async ({ page }) => {
     await as(page);
     await openUmoja(page);
-    await page.getByRole('tab', { name: /Loans/ }).click();
+    // Group loans live in the group menu (⋮) since the Lumina redesign.
+    await page.getByRole('button', { name: 'Group menu' }).click();
+    await page.getByRole('button', { name: /Group loans/ }).click();
+    await expect(page.getByRole('dialog', { name: 'Group loans' })).toBeVisible();
     await snap(page, 'group-loans');
   });
 
