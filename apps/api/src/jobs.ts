@@ -1,3 +1,4 @@
+import { sendOutbox } from './messaging.js';
 import { one, pool, q, tx } from './db.js';
 import { closeIfDecided } from './proposals.js';
 import { expireOutflows } from './modules/outflows.js';
@@ -51,6 +52,7 @@ export async function runJobs(): Promise<Record<string, unknown>> {
     await step('loanReminders', sendLoanReminders);
     await step('overdueAndOffset', overdueAndOffset);
     await step('reconcile', reconcile);
+    await step('sendOutbox', () => sendOutbox());
     await step('reencryptPii', () => reencryptPii());
     const lastRetention = await one(pool, `select max(run_at) > app_now() - interval '1 day' as recent from job_runs where job = 'retention'`);
     if (!lastRetention.recent) {
