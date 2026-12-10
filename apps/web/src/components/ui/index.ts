@@ -15,6 +15,7 @@ export { EmptyState, ErrorState, Spinner, PageLoader, Alert } from './States';
 export { Sheet } from './Sheet';
 export { Tabs } from './Tabs';
 export { Avatar, GroupAvatar, Stat, SectionTitle, Progress } from './Display';
+export { HeroCard, HeroSkeleton, NeedsYouCard } from './Hero';
 
 /** @deprecated Use EmptyState. Kept so existing screens compile while they are migrated. */
 export { EmptyState as Empty } from './States';
