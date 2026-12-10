@@ -198,7 +198,7 @@ export function SignUp() {
     return (
       <AuthFrame back="/welcome" title="Create your account" subtitle="We'll text a 6-digit code to confirm your number." step={[1, 3]}>
         <form onSubmit={request} className="space-y-5">
-          <PhoneField value={phone} onChange={setPhone} error={error} hint="Your Safaricom or Airtel number" />
+          <PhoneField value={phone} onChange={setPhone} error={error} hint="Your Kenyan mobile number" />
           <Button type="submit" block size="lg" loading={busy}>Send code</Button>
           <p className="text-center text-small text-ink-2">
             Already have an account?{' '}

@@ -471,8 +471,8 @@ export function BorrowPage() {
             <p className="text-small text-ink-2">You'd repay about</p>
             <p className="text-money-lg">{kes(first.principal_due + first.interest_due)} <span className="text-body font-semibold text-ink-2">a month</span></p>
             <div className="mt-3 grid grid-cols-3 gap-3 text-small">
-              <div><p className="text-caption text-ink-3">Interest</p><p className="font-semibold tabular">{kes(q.totalInterest)}</p></div>
-              <div><p className="text-caption text-ink-3">Total to repay</p><p className="font-semibold tabular">{kes(q.totalRepayable)}</p></div>
+              <div><p className="text-caption text-ink-3">Interest</p><p className="font-semibold tabular">{kes(q.totalInterest, { decimals: q.totalInterest % 100 !== 0 })}</p></div>
+              <div><p className="text-caption text-ink-3">Total to repay</p><p className="font-semibold tabular">{kes(q.totalRepayable, { decimals: q.totalRepayable % 100 !== 0 })}</p></div>
               <div><p className="text-caption text-ink-3">First payment</p><p className="font-semibold">{first.due_date ? dueText(first.due_date) : '—'}</p></div>
             </div>
           </Card>

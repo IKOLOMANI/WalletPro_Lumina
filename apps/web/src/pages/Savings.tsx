@@ -143,8 +143,8 @@ export function SavingsPage({ embedded }: { embedded?: boolean } = {}) {
                     <li key={i}>
                       <ListItem
                         leading={<ListIcon tone={t.amount > 0 ? 'in' : 'neutral'}>{t.amount > 0 ? <ArrowDownLeft aria-hidden /> : <ArrowUpRight aria-hidden />}</ListIcon>}
-                        title={t.description}
-                        meta={`${KIND_LABEL[t.kind] ?? t.kind} · ${time(t.created_at)}`}
+                        title={KIND_LABEL[t.kind] ?? t.description}
+                        meta={<span className="flex min-w-0 gap-1"><span className="truncate">{t.account_name.split(': ').pop()}</span><span className="shrink-0">· {time(t.created_at)}</span></span>}
                         trailing={<Money cents={t.amount} sign tone="auto" size="md" />}
                       />
                     </li>
