@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Approvals — WalletPro mock-up</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="mockups.css">
+</head>
+<body>
+<div class="min-h-screen lg:flex">
+<aside class="hidden lg:flex w-72 shrink-0 flex-col bg-brand-900 text-white px-5 py-6 sticky top-0 h-screen">
+  <div class="flex items-center gap-2.5 px-2"><span class="grid h-9 w-9 place-items-center rounded-md bg-gold-400 text-brand-950"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></span><span class="text-lg font-extrabold tracking-tight">WalletPro</span></div>
+  <nav class="mt-10 flex flex-col gap-1 text-[15px] font-semibold" aria-label="Main"><a class="flex items-center gap-3 rounded-md px-3 h-12 text-brand-200"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Home</a><a class="flex items-center gap-3 rounded-md px-3 h-12 text-brand-200"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Groups</a><a class="flex items-center gap-3 rounded-md px-3 h-12 bg-white/10 text-white"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M21.801 10A10 10 0 1 1 17 3.335"/><path d="m9 11 3 3L22 4"/></svg>Approvals<span class="ml-auto rounded-full bg-gold-400 px-2 text-caption font-bold text-brand-950">1</span></a><a class="flex items-center gap-3 rounded-md px-3 h-12 text-brand-200"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M19 5c-1.5 0-2.8 1.4-3 2-3.5-1.5-11-.3-11 5 0 1.8 0 3 2 4.5V20h4v-2h3v2h4v-4c1-.5 1.7-1 2-2h2v-4h-2c0-1-.5-1.5-1-2V5z"/><path d="M2 9v1c0 1.1.9 2 2 2h1"/><path d="M16 11h.01"/></svg>Money</a></nav>
+  <div class="mt-auto flex items-center gap-3 rounded-lg bg-white/5 p-3"><span class="grid h-10 w-10 place-items-center rounded-full bg-gold-300 text-brand-950 font-bold">OO</span><div><p class="font-semibold">Otieno Ochieng</p><p class="text-caption text-brand-200">0700 000 002</p></div></div>
+</aside>
+  <main class="flex-1 pb-24 lg:pb-10">
+    <header class="px-4 pt-6 lg:px-10 lg:pt-8">
+      <h1 class="text-title">Approvals</h1>
+      <p class="mt-1 text-small text-ink-2">Money leaves a group only when all three officials approve.</p>
+    </header>
+
+    <div class="mx-auto mt-5 grid max-w-6xl gap-5 px-4 lg:grid-cols-[1.1fr_1fr] lg:gap-8 lg:px-10">
+      <div class="space-y-3">
+        <div class="flex gap-2">
+          <button class="h-10 rounded-full bg-brand-800 px-4 text-small font-bold text-white">Needs you · 1</button>
+          <button class="h-10 rounded-full bg-surface px-4 text-small font-semibold text-ink-2 shadow-e1">Waiting</button>
+          <button class="h-10 rounded-full bg-surface px-4 text-small font-semibold text-ink-2 shadow-e1">Done</button>
+        </div>
+
+        <!-- Request card -->
+        <article class="overflow-hidden rounded-xl bg-surface shadow-e2">
+          <div class="flex items-center justify-between bg-gold-50 px-5 py-2.5 text-caption font-semibold text-gold-800">
+            <span class="flex items-center gap-1.5"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Expires in 2 days</span>
+            <span>Umoja Women Chama</span>
+          </div>
+          <div class="p-5">
+            <p class="text-small text-ink-3">M-Pesa payout</p>
+            <p class="mt-0.5 text-money-lg">KES 8,000</p>
+            <p class="mt-1 font-semibold">to 0700 ••• 003</p>
+            <p class="mt-3 rounded-md bg-sunken px-3 py-2.5 text-small text-ink-2">“Welfare support: Amina’s mother’s hospital bill”<span class="mt-1 block text-caption text-ink-3">Requested by Wanjiku Kamau · 9 Dec, 14:31</span></p>
+
+            <!-- Seat trail -->
+            <ol class="mt-5 space-y-0">
+              <li class="flex items-center gap-3">
+                <span class="relative grid h-10 w-10 shrink-0 place-items-center rounded-full bg-pos-500 text-white"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
+                <div class="flex-1"><p class="font-semibold">Wanjiku Kamau</p><p class="text-caption text-ink-3">Chairperson · approved 9 Dec, 14:31</p></div>
+              </li>
+              <li class="ml-5 h-4 w-0.5 bg-line"></li>
+              <li class="flex items-center gap-3">
+                <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full border-2 border-gold-400 bg-gold-50 text-small font-bold text-gold-800">You</span>
+                <div class="flex-1"><p class="font-semibold">Otieno Ochieng <span class="text-ink-3 font-normal">(you)</span></p><p class="text-caption text-gold-800">Treasurer · waiting for you</p></div>
+              </li>
+              <li class="ml-5 h-4 w-0.5 bg-line"></li>
+              <li class="flex items-center gap-3">
+                <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-sunken text-small font-bold text-ink-3">AH</span>
+                <div class="flex-1"><p class="font-semibold text-ink-2">Amina Hassan</p><p class="text-caption text-ink-3">Secretary · not yet</p></div>
+              </li>
+            </ol>
+
+            <button class="mt-6 flex h-14 w-full items-center justify-center gap-2 rounded-md bg-brand-700 text-[17px] font-bold text-white shadow-e2"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Approve KES 8,000</button>
+            <button class="mt-2 flex h-12 w-full items-center justify-center rounded-md font-bold text-neg-700">Reject…</button>
+          </div>
+        </article>
+      </div>
+
+      <!-- Desktop: reassurance / what happens next -->
+      <aside class="space-y-3">
+        <h2 class="text-heading">What happens next</h2>
+        <ol class="space-y-3 rounded-lg bg-surface p-5 shadow-e1 text-small">
+          <li class="flex gap-3"><span class="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand-100 text-caption font-bold text-brand-800">1</span><p>When you approve, the request needs <b>one more</b> official: Amina.</p></li>
+          <li class="flex gap-3"><span class="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand-100 text-caption font-bold text-brand-800">2</span><p>After the third approval, KES 8,000 goes to 0700 ••• 003 by M-Pesa within seconds. Every member gets an SMS.</p></li>
+          <li class="flex gap-3"><span class="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand-100 text-caption font-bold text-brand-800">3</span><p>If no one acts by <b>12 Dec, 14:31</b>, the request expires and the KES 8,000 hold is released.</p></li>
+        </ol>
+        <p class="flex items-center gap-2 px-1 text-caption text-ink-3"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><path d="M15 12h-5"/><path d="M15 8h-5"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/><path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3"/></svg>Your decision is recorded with your name and time in the audit log.</p>
+      </aside>
+    </div>
+  </main>
+</div>
+<nav class="fixed inset-x-0 bottom-0 border-t border-line bg-surface/95 backdrop-blur lg:hidden" aria-label="Main"><div class="mx-auto grid max-w-md grid-cols-4 text-caption font-semibold"><a class="flex h-16 flex-col items-center justify-center gap-1 text-ink-3"><span class="relative grid h-8 w-14 place-items-center rounded-full "><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>Home</a><a class="flex h-16 flex-col items-center justify-center gap-1 text-ink-3"><span class="relative grid h-8 w-14 place-items-center rounded-full "><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>Groups</a><a class="flex h-16 flex-col items-center justify-center gap-1 text-brand-700"><span class="relative grid h-8 w-14 place-items-center rounded-full bg-brand-100"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M21.801 10A10 10 0 1 1 17 3.335"/><path d="m9 11 3 3L22 4"/></svg><span class="absolute right-2 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-gold-400 px-1 text-[12px] font-bold text-brand-950">1</span></span>Approvals</a><a class="flex h-16 flex-col items-center justify-center gap-1 text-ink-3"><span class="relative grid h-8 w-14 place-items-center rounded-full "><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M19 5c-1.5 0-2.8 1.4-3 2-3.5-1.5-11-.3-11 5 0 1.8 0 3 2 4.5V20h4v-2h3v2h4v-4c1-.5 1.7-1 2-2h2v-4h-2c0-1-.5-1.5-1-2V5z"/><path d="M2 9v1c0 1.1.9 2 2 2h1"/><path d="M16 11h.01"/></svg></span>Money</a></div></nav>
+</body>
+</html>
