@@ -3,7 +3,7 @@ import { AlertTriangle, ArrowLeft, Check, CheckCircle2, ChevronRight, HandCoins,
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { get, post } from '@/lib/api';
-import { date, dateTime, kes, pct } from '@/lib/format';
+import { date, dateTime, formatAmountInput, kes, pct } from '@/lib/format';
 import { useAction, useClock, useMe, useRefresh } from '@/lib/hooks';
 import { StkSheet, type Checkout } from '@/components/Mpesa';
 import { Badge, Button, ButtonLink, Card, EmptyState, ErrorState, Field, GroupAvatar, HeroCard, Input, ListItem, Money, Progress, Sheet, Skeleton, SkeletonList, cx, type Tone } from '@/components/ui';
@@ -366,7 +366,7 @@ function RepaySheet({ open, loanId, owed, arrears, nextAmount, onClose, onChecko
   const first = Math.ceil((arrears || nextAmount || owed) / 100);
   useEffect(() => {
     if (open) {
-      setAmount(String(first));
+      setAmount(formatAmountInput(String(first)));
       setError(null);
     }
   }, [open, first, setError]);
@@ -386,11 +386,11 @@ function RepaySheet({ open, loanId, owed, arrears, nextAmount, onClose, onChecko
     <Sheet open={open} onClose={onClose} title="Repay loan" caption={`You owe ${kes(owed, { decimals: owed % 100 !== 0 })}`}>
       <form onSubmit={submit} className="space-y-4">
         <Field label="Amount" error={error} hint="Payments go to penalties first, then interest, then principal.">
-          {(id, aria) => <Input {...aria} id={id} prefix="KES" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className="!text-2xl font-extrabold" required />}
+          {(id, aria) => <Input {...aria} id={id} prefix="KES" inputMode="decimal" value={amount} onChange={(e) => setAmount(formatAmountInput(e.target.value))} className="!text-2xl font-extrabold" required />}
         </Field>
         <div className="flex flex-wrap gap-2">
           {chips.filter(([, v]) => v > 0).map(([label, v]) => (
-            <button key={label} type="button" onClick={() => setAmount(String(v))} aria-pressed={value === v} className={cx('h-11 rounded-full px-4 text-small font-semibold shadow-e1', value === v ? 'bg-brand-800 text-white' : 'bg-surface text-ink-2')}>
+            <button key={label} type="button" onClick={() => setAmount(formatAmountInput(String(v)))} aria-pressed={value === v} className={cx('h-11 rounded-full px-4 text-small font-semibold shadow-e1', value === v ? 'bg-brand-800 text-white' : 'bg-surface text-ink-2')}>
               {label} · {kes(v * 100)}
             </button>
           ))}
@@ -450,7 +450,7 @@ export function BorrowPage() {
       {g && <p className="mt-1 text-small text-ink-2">{pct(g.loanRules.annual_rate_bps)} a year {g.loanRules.method === 'flat' ? 'flat' : 'on the reducing balance'}, up to {maxTerm} months.</p>}
 
       <form onSubmit={submit} className="mt-5 space-y-5">
-        <Field label="Amount">{(fid, aria) => <Input {...aria} id={fid} prefix="KES" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className="!text-2xl font-extrabold" required />}</Field>
+        <Field label="Amount">{(fid, aria) => <Input {...aria} id={fid} prefix="KES" inputMode="decimal" value={amount} onChange={(e) => setAmount(formatAmountInput(e.target.value))} className="!text-2xl font-extrabold" required />}</Field>
 
         <div>
           <p className="mb-1.5 text-small font-semibold" id="months-label">Months to repay</p>

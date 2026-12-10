@@ -1,9 +1,9 @@
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowDownLeft, ArrowLeft, ArrowUpRight, CalendarDays, Check, ChevronDown, Copy, Download, FileText, HandCoins, LogOut, MoreVertical, Plus, Send, ShieldCheck, Smartphone, Target, UserPlus, Vote } from 'lucide-react';
+import { ArrowDownLeft, ArrowLeft, ArrowUpRight, CalendarDays, Check, ChevronDown, Copy, Download, FileText, FlaskConical, HandCoins, LogOut, MoreVertical, Plus, Send, ShieldCheck, Smartphone, Target, UserPlus, Vote } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { get, post, put } from '@/lib/api';
-import { date, dateTime, dayLabel, kes, KIND_LABEL, pct, phone, SEAT_LABEL, time, timeLeft } from '@/lib/format';
+import { date, dateTime, dayLabel, formatAmountInput, kes, KIND_LABEL, pct, phone, SEAT_LABEL, time, timeLeft } from '@/lib/format';
 import { useAction, useClock, useHealth, useMe, useToast } from '@/lib/hooks';
 import DemoPanel from '@/components/DemoPanel';
 import { StkSheet, type Checkout } from '@/components/Mpesa';
@@ -37,6 +37,7 @@ export default function GroupPage() {
   const { data, isPending, isError, error, refetch, isFetching } = useQuery<Summary, Error>({ queryKey: ['group', id], queryFn: () => get(`/api/groups/${id}`), retry: false });
   const [sheet, setSheet] = useState<null | 'contribute' | 'payout' | 'invite' | 'menu'>(null);
   const [menuPanel, setMenuPanel] = useState<MenuPanel>(null);
+  const [demo, setDemo] = useState(false);
   const [checkout, setCheckout] = useState<Checkout | null>(null);
   const openPanel = panel ?? menuPanel;
   const closePanel = () => {
@@ -105,9 +106,11 @@ export default function GroupPage() {
         onClose={() => setSheet(null)}
         onPick={(p) => {
           setSheet(p === 'invite' ? 'invite' : null);
-          if (p !== 'invite') setMenuPanel(p);
+          if (p === 'demo') setDemo(true);
+          else if (p !== 'invite') setMenuPanel(p);
         }}
       />
+      <DemoPanel trigger="none" open={demo} onClose={() => setDemo(false)} />
       <Sheet open={openPanel === 'loans'} onClose={closePanel} title="Group loans" caption={g.name} wide>
         <GroupLoans data={data} />
       </Sheet>
@@ -124,6 +127,7 @@ export default function GroupPage() {
         title="Contribute with M-Pesa"
         caption={g.name}
         successText={(amount) => `${kes(amount)} added to ${g.name}`}
+        successNote="Every member gets an SMS."
         onRetry={() => { setCheckout(null); setSheet('contribute'); }}
       />
     </div>
@@ -133,7 +137,6 @@ export default function GroupPage() {
 /** Top bar: back, group name + "Role · N members", menu (group.md §1). Desktop: 56 px avatar + title. */
 function GroupHeader({ name, caption, status, onMenu }: { name: string; caption: string; status: string; onMenu: () => void }) {
   const nav = useNavigate();
-  const { data: health } = useHealth();
   return (
     <header className="-mx-4 mb-4 flex items-center gap-1 px-2 pt-2 lg:mx-0 lg:mb-6 lg:gap-4 lg:px-0 lg:pt-8">
       <button type="button" onClick={() => (history.length > 1 ? nav(-1) : nav('/groups'))} className="grid h-12 w-12 shrink-0 place-items-center rounded-full text-ink hover:bg-sunken lg:hidden" aria-label="Back">
@@ -147,7 +150,6 @@ function GroupHeader({ name, caption, status, onMenu }: { name: string; caption:
           {status !== 'active' && <GroupStatus status={status} />}
         </p>
       </div>
-      {health?.demoMode && <span className="lg:hidden"><DemoPanel trigger="header" compact /></span>}
       <button type="button" onClick={onMenu} className="grid h-12 w-12 shrink-0 place-items-center rounded-full text-ink hover:bg-sunken lg:bg-surface lg:shadow-e1" aria-label="Group menu">
         <MoreVertical className="h-6 w-6" strokeWidth={1.75} />
       </button>
@@ -198,8 +200,10 @@ function GroupSkeleton() {
 }
 
 /** Group menu (⋮): loans, pots, invite, leave (group.md §Group menu). */
-function GroupMenu({ open, data, canInvite, onClose, onPick }: { open: boolean; data: Summary; canInvite: boolean; onClose: () => void; onPick: (p: 'loans' | 'pots' | 'invite' | 'leave') => void }) {
-  const items: { key: 'loans' | 'pots' | 'invite' | 'leave'; label: string; meta: string; icon: ReactNode; tone?: 'out' }[] = [
+function GroupMenu({ open, data, canInvite, onClose, onPick }: { open: boolean; data: Summary; canInvite: boolean; onClose: () => void; onPick: (p: 'loans' | 'pots' | 'invite' | 'leave' | 'demo') => void }) {
+  const { data: health } = useHealth();
+  const items: { key: 'loans' | 'pots' | 'invite' | 'leave' | 'demo'; label: string; meta: string; icon: ReactNode; tone?: 'out' | 'pending' }[] = [
+    ...(health?.demoMode ? [{ key: 'demo' as const, label: 'Demo tools', meta: 'Switch person, SMS inbox, clock', icon: <FlaskConical aria-hidden />, tone: 'pending' as const }] : []),
     { key: 'loans', label: 'Group loans', meta: 'Loans, loan rules and applying', icon: <HandCoins aria-hidden /> },
     { key: 'pots', label: 'Savings pots', meta: `${data.pots.length} pot${data.pots.length === 1 ? '' : 's'}`, icon: <Target aria-hidden /> },
     ...(canInvite ? [{ key: 'invite' as const, label: 'Invite members', meta: 'By phone or share link', icon: <UserPlus aria-hidden /> }] : []),
@@ -308,6 +312,12 @@ function recentMonths(now: Date) {
   });
 }
 
+/** Row title: the person or counterparty ("Grace Njeri", "Loan to Grace Njeri"), not the full description. */
+function counterparty(description: string) {
+  const head = description.split(':')[0]!.trim();
+  return head.replace(/^(Contribution|Deposit|Repayment|Payment) from /i, '');
+}
+
 function Activity({ groupId }: { groupId: string }) {
   const { now } = useClock();
   const months = recentMonths(now);
@@ -357,8 +367,13 @@ function Activity({ groupId }: { groupId: string }) {
                       onClick={() => setDetail(t)}
                       chevron={false}
                       leading={<ListIcon tone={t.amount > 0 ? 'in' : 'neutral'}>{t.amount > 0 ? <ArrowDownLeft aria-hidden /> : <ArrowUpRight aria-hidden />}</ListIcon>}
-                      title={<span className={cx(t.reversed_by && 'line-through decoration-ink-3')}>{t.description}</span>}
-                      meta={`${KIND_LABEL[t.kind] ?? t.kind} · ${time(t.created_at)}${t.reversed_by ? ' · Reversed' : t.reverses_id ? ' · Reversal' : ''}`}
+                      title={<span className={cx(t.reversed_by && 'line-through decoration-ink-3')}>{counterparty(t.description)}</span>}
+                      meta={
+                        <span className="flex min-w-0 gap-1">
+                          <span className="truncate">{KIND_LABEL[t.kind] ?? t.kind}{t.reversed_by ? ' · Reversed' : t.reverses_id ? ' · Reversal' : ''}</span>
+                          <span className="shrink-0">· {time(t.created_at)}</span>
+                        </span>
+                      }
                       trailing={<Money cents={t.amount} sign tone="auto" size="md" />}
                     />
                   </li>
@@ -736,12 +751,12 @@ function Pots({ data, onContribute }: { data: Summary; onContribute: () => void 
 function ContributeSheet({ open, data, onClose, onCheckout }: { open: boolean; data: Summary; onClose: () => void; onCheckout: (c: Checkout) => void }) {
   const { data: me } = useMe();
   const agreed = data.group.contribution_amount / 100;
-  const [amount, setAmount] = useState(String(agreed));
+  const [amount, setAmount] = useState(formatAmountInput(String(agreed)));
   const [potId, setPotId] = useState('');
   const { busy, error, run, setError } = useAction();
   useEffect(() => {
     if (open) {
-      setAmount(String(agreed));
+      setAmount(formatAmountInput(String(agreed)));
       setError(null);
     }
   }, [open, agreed, setError]);
@@ -767,11 +782,11 @@ function ContributeSheet({ open, data, onClose, onCheckout }: { open: boolean; d
           </div>
         )}
         <Field label="Amount" error={error} hint={`Agreed contribution: ${kes(data.group.contribution_amount)} ${data.group.contribution_frequency === 'monthly' ? 'a month' : data.group.contribution_frequency}`}>
-          {(id, aria) => <Input {...aria} id={id} prefix="KES" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className="!text-2xl font-extrabold" required />}
+          {(id, aria) => <Input {...aria} id={id} prefix="KES" inputMode="decimal" value={amount} onChange={(e) => setAmount(formatAmountInput(e.target.value))} className="!text-2xl font-extrabold" required />}
         </Field>
         <div className="flex flex-wrap gap-2">
           {chips.map((c) => (
-            <button key={c} type="button" onClick={() => setAmount(String(c))} aria-pressed={value === c} className={cx('h-11 rounded-full px-4 text-small font-semibold shadow-e1', value === c ? 'bg-brand-800 text-white' : 'bg-surface text-ink-2')}>
+            <button key={c} type="button" onClick={() => setAmount(formatAmountInput(String(c)))} aria-pressed={value === c} className={cx('h-11 rounded-full px-4 text-small font-semibold shadow-e1', value === c ? 'bg-brand-800 text-white' : 'bg-surface text-ink-2')}>
               {kes(c * 100)}
             </button>
           ))}

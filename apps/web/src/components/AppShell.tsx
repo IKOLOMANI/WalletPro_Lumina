@@ -15,7 +15,11 @@ export function Logo({ onDark, compact, narrow }: { onDark?: boolean; compact?: 
       <span className="grid h-10 w-10 place-items-center rounded-md bg-gold-400 text-brand-950">
         <Sun className="h-5 w-5" strokeWidth={2} aria-hidden />
       </span>
-      {!compact && <span className={cx('text-heading font-extrabold tracking-tight', onDark ? 'text-white' : 'text-ink', narrow && 'max-[400px]:sr-only')}>WalletPro</span>}
+      {!compact && (
+        <span className={cx('whitespace-nowrap text-heading font-extrabold tracking-tight', onDark ? 'text-white' : 'text-ink', narrow && 'max-[400px]:sr-only')}>
+          WalletPro <span className={cx('font-medium', onDark ? 'text-brand-200' : 'text-ink-2', narrow && 'max-sm:hidden')}>Lumina</span>
+        </span>
+      )}
     </span>
   );
 }
@@ -61,7 +65,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
     <div className="min-h-screen lg:flex">
       {/* Desktop: indigo sidebar, 288 px */}
       <aside className="sticky top-0 hidden h-screen w-72 shrink-0 flex-col bg-brand-900 px-4 py-6 lg:flex">
-        <NavLink to="/" className="rounded-md px-2" aria-label="WalletPro home">
+        <NavLink to="/" className="rounded-md px-2" aria-label="WalletPro Lumina home">
           <Logo onDark />
         </NavLink>
         <nav className="mt-8 flex flex-1 flex-col gap-1" aria-label="Main">
@@ -105,7 +109,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
       <div className="min-w-0 flex-1">
         {/* Mobile top bar. Screens rebuilt to their spec bring their own header (greeting, or back + title). */}
         <header className={cx('sticky top-0 z-30 h-16 items-center justify-between bg-canvas/90 px-4 backdrop-blur lg:hidden', ownHeader ? 'hidden' : 'flex')}>
-          <NavLink to="/" aria-label="WalletPro home" className="rounded-md">
+          <NavLink to="/" aria-label="WalletPro Lumina home" className="rounded-md">
             {/* Wordmark hidden on narrow phones so the header actions keep their 48 px targets. */}
             <Logo narrow />
           </NavLink>

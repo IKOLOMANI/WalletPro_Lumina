@@ -39,6 +39,7 @@ export function StkSheet({
   caption,
   successText = (amount) => `${kes(amount)} paid`,
   onRetry,
+  successNote,
 }: {
   checkout: Checkout | null;
   onClose: () => void;
@@ -48,6 +49,8 @@ export function StkSheet({
   successText?: (amount: number) => string;
   /** Start again from the amount sheet after a failure. */
   onRetry?: () => void;
+  /** Extra line under the success headline, e.g. "Every member gets an SMS." */
+  successNote?: string;
 }) {
   const qc = useQueryClient();
   const toast = useToast();
@@ -160,7 +163,7 @@ export function StkSheet({
         )}
         {status === 'succeeded' && (
           <Outcome tone="pos" icon={<Check aria-hidden />} title={successText(amount)}>
-            <p className="text-small text-ink-2">Payment confirmed by M-Pesa</p>
+            <p className="text-small text-ink-2">Payment confirmed by M-Pesa.{successNote ? ` ${successNote}` : ''}</p>
             <p className="text-caption text-ink-3">{data?.stk.receipt}{data?.stk.completed_at ? ` · ${dateTime(data.stk.completed_at)}` : ''}</p>
             <Button className="mt-4" block size="lg" onClick={onClose}>Done</Button>
           </Outcome>

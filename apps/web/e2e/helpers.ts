@@ -34,7 +34,14 @@ export async function signIn(page: Page, who: Persona) {
 }
 
 export async function openDemo(page: Page) {
-  await page.getByRole('button', { name: 'Open demo tools' }).click();
+  const direct = page.getByRole('button', { name: 'Open demo tools' });
+  if (await direct.isVisible()) {
+    await direct.click();
+  } else {
+    // On the group screen (phone) Demo tools sit in the group ⋮ menu.
+    await page.getByRole('button', { name: 'Group menu' }).click();
+    await page.getByRole('dialog', { name: 'Group menu' }).getByRole('button', { name: /^Demo tools/ }).click();
+  }
   return page.getByRole('dialog', { name: 'Demo tools' });
 }
 
