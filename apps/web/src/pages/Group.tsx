@@ -569,8 +569,17 @@ function Members({ data }: { data: Summary }) {
               <ListItem
                 leading={<Avatar name={m.full_name} />}
                 title={<>{m.full_name}{m.id === me?.user.id && <span className="font-normal text-ink-3"> (you)</span>}</>}
-                meta={`${maskedPhone(m.phone)} · joined ${date(m.joined_at)}`}
-                trailing={m.seat && m.seat_status === 'accepted' ? <Badge tone="brand">{SEAT_LABEL[m.seat]}</Badge> : m.seat && m.seat_status === 'nominated' ? <Badge tone="warn">Nominated</Badge> : undefined}
+                meta={
+                  <>
+                    {/* Below sm the role moves from the badge into the caption so names are not cut off at 360 px. */}
+                    {m.seat && (m.seat_status === 'accepted' || m.seat_status === 'nominated') && <span className="sm:hidden">{m.seat_status === 'accepted' ? SEAT_LABEL[m.seat] : 'Nominated'} · </span>}
+                    {maskedPhone(m.phone)}
+                    <span className="hidden sm:inline"> · joined {date(m.joined_at)}</span>
+                  </>
+                }
+                trailing={
+                  m.seat && m.seat_status === 'accepted' ? <span className="hidden sm:block"><Badge tone="brand">{SEAT_LABEL[m.seat]}</Badge></span> : m.seat && m.seat_status === 'nominated' ? <span className="hidden sm:block"><Badge tone="warn">Nominated</Badge></span> : undefined
+                }
               />
             </li>
           ))}
