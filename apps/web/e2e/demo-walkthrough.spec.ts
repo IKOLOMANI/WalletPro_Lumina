@@ -203,7 +203,7 @@ test('4.4 Wanjiku: Flexi Save statement for last month shows gross, 15% tax, net
   await page.getByRole('link', { name: 'Savings' }).first().click();
   await expectAccessible(page, 'Savings');
   const flexi = page.locator('div.p-4', { hasText: 'Flexi Save' }).first();
-  await flexi.getByRole('button', { name: 'Statement' }).click();
+  await flexi.getByRole('link', { name: 'Statement' }).click();
   await expect(page.getByRole('heading', { name: 'Statement' })).toBeVisible();
   const month = page.getByLabel('Month');
   const current = await month.inputValue();

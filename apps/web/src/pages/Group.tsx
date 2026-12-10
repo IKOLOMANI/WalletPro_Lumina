@@ -6,7 +6,7 @@ import { get, post, put } from '@/lib/api';
 import { date, dateTime, kes, KIND_LABEL, pct, SEAT_LABEL, timeLeft } from '@/lib/format';
 import { useAction, useClock, useMe, useToast } from '@/lib/hooks';
 import { StkSheet, type Checkout } from '@/components/Mpesa';
-import { Alert, Avatar, Badge, Button, Card, Empty, Field, Input, PageLoader, Progress, SectionTitle, Select, Sheet, Stat, Tabs, cx } from '@/components/ui';
+import { Alert, Avatar, Badge, Button, ButtonAnchor, Card, Empty, Field, Input, PageLoader, Progress, SectionTitle, Select, Sheet, Stat, Tabs, cx } from '@/components/ui';
 import { GroupStatus } from './Home';
 import { RequestCard } from './Approvals';
 
@@ -185,8 +185,8 @@ function Activity({ groupId }: { groupId: string }) {
         <label className="text-xs text-sub">From<Input type="date" size="sm" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
         <label className="text-xs text-sub">To<Input type="date" size="sm" value={to} onChange={(e) => setTo(e.target.value)} /></label>
         <div className="ml-auto flex gap-2">
-          <a href={`/api/groups/${groupId}/transactions/export?format=csv${qs}`}><Button size="sm" variant="secondary"><Download className="h-4 w-4" aria-hidden /> CSV</Button></a>
-          <a href={`/api/groups/${groupId}/transactions/export?format=pdf${qs}`}><Button size="sm" variant="secondary"><Download className="h-4 w-4" aria-hidden /> PDF</Button></a>
+          <ButtonAnchor href={`/api/groups/${groupId}/transactions/export?format=csv${qs}`} size="sm" variant="secondary"><Download className="h-4 w-4" aria-hidden /> CSV</ButtonAnchor>
+          <ButtonAnchor href={`/api/groups/${groupId}/transactions/export?format=pdf${qs}`} size="sm" variant="secondary"><Download className="h-4 w-4" aria-hidden /> PDF</ButtonAnchor>
         </div>
       </div>
       {q.isLoading ? (
