@@ -44,7 +44,7 @@ export function GroupsPage() {
         <h2 className="mb-2 text-heading">Have an invite link?</h2>
         <Card className="p-4">
           <form onSubmit={join} className="flex gap-2">
-            <div className="min-w-0 flex-1"><Input aria-label="Invite link or code" placeholder="Paste the link or code" value={link} onChange={(e) => setLink(e.target.value)} /></div>
+            <div className="min-w-0 flex-1"><Input aria-label="Invite link or code" placeholder="Paste invite link" value={link} onChange={(e) => setLink(e.target.value)} /></div>
             <Button type="submit" variant="secondary" className="h-control-lg"><Link2 className="h-5 w-5" aria-hidden /> Open</Button>
           </form>
         </Card>
