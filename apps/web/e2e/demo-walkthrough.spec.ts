@@ -50,7 +50,8 @@ test('1. The group: home, wallet, contribute KES 5,000 through simulated M-Pesa'
   await expect(page.getByText('Payment confirmed')).toBeVisible();
   await page.getByRole('button', { name: 'Done' }).click();
   await expect.poll(() => availableKes(page)).toBe(before + 5000);
-  await expect(page.getByText('Contribution from Wanjiku Kamau').first()).toBeVisible();
+  // Activity row: title is the person, caption "Contribution · 14:33", amount on the right.
+  await expect(page.getByRole('button', { name: /Wanjiku Kamau\s*Contribution.*\+KES 5,000/ }).first()).toBeVisible();
 
   // Every member gets an SMS.
   await switchTo(page, 'grace');
