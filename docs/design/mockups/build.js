@@ -12,7 +12,7 @@ const icon = (name, cls) => {
 const items = [['Home', 'house'], ['Groups', 'users'], ['Approvals', 'circle-check-big', 1], ['Money', 'piggy-bank']];
 const badge = (n, cls) => (n ? `<span class="${cls}">${n}</span>` : '');
 const sidebar = (on) => `<aside class="hidden lg:flex w-72 shrink-0 flex-col bg-brand-900 text-white px-5 py-6 sticky top-0 h-screen">
-  <div class="flex items-center gap-2.5 px-2"><span class="grid h-9 w-9 place-items-center rounded-md bg-gold-400 text-brand-950"><i data-i="sun" class="h-5 w-5"></i></span><span class="text-lg font-extrabold tracking-tight">WalletPro</span></div>
+  <div class="flex items-center gap-2.5 px-2"><span class="grid h-9 w-9 place-items-center rounded-md bg-gold-400 text-brand-950"><i data-i="sun" class="h-5 w-5"></i></span><span class="text-lg font-extrabold tracking-tight">WalletPro <span class="font-medium">Lumina</span></span></div>
   <nav class="mt-10 flex flex-col gap-1 text-[15px] font-semibold" aria-label="Main">${items.map(([l, i, n]) => `<a class="flex items-center gap-3 rounded-md px-3 h-12 ${l === on ? 'bg-white/10 text-white' : 'text-brand-200'}"><i data-i="${i}"></i>${l}${badge(n, 'ml-auto rounded-full bg-gold-400 px-2 text-caption font-bold text-brand-950')}</a>`).join('')}</nav>
   <div class="mt-auto flex items-center gap-3 rounded-lg bg-white/5 p-3"><span class="grid h-10 w-10 place-items-center rounded-full bg-gold-300 text-brand-950 font-bold">${on === 'Approvals' || on === 'Groups' ? 'OO' : 'WK'}</span><div><p class="font-semibold">${on === 'Approvals' || on === 'Groups' ? 'Otieno Ochieng' : 'Wanjiku Kamau'}</p><p class="text-caption text-brand-200">${on === 'Approvals' || on === 'Groups' ? '0700 000 002' : '0700 000 001'}</p></div></div>
 </aside>`;

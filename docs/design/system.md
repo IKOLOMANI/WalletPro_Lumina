@@ -103,6 +103,8 @@ No borders on cards (shadow does the work), except the gold "needs you" card.
 
 Lucide (already installed), **stroke 1.75**, sizes 16 (inline), 20 (buttons, list), 24 (nav, top bar). Icons in lists sit in a 40 px circle tinted by meaning (`pos-50` money in, `sunken` neutral, `gold-50` pending, `brand-50` group). Logo mark: gold tile with the `sun` icon (placeholder until a real logo is drawn).
 
+**Product name: WalletPro Lumina** (owner decision, 10 Dec 2026). Wordmark = "WalletPro" in 800 + " Lumina" in 500, next to the gold tile: desktop sidebar, welcome screen, sign-in, website header and footer, page titles and link previews. Mobile app top bars under 400 px may show the tile alone or "WalletPro"; never drop the tile. In running text, "WalletPro" is the accepted short form after the first mention.
+
 ### Motion
 
 150 ms ease-out for press/hover; 250 ms for sheets (slide up) and tab indicator. Amount changes after M-Pesa confirms: count-up over 400 ms. Respect `prefers-reduced-motion` (no count-up, fades only).
