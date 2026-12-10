@@ -11,8 +11,9 @@ import Home from './pages/Home';
 import { GroupsPage, NewGroup, JoinPage } from './pages/Groups';
 import GroupPage from './pages/Group';
 import { ApprovalsPage, RequestPage } from './pages/Approvals';
-import { SavingsPage, StatementPage } from './pages/Savings';
-import { LoansPage, LoanPage, BorrowPage } from './pages/Loans';
+import { StatementPage } from './pages/Savings';
+import MoneyPage from './pages/Money';
+import { LoanPage, BorrowPage } from './pages/Loans';
 import { NotificationsPage, ProfilePage } from './pages/Account';
 import OpsPage from './pages/Ops';
 
@@ -72,10 +73,10 @@ export default function App() {
       <Route path="/groups/:id/:tab" element={<GroupTabRedirect />} />
       <Route path="/approvals" element={<Protected><ApprovalsPage /></Protected>} />
       <Route path="/requests/:id" element={<Protected><RequestPage /></Protected>} />
-      <Route path="/savings" element={<Protected><SavingsPage /></Protected>} />
-      <Route path="/money" element={<Navigate to="/savings" replace />} />
+      <Route path="/money" element={<Protected><MoneyPage /></Protected>} />
+      <Route path="/savings" element={<Navigate to="/money" replace />} />
       <Route path="/savings/:id/statement" element={<Protected><StatementPage /></Protected>} />
-      <Route path="/loans" element={<Protected><LoansPage /></Protected>} />
+      <Route path="/loans" element={<Navigate to="/money?tab=loans" replace />} />
       <Route path="/loans/:id" element={<Protected><LoanPage /></Protected>} />
       <Route path="/notifications" element={<Protected><NotificationsPage /></Protected>} />
       <Route path="/profile" element={<Protected><ProfilePage /></Protected>} />

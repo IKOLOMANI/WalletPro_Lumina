@@ -60,6 +60,13 @@ export async function closeSheet(page: Page) {
   await expect(page.getByRole('dialog')).toHaveCount(0);
 }
 
+/** Bottom nav / sidebar → Money, then its Savings or Loans tab (Savings and Loans live in Money). */
+export async function openMoney(page: Page, tab: 'Savings' | 'Loans') {
+  await page.getByRole('link', { name: 'Money', exact: true }).first().click();
+  await page.getByRole('tab', { name: tab }).click();
+  await expect(page.getByRole('tab', { name: tab })).toHaveAttribute('aria-selected', 'true');
+}
+
 export async function openGroup(page: Page, name = 'Umoja Women Chama') {
   await page.goto('/groups');
   await page.getByRole('link', { name: new RegExp(name) }).first().click();

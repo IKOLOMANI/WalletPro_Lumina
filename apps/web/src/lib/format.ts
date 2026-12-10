@@ -36,6 +36,13 @@ export function pct(bps: number | null | undefined) {
   return `${((bps ?? 0) / 100).toLocaleString('en-KE', { maximumFractionDigits: 2 })}%`;
 }
 
+/** Kenyan phone for display: "0712 345 678" (system.md §3). Accepts +254… or 07…/01…. */
+export function phone(p: string | null | undefined) {
+  if (!p) return '';
+  const local = p.replace(/\s+/g, '').replace(/^\+?254/, '0');
+  return /^0\d{9}$/.test(local) ? `${local.slice(0, 4)} ${local.slice(4, 7)} ${local.slice(7)}` : p;
+}
+
 export const SEAT_LABEL: Record<string, string> = { chairperson: 'Chairperson', treasurer: 'Treasurer', secretary: 'Secretary' };
 
 export function initials(name?: string | null) {
