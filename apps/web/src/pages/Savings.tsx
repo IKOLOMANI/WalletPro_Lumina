@@ -163,7 +163,7 @@ export function StatementPage() {
       <Link to="/savings" className="text-sm font-semibold text-brand">← Savings</Link>
       <div className="mt-2 flex items-center justify-between gap-3">
         <h1 className="text-2xl font-bold tracking-tight">Statement</h1>
-        <Input type="month" aria-label="Month" className="h-10 w-auto text-sm" value={month} onChange={(e) => setMonth(e.target.value)} />
+        <Input type="month" aria-label="Month" size="md" className="w-auto" value={month} onChange={(e) => setMonth(e.target.value)} />
       </div>
       {isLoading || !data ? <PageLoader /> : (
         <>
