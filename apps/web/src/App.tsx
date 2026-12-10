@@ -22,13 +22,32 @@ const JoinPage = lazyPage(() => import('./pages/Groups'), 'JoinPage');
 const GroupPage = lazyPage(() => import('./pages/Group'), 'default');
 const ApprovalsPage = lazyPage(() => import('./pages/Approvals'), 'ApprovalsPage');
 const RequestPage = lazyPage(() => import('./pages/Approvals'), 'RequestPage');
-const MoneyPage = lazyPage(() => import('./pages/Money'), 'default');
 const StatementPage = lazyPage(() => import('./pages/Savings'), 'StatementPage');
 const LoanPage = lazyPage(() => import('./pages/Loans'), 'LoanPage');
 const BorrowPage = lazyPage(() => import('./pages/Loans'), 'BorrowPage');
 const NotificationsPage = lazyPage(() => import('./pages/Account'), 'NotificationsPage');
 const ProfilePage = lazyPage(() => import('./pages/Account'), 'ProfilePage');
 const OpsPage = lazyPage(() => import('./pages/Ops'), 'default');
+const MoneyPage = lazyPage(() => import('./pages/Money'), 'default');
+
+/** Content-shaped placeholder while a screen's code loads: a title and a card of rows, no spinner. */
+function RouteSkeleton() {
+  const block = 'block rounded-md bg-line/60 motion-safe:animate-pulse';
+  return (
+    <div role="status" aria-label="Loading" className="space-y-4 pt-2">
+      <span className={`${block} h-7 w-40`} />
+      <span className={`${block} h-36 w-full rounded-2xl`} />
+      <span className="block space-y-3 rounded-2xl border border-line p-4">
+        {[0, 1, 2].map((i) => (
+          <span key={i} className="flex items-center gap-3">
+            <span className={`${block} h-10 w-10 shrink-0 rounded-full`} />
+            <span className="flex-1 space-y-2"><span className={`${block} h-3.5 w-2/5`} /><span className={`${block} h-3 w-3/5`} /></span>
+          </span>
+        ))}
+      </span>
+    </div>
+  );
+}
 
 function Protected({ children }: { children: React.ReactNode }) {
   const { data: me, isLoading } = useMe();
@@ -40,7 +59,7 @@ function Protected({ children }: { children: React.ReactNode }) {
   return (
     <AppShell>
       {/* Inside the shell, so navigation and header stay put while a screen's chunk loads. */}
-      <Suspense fallback={<PageLoader />}>{children}</Suspense>
+      <Suspense fallback={<RouteSkeleton />}>{children}</Suspense>
     </AppShell>
   );
 }

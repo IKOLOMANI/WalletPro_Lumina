@@ -2,9 +2,17 @@ import { defineConfig, devices } from '@playwright/test';
 
 // End-to-end walkthrough of docs/DEMO.md. Each project runs against its own freshly seeded
 // demo database (see e2e/start-server.mjs). Build first: `npm run build` at the repo root.
+//
+// Visual snapshot tests (e2e/visual.spec.ts) get their own projects and databases, so they see
+// freshly seeded demo data and never race the walkthrough. Update baselines after an intended
+// visual change with `npm run e2e:visual:update -w apps/web` and review the PNG diffs in the PR.
+const visual = /visual\.spec\.ts/;
 const servers = [
-  { name: 'iphone', port: 3101, db: 'walletpro_e2e_iphone', use: { ...devices['iPhone 13'], browserName: 'chromium' as const } },
-  { name: 'desktop', port: 3102, db: 'walletpro_e2e_desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 900 } } },
+  { name: 'iphone', port: 3101, db: 'walletpro_e2e_iphone', testIgnore: visual, use: { ...devices['iPhone 13'], browserName: 'chromium' as const } },
+  { name: 'desktop', port: 3102, db: 'walletpro_e2e_desktop', testIgnore: visual, use: { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 900 } } },
+  // 360 px is the design baseline phone; 1440 px the common laptop. Scale 1 keeps baselines small.
+  { name: 'visual-phone', port: 3103, db: 'walletpro_e2e_vphone', testMatch: visual, use: { browserName: 'chromium' as const, viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 } },
+  { name: 'visual-desktop', port: 3104, db: 'walletpro_e2e_vdesktop', testMatch: visual, use: { browserName: 'chromium' as const, viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 } },
 ];
 
 export default defineConfig({
@@ -13,10 +21,19 @@ export default defineConfig({
   workers: servers.length,
   retries: process.env.CI ? 1 : 0,
   timeout: 90_000,
-  expect: { timeout: 15_000 },
+  expect: {
+    timeout: 15_000,
+    // Small tolerance for font anti-aliasing differences between machines.
+    toHaveScreenshot: { maxDiffPixelRatio: 0.01, animations: 'disabled', caret: 'hide', scale: 'css' },
+  },
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: { trace: 'off', screenshot: 'only-on-failure' },
-  projects: servers.map((s) => ({ name: s.name, use: { ...s.use, baseURL: `http://127.0.0.1:${s.port}` } })),
+  projects: servers.map((s) => ({
+    name: s.name,
+    testMatch: s.testMatch,
+    testIgnore: s.testIgnore,
+    use: { ...s.use, baseURL: `http://127.0.0.1:${s.port}` },
+  })),
   webServer: servers.map((s) => ({
     command: `node e2e/start-server.mjs ${s.db} ${s.port}`,
     url: `http://127.0.0.1:${s.port}/api/health`,
