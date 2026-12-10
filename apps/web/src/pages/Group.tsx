@@ -3,7 +3,7 @@ import { ArrowDownLeft, ArrowLeft, ArrowUpRight, CalendarDays, Check, ChevronDow
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { get, post, put } from '@/lib/api';
-import { date, dateTime, dayLabel, kes, KIND_LABEL, pct, phone, SEAT_LABEL, time, timeLeft } from '@/lib/format';
+import { date, dateTime, dayLabel, formatAmountInput, kes, KIND_LABEL, pct, phone, SEAT_LABEL, time, timeLeft } from '@/lib/format';
 import { useAction, useClock, useHealth, useMe, useToast } from '@/lib/hooks';
 import DemoPanel from '@/components/DemoPanel';
 import { StkSheet, type Checkout } from '@/components/Mpesa';
@@ -127,6 +127,7 @@ export default function GroupPage() {
         title="Contribute with M-Pesa"
         caption={g.name}
         successText={(amount) => `${kes(amount)} added to ${g.name}`}
+        successNote="Every member gets an SMS."
         onRetry={() => { setCheckout(null); setSheet('contribute'); }}
       />
     </div>
@@ -750,12 +751,12 @@ function Pots({ data, onContribute }: { data: Summary; onContribute: () => void 
 function ContributeSheet({ open, data, onClose, onCheckout }: { open: boolean; data: Summary; onClose: () => void; onCheckout: (c: Checkout) => void }) {
   const { data: me } = useMe();
   const agreed = data.group.contribution_amount / 100;
-  const [amount, setAmount] = useState(String(agreed));
+  const [amount, setAmount] = useState(formatAmountInput(String(agreed)));
   const [potId, setPotId] = useState('');
   const { busy, error, run, setError } = useAction();
   useEffect(() => {
     if (open) {
-      setAmount(String(agreed));
+      setAmount(formatAmountInput(String(agreed)));
       setError(null);
     }
   }, [open, agreed, setError]);
@@ -781,11 +782,11 @@ function ContributeSheet({ open, data, onClose, onCheckout }: { open: boolean; d
           </div>
         )}
         <Field label="Amount" error={error} hint={`Agreed contribution: ${kes(data.group.contribution_amount)} ${data.group.contribution_frequency === 'monthly' ? 'a month' : data.group.contribution_frequency}`}>
-          {(id, aria) => <Input {...aria} id={id} prefix="KES" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className="!text-2xl font-extrabold" required />}
+          {(id, aria) => <Input {...aria} id={id} prefix="KES" inputMode="decimal" value={amount} onChange={(e) => setAmount(formatAmountInput(e.target.value))} className="!text-2xl font-extrabold" required />}
         </Field>
         <div className="flex flex-wrap gap-2">
           {chips.map((c) => (
-            <button key={c} type="button" onClick={() => setAmount(String(c))} aria-pressed={value === c} className={cx('h-11 rounded-full px-4 text-small font-semibold shadow-e1', value === c ? 'bg-brand-800 text-white' : 'bg-surface text-ink-2')}>
+            <button key={c} type="button" onClick={() => setAmount(formatAmountInput(String(c)))} aria-pressed={value === c} className={cx('h-11 rounded-full px-4 text-small font-semibold shadow-e1', value === c ? 'bg-brand-800 text-white' : 'bg-surface text-ink-2')}>
               {kes(c * 100)}
             </button>
           ))}

@@ -37,7 +37,7 @@ test('1. The group: home, wallet, contribute KES 5,000 through simulated M-Pesa'
 
   await page.getByRole('button', { name: 'Contribute' }).click();
   const sheet = page.getByRole('dialog', { name: 'Contribute' });
-  await expect(sheet.getByLabel('Amount')).toHaveValue('5000'); // prefilled with the agreed contribution
+  await expect(sheet.getByLabel('Amount')).toHaveValue('5,000'); // prefilled with the agreed contribution, formatted
   await sheet.getByLabel('Amount').fill('5000');
   await sheet.getByRole('button', { name: 'Pay KES 5,000 with M-Pesa' }).click();
 

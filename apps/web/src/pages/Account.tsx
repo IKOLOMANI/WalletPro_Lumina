@@ -3,7 +3,7 @@ import { Bell, ChevronRight, Download, FileText, IdCard, LifeBuoy, LogOut, Shiel
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { get, post } from '@/lib/api';
-import { date, dayLabel, phone, time } from '@/lib/format';
+import { date, dayLabel, maskPhonesIn, phone, time } from '@/lib/format';
 import { useClock, useHealth, useMe, useToast } from '@/lib/hooks';
 import DemoPanel from '@/components/DemoPanel';
 import { Avatar, Badge, Button, ButtonAnchor, Card, EmptyState, ErrorState, ListIcon, ListItem, Sheet, SkeletonList, cx } from '@/components/ui';
@@ -46,7 +46,7 @@ export function NotificationsPage() {
                         to={n.link ?? '/notifications'}
                         leading={<span className="relative"><ListIcon tone={n.read_at ? 'neutral' : 'group'}><Bell aria-hidden /></ListIcon>{!n.read_at && <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-gold-400 ring-2 ring-surface" aria-label="Unread" role="img" />}</span>}
                         title={n.title}
-                        meta={`${time(n.created_at)} · ${n.body}`}
+                        meta={<span className="flex min-w-0 gap-1"><span className="truncate">{maskPhonesIn(n.body)}</span><span className="shrink-0">· {time(n.created_at)}</span></span>}
                       />
                     </li>
                   ))}
