@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { importMpesaStatement } from '../statements.js';
 import { z } from 'zod';
 import { maybe, one, pool, q, today, tx } from '../db.js';
 import { bad, conflict, forbidden, me, notFound, parse } from '../http.js';
@@ -180,6 +181,18 @@ export default async function opsRoutes(app: FastifyInstance) {
   });
 
   app.post('/api/ops/recon/run', { config: ops }, async () => reconcile());
+
+  // SCRUM-51: import the M-Pesa organisation statement (CSV from the org portal) for reconciliation.
+  app.post('/api/ops/statements/mpesa', { config: ops }, async (req) => {
+    const u = me(req);
+    const body = parse(z.object({ csv: z.string().min(20, 'Choose the statement CSV').max(4_500_000), fileName: z.string().max(200).optional() }), req.body);
+    return importMpesaStatement(body.csv, { fileName: body.fileName ?? null, actorId: u.id });
+  });
+
+  app.get('/api/ops/statements', { config: ops }, async () => {
+    const items = await q(pool, `select i.*, u.full_name as imported_by_name from statement_imports i left join users u on u.id = i.imported_by order by i.created_at desc limit 50`);
+    return { items };
+  });
 
   app.post('/api/ops/recon/exceptions/:id/resolve', { config: ops }, async (req) => {
     const u = me(req);
