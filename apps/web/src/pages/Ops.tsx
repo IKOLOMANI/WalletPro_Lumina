@@ -121,13 +121,15 @@ function Overview({ ov, onGo }: { ov: any; onGo: (t: Tab) => void }) {
   if (!ov) return <div role="status" aria-label="Loading" className="space-y-4"><Skeleton className="h-24 w-full rounded-xl" /><div className="grid grid-cols-2 gap-3 xl:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-32 rounded-lg" />)}</div></div>;
   return (
     <div className="space-y-6">
-      <div className={cx('flex flex-wrap items-center gap-4 rounded-xl p-5 text-white shadow-e2', ov.ledgerBalanced ? 'bg-pos-700' : 'bg-neg-700')} role="status">
+      <div className={cx('flex flex-col gap-4 rounded-xl p-5 text-white shadow-e2 sm:flex-row sm:items-center', ov.ledgerBalanced ? 'bg-pos-700' : 'bg-neg-700')} role="status">
+        <div className="flex min-w-0 flex-1 items-center gap-4">
         <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-white/15">{ov.ledgerBalanced ? <Scale className="h-6 w-6" aria-hidden /> : <XCircle className="h-6 w-6" aria-hidden />}</span>
         <div className="min-w-0 flex-1">
           <p className="text-heading">{ov.ledgerBalanced ? 'Ledger balanced' : 'Ledger imbalance — investigate'}</p>
           <p className="text-small text-white">All entries sum to {kes(ov.ledger_sum)} · {ov.balance_mismatches} wallet balance mismatches</p>
         </div>
-        <Button variant="secondary" onClick={() => onGo('transactions')}>View ledger</Button>
+        </div>
+        <Button variant="secondary" className="w-full sm:w-auto" onClick={() => onGo('transactions')}>View ledger</Button>
       </div>
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {[
