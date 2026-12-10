@@ -1,34 +1,22 @@
-import { Link, useLocation } from 'react-router-dom';
-import { Home } from 'lucide-react';
-import Navigation from '@/components/Navigation';
-import Footer from '@/components/Footer';
-import { Button } from '@/components/ui/button';
+import { useLocation } from "react-router-dom";
+import { Compass } from "lucide-react";
+import Layout from "@/site/Layout";
+import { ButtonLink, useSeo } from "@/site/ui";
 
-const NotFound = () => {
-  const location = useLocation();
-
+export default function NotFound() {
+  const { pathname } = useLocation();
+  useSeo("Page not found", "This page doesn't exist on the WalletPro website.");
   return (
-    <div className="min-h-screen flex flex-col bg-background">
-      <Navigation />
-      <main className="flex-1 flex items-center justify-center px-4 py-24">
-        <div className="text-center max-w-md">
-          <p className="text-7xl font-bold text-primary mb-4">404</p>
-          <h1 className="text-2xl font-semibold text-primary mb-3">Page not found</h1>
-          <p className="text-muted-foreground mb-8 break-words">
-            We couldn't find <span className="font-mono">{location.pathname}</span>. It may have
-            moved or never existed.
-          </p>
-          <Button asChild size="lg" className="bg-gradient-hero shadow-medium">
-            <Link to="/">
-              <Home className="h-4 w-4 mr-2" />
-              Back to Home
-            </Link>
-          </Button>
+    <Layout>
+      <div className="container flex flex-col items-center py-24 text-center">
+        <span className="grid h-16 w-16 place-items-center rounded-full bg-brand-50 text-brand-600"><Compass className="h-8 w-8" /></span>
+        <h1 className="mt-6 text-h1">We couldn't find that page</h1>
+        <p className="mt-3 max-w-md break-words text-lead text-ink-2">Nothing lives at <span className="font-mono text-ink">{pathname}</span>. It may have moved.</p>
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+          <ButtonLink to="/">Go home</ButtonLink>
+          <ButtonLink to="/resources" variant="secondary">Visit the resource hub</ButtonLink>
         </div>
-      </main>
-      <Footer />
-    </div>
+      </div>
+    </Layout>
   );
-};
-
-export default NotFound;
+}
