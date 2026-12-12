@@ -16,7 +16,7 @@ export type ButtonSize = 'sm' | 'md' | 'lg';
 type StyleProps = { variant?: ButtonVariant; size?: ButtonSize; block?: boolean };
 
 const base =
-  'inline-flex select-none items-center justify-center gap-2 rounded-md font-semibold transition duration-150 ease-out active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 disabled:pointer-events-none aria-disabled:pointer-events-none';
+  'inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-md [&_svg]:shrink-0 font-semibold transition duration-150 ease-out active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 disabled:pointer-events-none aria-disabled:pointer-events-none';
 const sizes: Record<ButtonSize, string> = {
   sm: 'h-control-sm min-w-11 px-4 text-small',
   md: 'h-control-md min-w-12 px-5 text-body',

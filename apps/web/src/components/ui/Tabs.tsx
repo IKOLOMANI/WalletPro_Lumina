@@ -36,7 +36,7 @@ export function Tabs<T extends string>({ value, onChange, items, label }: { valu
               onClick={() => onChange(item.value)}
               onKeyDown={(e) => onKeyDown(e, i)}
               className={cx(
-                'relative -mb-px flex h-12 items-center justify-center gap-1.5 whitespace-nowrap border-b-[3px] px-3 text-small transition-colors lg:text-body',
+                'relative -mb-px flex h-12 items-center justify-center gap-1 whitespace-nowrap border-b-[3px] px-1 text-small transition-colors sm:gap-1.5 sm:px-3 lg:text-body',
                 fits && 'flex-1',
                 selected ? 'border-brand-600 font-bold text-brand-700' : 'border-transparent font-medium text-ink-3 hover:text-ink',
               )}
