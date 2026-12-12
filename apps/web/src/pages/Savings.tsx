@@ -3,7 +3,7 @@ import { ArrowDownLeft, ArrowLeft, ArrowUpRight, CalendarDays, Check, ChevronDow
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { get, post } from '@/lib/api';
-import { date, dayLabel, kes, KIND_LABEL, pct, phone, time } from '@/lib/format';
+import { date, dayLabel, formatAmountInput, kes, KIND_LABEL, pct, phone, time } from '@/lib/format';
 import { useAction, useClock, useMe, useToast } from '@/lib/hooks';
 import { StkSheet, type Checkout } from '@/components/Mpesa';
 import { Badge, Button, ButtonLink, Card, EmptyState, ErrorState, Field, HeroCard, HeroSkeleton, Input, ListIcon, ListItem, Money, Sheet, Skeleton, SkeletonList, cx } from '@/components/ui';
@@ -143,8 +143,8 @@ export function SavingsPage({ embedded }: { embedded?: boolean } = {}) {
                     <li key={i}>
                       <ListItem
                         leading={<ListIcon tone={t.amount > 0 ? 'in' : 'neutral'}>{t.amount > 0 ? <ArrowDownLeft aria-hidden /> : <ArrowUpRight aria-hidden />}</ListIcon>}
-                        title={t.description}
-                        meta={`${KIND_LABEL[t.kind] ?? t.kind} · ${time(t.created_at)}`}
+                        title={KIND_LABEL[t.kind] ?? t.description}
+                        meta={<span className="flex min-w-0 gap-1"><span className="truncate">{t.account_name.split(': ').pop()}</span><span className="shrink-0">· {time(t.created_at)}</span></span>}
                         trailing={<Money cents={t.amount} sign tone="auto" size="md" />}
                       />
                     </li>
@@ -220,12 +220,12 @@ export function MoveSheet({ sheet, onClose, onCheckout }: { sheet: { kind: 'depo
           error={error}
           hint={limit !== null ? `Available to withdraw ${kes(limit)}${sheet.kind === 'withdraw' && a!.min_balance ? ` · keep at least ${kes(a!.min_balance)} or withdraw everything` : ''}` : undefined}
         >
-          {(id, aria) => <Input {...aria} id={id} prefix="KES" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className="!text-2xl font-extrabold" required autoFocus />}
+          {(id, aria) => <Input {...aria} id={id} prefix="KES" inputMode="decimal" value={amount} onChange={(e) => setAmount(formatAmountInput(e.target.value))} className="!text-2xl font-extrabold" required autoFocus />}
         </Field>
         {deposit && (
           <div className="flex flex-wrap gap-2">
             {[500, 1000, 5000].map((c) => (
-              <button key={c} type="button" onClick={() => setAmount(String(c))} aria-pressed={value === c} className={cx('h-11 rounded-full px-4 text-small font-semibold shadow-e1', value === c ? 'bg-brand-800 text-white' : 'bg-surface text-ink-2')}>{kes(c * 100)}</button>
+              <button key={c} type="button" onClick={() => setAmount(formatAmountInput(String(c)))} aria-pressed={value === c} className={cx('h-11 rounded-full px-4 text-small font-semibold shadow-e1', value === c ? 'bg-brand-800 text-white' : 'bg-surface text-ink-2')}>{kes(c * 100)}</button>
             ))}
           </div>
         )}

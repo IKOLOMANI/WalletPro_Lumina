@@ -2,7 +2,7 @@ import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Check, CheckCircle2, Clock, Info, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { get, post } from '@/lib/api';
+import { ApiError, get, post } from '@/lib/api';
 import { dateTime, expiresIn, kes, maskedPhone } from '@/lib/format';
 import { useClock, useMe, useToast } from '@/lib/hooks';
 import { Alert, Badge, Button, Card, EmptyState, ErrorState, Field, Money, SeatDots, SeatTrail, Sheet, Skeleton, SkeletonList, cx, type SeatApproval, type Tone } from '@/components/ui';
@@ -229,15 +229,23 @@ export function RequestCard({ r }: { r: OutflowRequest }) {
 
 /** Three numbered steps for the request's current state. */
 function NextSteps({ r }: { r: OutflowRequest }) {
+  const { data: me } = useMe();
+  const mine = r.approvals.find((a) => a.official_id === me?.user.id);
   const approved = r.approvals.filter((a) => a.decision === 'approve').length;
-  const waiting = r.approvals.filter((a) => !a.decision).map((a) => a.official?.split(' ')[0] ?? 'the vacant seat');
+  const others = r.approvals.filter((a) => !a.decision && a.official_id !== me?.user.id).map((a) => a.official?.split(' ')[0] ?? 'the vacant seat');
+  const sent = r.kind === 'loan_disbursement' ? 'the loan is sent to the borrower and the schedule starts' : `${kes(r.amount)} is sent ${recipient(r)} and every member gets an SMS`;
+  const more = (n: number) => (n === 1 ? 'one more official' : `${n} more officials`);
   const steps =
     r.status === 'pending'
-      ? [
-          approved ? `${approved} of 3 officials have approved.` : 'All three officials must approve.',
-          waiting.length ? `Waiting for ${waiting.join(' and ')}. One rejection closes the request.` : 'The last approval is being recorded.',
-          r.kind === 'loan_disbursement' ? 'Then the loan is sent to the borrower and the schedule starts.' : `Then ${kes(r.amount)} is sent ${recipient(r)} and every member gets an SMS.`,
-        ]
+      ? mine && !mine.decision
+        ? [
+            approved ? `${approved} of 3 officials ${approved === 1 ? 'has' : 'have'} approved.` : 'All three officials must approve. You can be first.',
+            others.length ? `When you approve, it still needs ${more(others.length)}: ${others.join(' and ')}.` : 'Yours is the last approval needed.',
+            `Then ${sent}. If you reject, the hold is released straight away.`,
+          ]
+        : mine?.decision === 'approve'
+          ? ['You approved.', others.length ? `It still needs ${more(others.length)}: ${others.join(' and ')}.` : 'The last approval is being recorded.', `Then ${sent}.`]
+          : [`${approved} of 3 officials ${approved === 1 ? 'has' : 'have'} approved.`, others.length ? `Waiting for ${others.join(' and ')}. One rejection closes the request.` : 'The last approval is being recorded.', `Then ${sent}.`]
       : r.status === 'processing'
         ? ['All three officials approved.', 'The payment partner is sending the money now.', 'You will see Completed, or Failed with the money returned.']
         : r.status === 'paid'
@@ -372,7 +380,11 @@ export function RequestPage() {
       {isPending ? (
         <Card className="p-5" role="status" aria-label="Loading"><Skeleton className="h-8 w-40" /><Skeleton className="mt-4 h-24 w-full" /></Card>
       ) : isError ? (
-        <Card><ErrorState title="We couldn't load this request" error={error} onRetry={() => refetch()} retrying={isFetching} /></Card>
+        (error as ApiError)?.status === 404 ? (
+          <Card><ErrorState title="This request isn't available" error="It may belong to a group you're not in, or the link is out of date." /></Card>
+        ) : (
+          <Card><ErrorState title="We couldn't load this request" error={error} onRetry={() => refetch()} retrying={isFetching} /></Card>
+        )
       ) : (
         <div className="grid gap-5 lg:grid-cols-[1.1fr_1fr] lg:gap-8">
           <div className="min-w-0 space-y-3">
