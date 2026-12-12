@@ -7,7 +7,11 @@
     "build": "tsc -p tsconfig.json --noEmit && vite build",
     "preview": "vite preview",
     "lint": "tsc -p tsconfig.json --noEmit",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "e2e:visual": "PW_VISUAL=1 playwright test --project=visual-phone --project=visual-desktop",
+    "e2e:visual:update": "PW_VISUAL=1 playwright test --project=visual-phone --project=visual-desktop --update-snapshots",
+    "e2e:visual:docker": "bash e2e/visual-docker.sh",
+    "e2e:visual:docker:update": "bash e2e/visual-docker.sh --update-snapshots"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
