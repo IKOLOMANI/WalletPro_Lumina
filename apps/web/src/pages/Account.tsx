@@ -33,7 +33,7 @@ export function NotificationsPage() {
       <p className="mt-1 text-small text-ink-2">Also sent to you by SMS.</p>
       <div className="mt-5">
         {isPending ? <Card><SkeletonList rows={4} /></Card> : isError ? (
-          <Card><ErrorState title="We couldn't load your notifications" error={error} onRetry={() => refetch()} retrying={isFetching} /></Card>
+          <Card><ErrorState title="We couldn't load notifications" error={error} onRetry={() => refetch()} retrying={isFetching} /></Card>
         ) : data.items.length ? (
           <Card className="pb-1">
             {days.map(([d, list]) => (
