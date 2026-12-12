@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowDownLeft, ArrowLeft, ArrowUpRight, CalendarDays, Check, ChevronDown, Copy, Download, FileText, FlaskConical, HandCoins, LogOut, MoreVertical, Plus, Send, ShieldCheck, Target, UserPlus, Vote } from 'lucide-react';
+import { ArrowDownLeft, ArrowLeft, ArrowUpRight, CalendarDays, Check, ChevronDown, Copy, Download, FileText, FlaskConical, HandCoins, LogOut, MoreVertical, Plus, Send, ShieldCheck, Smartphone, Target, UserPlus, Vote } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { get, post, put } from '@/lib/api';
@@ -121,7 +121,14 @@ export default function GroupPage() {
       <ContributeSheet open={sheet === 'contribute'} data={data} onClose={() => setSheet(null)} onCheckout={(c) => { setSheet(null); setCheckout(c); }} />
       <PayoutSheet open={sheet === 'payout'} data={data} onClose={() => setSheet(null)} />
       <InviteSheet open={sheet === 'invite'} groupId={g.id} onClose={() => setSheet(null)} />
-      <StkSheet checkout={checkout} onClose={() => setCheckout(null)} title="Contribute with M-Pesa" />
+      <StkSheet
+        checkout={checkout}
+        onClose={() => setCheckout(null)}
+        title="Contribute with M-Pesa"
+        caption={g.name}
+        successText={(amount) => `${kes(amount)} added to ${g.name}`}
+        onRetry={() => { setCheckout(null); setSheet('contribute'); }}
+      />
     </div>
   );
 }
@@ -739,28 +746,55 @@ function Pots({ data, onContribute }: { data: Summary; onContribute: () => void 
 }
 
 // ---------------- Sheets ----------------
+/** Amount sheet for a contribution (contribute.md §1): prefilled, quick chips, amount in the button. */
 function ContributeSheet({ open, data, onClose, onCheckout }: { open: boolean; data: Summary; onClose: () => void; onCheckout: (c: Checkout) => void }) {
   const { data: me } = useMe();
-  const [amount, setAmount] = useState(String(data.group.contribution_amount / 100));
+  const agreed = data.group.contribution_amount / 100;
+  const [amount, setAmount] = useState(String(agreed));
   const [potId, setPotId] = useState('');
-  const { busy, error, run } = useAction();
+  const { busy, error, run, setError } = useAction();
+  useEffect(() => {
+    if (open) {
+      setAmount(String(agreed));
+      setError(null);
+    }
+  }, [open, agreed, setError]);
+  const value = Number(amount.replace(/,/g, ''));
+  const valid = Number.isFinite(value) && value > 0;
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const r = await run(() => post(`/api/groups/${data.group.id}/contributions`, { amount: Number(amount), potId: potId || undefined }));
+    if (!valid) return setError('Enter an amount to contribute.');
+    const r = await run(() => post(`/api/groups/${data.group.id}/contributions`, { amount: value, potId: potId || undefined }));
     if (r) onCheckout(r.checkout);
   };
+  const chips = [agreed, agreed * 2];
   return (
-    <Sheet open={open} onClose={onClose} title={`Contribute to ${data.group.name}`}>
+    <Sheet open={open} onClose={onClose} title="Contribute" caption={data.group.name}>
       <form onSubmit={submit} className="space-y-4">
-        <Field label="Amount" hint={`The agreed contribution is ${kes(data.group.contribution_amount)} ${data.group.contribution_frequency}.`}>
-          {(id) => <Input id={id} prefix="KES" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} required />}
-        </Field>
         {!!data.pots.length && (
-          <Field label="Into">{(id) => <Select id={id} value={potId} onChange={(e) => setPotId(e.target.value)}><option value="">Group wallet</option>{data.pots.map((p) => <option key={p.id} value={p.id}>Pot: {p.name}</option>)}</Select>}</Field>
+          <div className="flex gap-1 rounded-md bg-sunken p-1" role="radiogroup" aria-label="Pay into">
+            {[{ id: '', name: 'Group wallet' }, ...data.pots].map((p) => (
+              <button key={p.id} type="button" role="radio" aria-checked={potId === p.id} onClick={() => setPotId(p.id)} className={cx('min-h-11 flex-1 truncate rounded-[10px] px-3 text-small font-semibold', potId === p.id ? 'bg-surface text-ink shadow-e1' : 'text-ink-2')}>
+                {p.name}
+              </button>
+            ))}
+          </div>
         )}
-        <p className="text-sm text-ink-2">We'll send an M-Pesa prompt to <strong>{me?.user.phone}</strong>.</p>
-        {error && <Alert>{error}</Alert>}
-        <Button type="submit" block size="lg" variant="mpesa" loading={busy}>Pay with M-Pesa</Button>
+        <Field label="Amount" error={error} hint={`Agreed contribution: ${kes(data.group.contribution_amount)} ${data.group.contribution_frequency === 'monthly' ? 'a month' : data.group.contribution_frequency}`}>
+          {(id, aria) => <Input {...aria} id={id} prefix="KES" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className="!text-2xl font-extrabold" required />}
+        </Field>
+        <div className="flex flex-wrap gap-2">
+          {chips.map((c) => (
+            <button key={c} type="button" onClick={() => setAmount(String(c))} aria-pressed={value === c} className={cx('h-11 rounded-full px-4 text-small font-semibold shadow-e1', value === c ? 'bg-brand-800 text-white' : 'bg-surface text-ink-2')}>
+              {kes(c * 100)}
+            </button>
+          ))}
+          <button type="button" onClick={() => setAmount('')} aria-pressed={!chips.includes(value)} className={cx('h-11 rounded-full px-4 text-small font-semibold shadow-e1', !chips.includes(value) ? 'bg-brand-800 text-white' : 'bg-surface text-ink-2')}>Other</button>
+        </div>
+        <p className="flex items-center gap-2 text-small text-ink-2"><Smartphone className="h-5 w-5 shrink-0 text-ink-3" aria-hidden />M-Pesa prompt to <strong className="text-ink">{phone(me?.user.phone)}</strong></p>
+        <Button type="submit" block size="lg" variant="mpesa" loading={busy} disabled={!valid}>
+          {valid ? `Pay ${kes(Math.round(value * 100))} with M-Pesa` : 'Pay with M-Pesa'}
+        </Button>
       </form>
     </Sheet>
   );
