@@ -4,7 +4,7 @@ import { q } from './db.js';
 export type Note = { kind: string; title: string; body: string; link?: string; dedupeKey?: string };
 
 /**
- * BL-035: in-app notification plus SMS (and email where we have one). SMS and email go to
+ * BL-035: in-app notification plus SMS (and email once the address is verified). SMS and email go to
  * message_outbox; a real provider sender drains it once contracts are signed.
  */
 export async function notify(c: pg.PoolClient, userIds: string[], n: Note): Promise<void> {
@@ -22,7 +22,7 @@ export async function notify(c: pg.PoolClient, userIds: string[], n: Note): Prom
       `insert into message_outbox (user_id, channel, recipient, body)
        select id, 'sms', phone, $2 from users where id = $1
        union all
-       select id, 'email', email, $2 from users where id = $1 and email is not null`,
+       select id, 'email', email, $2 from users where id = $1 and email is not null and email_verified_at is not null`,
       [userId, `WalletPro: ${n.title}. ${n.body}`],
     );
   }
