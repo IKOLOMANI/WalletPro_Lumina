@@ -70,4 +70,14 @@ export const config = {
   pii: loadPiiKeyring(appSecret, env.PII_ENC_KEYS, env.PII_ENC_ACTIVE),
   piiReencryptBatch: Number(env.PII_REENCRYPT_BATCH ?? 500),
   webDist: env.WEB_DIST,
+  emailCodeTtlMinutes: 15,
+  // Passkeys (WebAuthn). The relying-party ID is the site's domain, e.g. walletpro.co.ke, and the
+  // origins are the exact URLs the app is served from. In demo mode, when unset, they are taken
+  // from the request so the Render demo works under whatever URL it gets. Outside demo mode,
+  // passkeys stay off until both are set.
+  webauthn: {
+    rpName: env.WEBAUTHN_RP_NAME ?? 'WalletPro Lumina',
+    rpId: env.WEBAUTHN_RP_ID?.trim() || null,
+    origins: (env.WEBAUTHN_ORIGINS ?? '').split(',').map((o) => o.trim().replace(/\/+$/, '')).filter(Boolean),
+  },
 };

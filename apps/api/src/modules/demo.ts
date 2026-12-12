@@ -48,6 +48,13 @@ export default async function demoRoutes(app: FastifyInstance) {
     return { items };
   });
 
+  // The simulated email inbox (shows email verification codes during the demo).
+  app.get('/api/demo/email', { config: demo }, async (req) => {
+    const { email } = parse(z.object({ email: z.string().trim().toLowerCase() }), req.query);
+    const items = await q(pool, `select body, created_at from message_outbox where channel = 'email' and lower(recipient) = $1 order by created_at desc limit 10`, [email]);
+    return { items };
+  });
+
   app.get('/api/demo/clock', { config: demo }, async () => one(pool, `select app_now() as now, offset_seconds from demo_clock`));
 
   // Fast-forward time to show 72-hour expiry, interest accrual and overdue loans. Time never goes back.

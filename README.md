@@ -69,6 +69,9 @@ In Render choose **New → Blueprint**, pick this repository and apply. Every pu
 | `PII_ENC_ACTIVE` | Optional: the key version that encrypts new data, for staged rollouts |
 | `PII_HASH_KEY` | Optional base64 32-byte key for national ID hashes; pin it before rotating `APP_SECRET` |
 | `PII_REENCRYPT_BATCH` | Rows the re-encryption job moves per run (default 500) |
+| `WEBAUTHN_RP_ID` | Passkey sign-in: the site's domain, e.g. `walletpro.co.ke`. Required outside demo mode for passkeys |
+| `WEBAUTHN_ORIGINS` | Passkey sign-in: comma-separated URLs the app is served from, e.g. `https://app.walletpro.co.ke` |
+| `WEBAUTHN_RP_NAME` | Name shown in the passkey prompt (default `WalletPro Lumina`) |
 
 Secrets come from the host's secret store, never from the repository. `docs/SECRETS.md` lists
 every secret and how to rotate it; CI runs gitleaks on every push, and

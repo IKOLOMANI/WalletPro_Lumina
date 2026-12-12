@@ -5,6 +5,7 @@ import { maybe, one, pool, q, tx } from '../db.js';
 import { AppError, SESSION_COOKIE, bad, conflict, me, parse, readToken } from '../http.js';
 import { notify, sms } from '../notify.js';
 import { encryptPii, hashNationalId, hashPin, hmac, newToken, normalisePhone, otpCode, verifyPin } from '../security.js';
+import { emailSchema, findByIdentifier, startEmailVerification } from './identity.js';
 
 const RESEND_COOLDOWN_SECONDS = 30;
 const PIN_LOCK_MINUTES = 30;
@@ -24,7 +25,7 @@ export const pinSchema = z
   .refine((p) => !/^(\d)\1{3}$/.test(p), 'PIN cannot be the same digit four times')
   .refine((p) => !['0123', '1234', '2345', '3456', '4567', '5678', '6789', '9876', '8765', '7654', '6543', '5432', '4321', '3210'].includes(p), 'PIN cannot be a simple sequence');
 
-async function startSession(userId: string, stage: 'registration' | 'full', reply: FastifyReply) {
+export async function startSession(userId: string, stage: 'registration' | 'full', reply: FastifyReply) {
   const token = newToken();
   await q(pool, `insert into sessions (token_hash, user_id, stage) values ($1,$2,$3)`, [hmac(token), userId, stage]);
   reply.setCookie(SESSION_COOKIE, token, {
@@ -109,34 +110,51 @@ export default async function authRoutes(app: FastifyInstance) {
     const u = me(req);
     const body = parse(
       z.object({
-        fullName: z.string().trim().min(3, 'Enter your full name').max(80),
+        // New clients send firstName + surname; fullName is kept for older clients.
+        firstName: z.string().trim().min(1, 'Enter your first name').max(40).optional(),
+        surname: z.string().trim().min(1, 'Enter your surname').max(40).optional(),
+        fullName: z.string().trim().min(3, 'Enter your full name').max(80).optional(),
         nationalId: z.string().trim().regex(/^[0-9]{6,9}$/, 'National ID should be 6 to 9 digits'),
         dateOfBirth: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-        email: z.string().trim().email().optional().or(z.literal('')),
+        email: emailSchema.optional().or(z.literal('')),
         consents: z.object({ terms: z.literal(true, { errorMap: () => ({ message: 'You must accept the terms' }) }), privacy: z.literal(true, { errorMap: () => ({ message: 'You must accept the privacy notice' }) }), kycProcessing: z.literal(true, { errorMap: () => ({ message: 'Consent to identity checks is required' }) }), marketing: z.boolean().default(false) }),
       }),
       req.body,
     );
+    let firstName = body.firstName;
+    let surname = body.surname;
+    if (!firstName || !surname) {
+      if (!body.fullName) throw bad('VALIDATION', 'Enter your first name and surname');
+      const parts = body.fullName.split(/\s+/);
+      surname = parts.length > 1 ? parts.pop()! : undefined;
+      firstName = parts.join(' ');
+      if (!surname) throw bad('VALIDATION', 'Enter your first name and surname');
+    }
+    const fullName = `${firstName} ${surname}`;
     const dob = new Date(body.dateOfBirth);
     const age = (Date.now() - dob.getTime()) / (365.25 * 24 * 3600 * 1000);
     if (!(age >= 18)) throw bad('UNDERAGE', 'You must be 18 or older to open an account.');
     const idHash = hashNationalId(body.nationalId);
     const dup = await maybe(pool, `select id from users where national_id_hash = $1 and id <> $2`, [idHash, u.id]);
     if (dup) throw conflict('DUPLICATE_NATIONAL_ID', 'This national ID is already registered to another account. Contact support if you think this is a mistake.');
-    await tx(u.id, async (c) => {
+    const emailVerification = await tx(u.id, async (c) => {
       await q(
         c,
-        `update users set full_name = $2, national_id_hash = $3, national_id_enc = $4, national_id_last4 = $5, date_of_birth = $6, email = nullif($7,'')
+        `update users set full_name = $2, first_name = $3, surname = $4, national_id_hash = $5, national_id_enc = $6, national_id_last4 = $7, date_of_birth = $8
           where id = $1`,
-        [u.id, body.fullName, idHash, encryptPii(body.nationalId), body.nationalId.slice(-4), body.dateOfBirth, body.email ?? ''],
+        [u.id, fullName, firstName, surname, idHash, encryptPii(body.nationalId), body.nationalId.slice(-4), body.dateOfBirth],
       );
       const consents: [string, boolean][] = [['terms', true], ['privacy', true], ['kyc_processing', true], ['marketing', body.consents.marketing]];
       for (const [purpose, granted] of consents) {
         await q(c, `insert into consents (user_id, purpose, granted) values ($1,$2,$3)`, [u.id, purpose, granted]);
       }
       await q(c, `insert into audit_log (actor_id, action, entity_type, entity_id, details) values ($1,'profile_completed','users',$2, '{}')`, [u.id, u.id]);
+      // Email is optional at sign-up. When given it is saved unverified and a code is emailed.
+      if (!body.email) return null;
+      const r = await startEmailVerification(c, u.id, body.email);
+      return { sent: r.sent, expiresAt: r.expiresAt };
     });
-    return { step: await onboardingStep(u.id) };
+    return { step: await onboardingStep(u.id), emailVerification };
   });
 
   // BL-012: create PIN (stored only as a salted hash); upgrades the session.
@@ -153,9 +171,17 @@ export default async function authRoutes(app: FastifyInstance) {
 
   // BL-012: PIN sign-in with lockout after repeated failures.
   app.post('/api/auth/login', { config: { policy: { auth: 'public' } } }, async (req, reply) => {
-    const body = parse(z.object({ phone: phoneSchema, pin: z.string().regex(/^\d{4}$/, 'PIN must be 4 digits') }), req.body);
-    const u = await maybe(pool, `select id, pin_hash, pin_failed_attempts, pin_locked_until > app_now() as locked, status from users where phone = $1`, [body.phone]);
-    const generic = new AppError(401, 'BAD_CREDENTIALS', 'Phone number or PIN is not correct.');
+    // Sign in with a phone number or a verified email, plus the 4-digit passcode.
+    // `phone` is the older field name and still works.
+    const body = parse(
+      z.object({ identifier: z.string().trim().min(3).max(254).optional(), phone: z.string().optional(), pin: z.string().regex(/^\d{4}$/, 'Passcode must be 4 digits') }),
+      req.body,
+    );
+    const identifier = body.identifier ?? body.phone;
+    if (!identifier) throw bad('VALIDATION', 'Enter your phone number or email');
+    const found = await findByIdentifier(pool, identifier);
+    const u = found && (await one(pool, `select id, pin_hash, pin_failed_attempts, pin_locked_until > app_now() as locked, status from users where id = $1`, [found.id]));
+    const generic = new AppError(401, 'BAD_CREDENTIALS', 'Phone number, email or passcode is not correct.');
     if (!u || !u.pin_hash || u.status !== 'active') throw generic;
     if (u.locked) throw new AppError(423, 'PIN_LOCKED', `Too many wrong PINs. Try again in ${PIN_LOCK_MINUTES} minutes.`);
     if (!(await verifyPin(body.pin, u.pin_hash))) {
@@ -183,7 +209,10 @@ export default async function authRoutes(app: FastifyInstance) {
     const u = me(req);
     const row = await one(
       pool,
-      `select id, phone, full_name, email, national_id_last4, date_of_birth, kyc_status, kyc_attempts, roles, created_at from users where id = $1`,
+      `select id, phone, full_name, first_name, surname, email, email_verified_at is not null as email_verified,
+              national_id_last4, date_of_birth, kyc_status, kyc_attempts, roles, created_at,
+              (select count(*)::int from webauthn_credentials w where w.user_id = users.id and w.revoked_at is null) as passkeys
+         from users where id = $1`,
       [u.id],
     );
     const unread = await one(pool, `select count(*)::int as n from notifications where user_id = $1 and read_at is null`, [u.id]);

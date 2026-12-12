@@ -15,7 +15,8 @@ import { createOutflow } from './modules/outflows.js';
 export const DEMO_PIN = '1357';
 
 const people = [
-  { key: 'wanjiku', name: 'Wanjiku Kamau', phone: '+254700000001', id: '28451901', roles: [] },
+  // Wanjiku has a verified email, to show sign-in by email + passcode.
+  { key: 'wanjiku', name: 'Wanjiku Kamau', phone: '+254700000001', id: '28451901', roles: [], email: 'wanjiku@example.com' },
   { key: 'otieno', name: 'Otieno Ochieng', phone: '+254700000002', id: '29110432', roles: [] },
   { key: 'amina', name: 'Amina Hassan', phone: '+254700000003', id: '30562114', roles: [] },
   { key: 'brian', name: 'Brian Mwangi', phone: '+254700000004', id: '31877205', roles: [] },
@@ -24,6 +25,13 @@ const people = [
   { key: 'david', name: 'David Kiprop (Admin)', phone: '+254700000007', id: '24008713', roles: ['admin', 'ops'] },
   { key: 'peter', name: 'Peter Kariuki', phone: '+254700000008', id: '33441000', roles: [], kyc: 'in_review' },
 ] as const;
+
+/** "Faith Wambui (Ops)" → ["Faith", "Wambui"]: the label in brackets is not part of the name. */
+function splitName(name: string): [string, string] {
+  const parts = name.replace(/\s*\(.*\)$/, '').split(' ');
+  const surname = parts.pop()!;
+  return [parts.join(' '), surname];
+}
 
 async function contribute(c: pg.PoolClient, groupId: string, wallet: string, userId: string, name: string, amount: number) {
   const receipt = mpesaReceipt();
@@ -42,9 +50,9 @@ export async function seed() {
     for (const p of people) {
       const u = await one(
         c,
-        `insert into users (phone, full_name, national_id_hash, national_id_enc, national_id_last4, date_of_birth, pin_hash, kyc_status, kyc_attempts, roles)
-         values ($1,$2,$3,$4,$5,'1990-05-14',$6,$7,$8,$9) returning id`,
-        [p.phone, p.name, hashNationalId(p.id), encryptPii(p.id), p.id.slice(-4), pin, (p as any).kyc ?? 'verified', (p as any).kyc ? 3 : 1, p.roles],
+        `insert into users (phone, full_name, first_name, surname, email, email_verified_at, national_id_hash, national_id_enc, national_id_last4, date_of_birth, pin_hash, kyc_status, kyc_attempts, roles)
+         values ($1,$2,$3,$4,$5, case when $5::text is null then null else app_now() end,$6,$7,$8,'1990-05-14',$9,$10,$11,$12) returning id`,
+        [p.phone, p.name, ...splitName(p.name), (p as any).email ?? null, hashNationalId(p.id), encryptPii(p.id), p.id.slice(-4), pin, (p as any).kyc ?? 'verified', (p as any).kyc ? 3 : 1, p.roles],
       );
       ids[p.key] = u.id;
       for (const purpose of ['terms', 'privacy', 'kyc_processing']) await q(c, `insert into consents (user_id, purpose, granted) values ($1,$2,true)`, [u.id, purpose]);
