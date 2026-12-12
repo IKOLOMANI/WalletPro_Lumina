@@ -34,7 +34,7 @@ export function ErrorState({
   /** Show the "Go home" link (off where the error is inline in a section). */
   home?: boolean;
 }) {
-  const message = error instanceof Error && error.message ? error.message : 'Check your connection and try again.';
+  const message = error instanceof Error && error.message ? error.message : typeof error === 'string' && error ? error : 'Check your connection and try again.';
   // [API] A request id from the server would make a better reference; the error code is what we have.
   const ref = error instanceof ApiError ? error.code : error instanceof TypeError ? 'NETWORK' : undefined;
   return (
