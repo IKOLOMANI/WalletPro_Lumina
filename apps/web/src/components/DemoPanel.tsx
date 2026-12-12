@@ -87,7 +87,7 @@ function ResetDemo() {
     try {
       await post('/api/demo/reset');
       qc.clear();
-      toast('Demo data reset. Sign in again (PIN 1357).', 'brand');
+      toast('Demo data reset. Sign in again (passcode 1357).', 'brand');
       nav('/signin');
     } catch (e: any) {
       toast(e.message, 'bad');
@@ -198,7 +198,7 @@ export default function DemoPanel({ trigger, compact, open: controlled, onClose 
         <div className="mt-4">
           {tab === 'people' && (
             <>
-              <p className="mb-1 flex items-center gap-2 text-sm text-ink-2"><UserRound className="h-4 w-4" aria-hidden /> Every persona's PIN is 1357.</p>
+              <p className="mb-1 flex items-center gap-2 text-sm text-ink-2"><UserRound className="h-4 w-4" aria-hidden /> Every persona's passcode is 1357.</p>
               <PersonaList onDone={() => setOpen(false)} />
             </>
           )}

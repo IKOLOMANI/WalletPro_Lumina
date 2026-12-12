@@ -267,7 +267,7 @@ const PHOTO = {
   buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64'),
 };
 
-test('6. Sign up live: OTP from the on-screen SMS inbox → profile → PIN → KYC verified', async () => {
+test('6. Sign up live: OTP from the on-screen SMS inbox → profile → passcode → KYC verified', async () => {
   await page.goto('/profile');
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page).toHaveURL(/welcome|signin/);
@@ -283,9 +283,10 @@ test('6. Sign up live: OTP from the on-screen SMS inbox → profile → PIN → 
   await page.getByLabel('6-digit code').fill(code);
   await page.getByRole('button', { name: 'Verify' }).click();
 
-  await expect(page.getByRole('heading', { name: 'About you' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: "What's your name?" })).toBeVisible();
   await expectAccessible(page, 'Profile step');
-  await page.getByLabel('Full name').fill('Akinyi Otieno');
+  await page.getByLabel('First name').fill('Akinyi');
+  await page.getByLabel('Surname').fill("O'Tieno-Wa"); // apostrophes and hyphens are allowed
   await page.getByLabel('National ID number').fill('31415926');
   await page.getByLabel('Date of birth').fill('17/05/1994'); // dd/mm/yyyy, never US order
   await page.getByRole('checkbox', { name: /Terms of Service/ }).check();
@@ -293,13 +294,21 @@ test('6. Sign up live: OTP from the on-screen SMS inbox → profile → PIN → 
   await page.getByRole('checkbox', { name: /identity checks/ }).check();
   await page.getByRole('button', { name: 'Continue' }).click();
 
-  await expect(page.getByRole('heading', { name: 'Create a PIN' })).toBeVisible();
-  await page.getByLabel('New PIN').fill('2580');
-  await page.getByLabel('Confirm PIN').fill('2580');
-  await page.getByRole('button', { name: 'Set PIN' }).click();
-  // Wait for the PIN to be saved (the app routes away from this step) before navigating,
-  // otherwise /verify can load first and bounce back to an empty PIN form.
-  await expect(page.getByRole('heading', { name: 'Create a PIN' })).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'Create a passcode' })).toBeVisible();
+  // An easy code is refused with the reason, and a mismatched confirmation fails.
+  await page.getByLabel('New passcode').fill('1234');
+  await page.getByLabel('Confirm passcode').fill('1234');
+  await page.getByRole('button', { name: 'Set passcode' }).click();
+  await expect(page.getByText('Choose a harder passcode.', { exact: false })).toBeVisible();
+  await page.getByLabel('New passcode').fill('4826');
+  await page.getByLabel('Confirm passcode').fill('4862');
+  await page.getByRole('button', { name: 'Set passcode' }).click();
+  await expect(page.getByText("The passcodes don't match. Try again.")).toBeVisible();
+  await page.getByLabel('Confirm passcode').fill('4826');
+  await page.getByRole('button', { name: 'Set passcode' }).click();
+  // Wait for the passcode to be saved (the app routes away from this step) before navigating,
+  // otherwise /verify can load first and bounce back to an empty passcode form.
+  await expect(page.getByRole('heading', { name: 'Create a passcode' })).toBeHidden();
 
   await page.goto('/verify');
   await expect(page.getByRole('heading', { name: 'Verify your identity' })).toBeVisible();
