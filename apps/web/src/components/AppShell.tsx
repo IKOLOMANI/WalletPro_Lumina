@@ -54,7 +54,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const isOps = me?.user.roles.some((r) => r === 'ops' || r === 'admin');
   // Screens rebuilt to their spec bring their own header and use the two-column 1152 px layout.
   const ownHeader = pathname === '/' || (/^\/groups\/[^/]+$/.test(pathname) && pathname !== '/groups/new');
-  const wide = ownHeader || pathname.startsWith('/ops');
+  const wide = ownHeader || pathname.startsWith('/ops') || pathname === '/approvals' || pathname.startsWith('/requests/');
   const unread = me?.unreadNotifications ?? 0;
 
   return (
