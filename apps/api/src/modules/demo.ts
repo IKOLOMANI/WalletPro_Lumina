@@ -77,7 +77,7 @@ export default async function demoRoutes(app: FastifyInstance) {
   app.post('/api/demo/mpesa/:checkoutId/replay', { config: demo }, async (req) => {
     const stk = await maybe(pool, `select * from mpesa_stk_requests where checkout_request_id = $1`, [(req.params as any).checkoutId]);
     if (!stk?.receipt) throw notFound('No completed payment to replay');
-    const r = await handleStkCallback(stkCallbackBody(stk.checkout_request_id, true, stk.amount, stk.phone, stk.receipt));
+    const r = await handleStkCallback(stkCallbackBody(stk.checkout_request_id, true, stk.amount, stk.phone, stk.receipt, undefined, stk.merchant_request_id));
     const after = await one(pool, `select callback_count from mpesa_stk_requests where id = $1`, [stk.id]);
     return { ...r, callbackCount: after.callback_count };
   });
