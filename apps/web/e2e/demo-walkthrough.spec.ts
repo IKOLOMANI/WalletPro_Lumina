@@ -287,7 +287,7 @@ test('6. Sign up live: OTP from the on-screen SMS inbox → profile → PIN → 
   await expectAccessible(page, 'Profile step');
   await page.getByLabel('Full name').fill('Akinyi Otieno');
   await page.getByLabel('National ID number').fill('31415926');
-  await page.getByLabel('Date of birth').fill('1994-05-17');
+  await page.getByLabel('Date of birth').fill('17/05/1994'); // dd/mm/yyyy, never US order
   await page.getByRole('checkbox', { name: /Terms of Service/ }).check();
   await page.getByRole('checkbox', { name: /Privacy Notice/ }).check();
   await page.getByRole('checkbox', { name: /identity checks/ }).check();
