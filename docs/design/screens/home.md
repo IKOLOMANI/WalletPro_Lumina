@@ -1,44 +1,70 @@
-# Home
+# Home (owner requirements, 12 Dec 2026)
 
-**Goal:** in 3 seconds the member knows how much they have, whether anything needs them, and how their groups are doing.
-Mock-up: `../mockups/home.html` · screenshots `home-m/-s/-d.png`.
+Replaces the earlier Home spec. The **app shell** (4-item nav, sidebar, Demo placement) is unchanged; see the end of this file.
 
-## Shell (applies to all signed-in screens)
-- **Mobile bottom nav, 4 items:** Home · Groups · Approvals · Money. Approvals shows a gold count badge (outflow requests + loan releases waiting for *me*). Money = Savings + Loans + Wallet (`/money`, see savings.md). Notifications and Profile move to the Home header (bell, avatar).
-- **Desktop:** indigo-900 sidebar 288 px (logo, the same 4 items, "Operations" under a divider for ops/admin, user card at the bottom). Bell at top-right of content.
-- **Demo button:** desktop: a small "Demo" item at the bottom of the sidebar above the user card; mobile: in the profile sheet (tap avatar) and as a 40 px pill in the Home header **only** when `DEMO_MODE`. It never floats over content.
-- Old routes `/savings`, `/loans` keep working (redirect to `/money?tab=…`).
+**Goal:** in 3 seconds a member sees **their own money**, **their groups' money**, and **what they can do next**:
+send, pay a group, lend, and who has paid.
 
-## Layout
-Mobile, top to bottom:
-1. Header: avatar 44 (tap → profile sheet) · "Good afternoon" (14, ink-3) / first name (18/700) · bell 48 (red dot when unread).
-2. **Hero card** (indigo): label "My savings", `money-xl` total of the user's savings accounts, chip "Earning 7% a year · Flexi Save" (highest-rate open account; if none → chip "Start saving and earn interest"). Buttons: `accent` **Save** (opens Save sheet, M-Pesa) · `on-dark` **Withdraw**.
-   - If the personal wallet balance > 0, add a line under the chip: "Wallet KES 2,500 · Withdraw to M-Pesa →". If 0, don't show the wallet at all (fixes audit 2.1).
-3. **Needs you card** (gold), only when something needs me, highest priority first: approval needed → vote open in my group → loan repayment due within 7 days → KYC not verified. One card; if more items, caption "and 2 more" links to Approvals.
-4. **My groups**: heading + ghost "New group". One card per group: group avatar, name (truncate), "Role · N members", chevron; "Group wallet" + `money-lg` balance; right: current month + "4 of 5 paid" (pos-700, or gold-800 "2 of 5 paid" if < 50% after the 15th); progress bar. More than 3 groups → show 3 and "See all groups".
-5. **Recent activity**: up to 5 rows grouped by day, "See all" → notifications/transactions.
+Owner requirements covered: personal wallet balance · group wallets listed in order · send money to a person or a
+group · send to a group · lend to a peer on the lender's terms · group payment notifications (paid / not paid) ·
+more than one personal wallet.
 
-Desktop: two columns (1.15fr / 1fr). Left: hero, needs-you, groups. Right: recent activity (up to 8 rows).
+## Layout (mobile, top to bottom)
+
+1. **Header:** avatar 44 (opens Profile) · "Good afternoon" / first name · bell 48 (unread dot).
+2. **Wallet hero** (indigo, `money-xl`):
+   - Label = the selected wallet's name with a switcher, "**Main wallet ▾**". Tapping it opens the **wallet switcher sheet**: each personal wallet with its balance, then "All wallets" with the total, then **+ New wallet** (see `wallets.md`).
+   - Amount = that wallet's balance. Under it, in caption size: "All wallets **KES 32,500**" (only when there's more than one wallet).
+   - Buttons (row of 3): **Add money** (accent gold: M-Pesa deposit sheet) · **Send** (on-dark) · **Withdraw** (on-dark: to M-Pesa).
+   - Swipe left/right on the hero also changes the wallet (dots under the buttons show how many). Optional; the switcher is the accessible path.
+3. **Quick actions:** 4 equal 72 px tiles, each an icon in a tinted circle plus a label:
+   - **Send**: to a person or a group (`send-money.md`)
+   - **Pay a group**: shortcut to Send, with "Group" preselected (`send-money.md` §Group)
+   - **Lend**: peer-to-peer lending (`p2p-lend.md`)
+   - **Wallets**: the list of personal wallets (`wallets.md`)
+4. **Needs-you card** (gold, at most one; same rules as before, in this order): approval needed → loan offer to accept or decline → vote open (chair election or loan) → you haven't paid this period → peer-loan repayment due within 7 days → identity check pending.
+5. **Contributions this period** (the payment-status summary, `payment-status.md`): one row per group, "**Umoja Women Chama** · December · **4 of 5 paid** · You ✓ paid", with a progress bar. Tap opens the group's payment status. "You haven't paid" rows lead, in gold.
+6. **My groups**, listed **in order**:
+   1. groups that need your action (approval, vote, unpaid contribution),
+   2. then groups you pinned,
+   3. then the rest by most recent activity.
+
+   Each card: group avatar, name, your role, the **group wallet balance** (`money-lg`) and a status chip ("Active", "Choosing a chair", "Waiting for officials"). A long-press (or the ⋮ on desktop) offers **Pin to top**.
+7. **Recent activity:** your own movements across wallets, groups and peer loans, grouped by day. 5 rows, then "See all".
+
+**Desktop (≥ 1024):** two columns. Left (1.15fr): hero, quick actions, needs-you, contributions this period, my groups. Right: recent activity. The wallet switcher opens as a popover.
 
 ## Copy
-- Greeting by Nairobi time: Good morning (05–12), Good afternoon (12–17), Good evening (17–05).
-- Needs-you titles: "Approval needed" / "Vote on Brian's loan" / "Repayment due 9 Jan" / "Verify your identity to start".
+
+- Wallet hero empty: "KES 0" with the line "Add money with M-Pesa to send, pay your group or lend."
+- Quick action labels are exactly: **Send · Pay a group · Lend · Wallets**.
+- Group status chips: "Active" (pos) · "Choosing a chair" (gold) · "Waiting for officials" (gold) · "Closed" (sunken).
 
 ## States
-- **Loading:** skeleton hero (indigo-800 block with lighter bars), 1 group card, 3 rows.
-- **New user, unverified (Peter):** hero replaced with a gold-bordered card "Verify your identity" + `primary` "Verify now"; groups section shows empty state "Create or join a group" with two buttons.
-- **No groups:** empty state in place of the group list: "You're not in a group yet" · `primary` Create a group · `secondary` Join with a code.
-- **No savings:** hero shows `KES 0` and chip "Start saving and earn 7% a year"; Save stays primary.
-- **Error:** Error state for the whole page; partial failures show an inline retry row in that section only.
 
-## Data
-`/api/me`, `/api/savings` (sum of `accounts[].balance`), `/api/groups` (`balance`, `my_seat`, `member_count`, `awaiting_me`), `/api/approvals`, `/api/me/notifications`.
-**[API]** "4 of 5 paid this month" needs a per-group monthly contribution count (e.g. `paid_this_period`, `members_due`) on `/api/groups`. Until then hide the progress row.
+- **Loading:** a hero skeleton (indigo with lighter bars), 4 tile skeletons, 2 group cards.
+- **New user with no groups:** the My groups section becomes the empty state "You're not in a group yet": **Start a group** · ghost **Join with a link**. Contributions this period is hidden.
+- **Wallet balance failed to load:** the hero shows "We couldn't load your wallet" with **Try again** inside the hero (white text). Never show KES 0 on an error.
+- **Identity not verified:** Send, Lend and Add money are disabled, and the needs-you card reads "Finish verifying your identity to move money" → `/verify`.
+
+## API needs
+
+- **[API]** Several personal wallets per user (`wallets.md`). `GET /api/wallets` returns them in order, with balances and a total.
+- **[API]** Per-group contribution status for the current period: `paid_count`, `member_count`, `me_paid` and the period label (`payment-status.md`).
+- **[API]** A group sort key: needs-action flag, pinned flag, last activity. Pin and unpin are per user.
+- **[API]** Peer-loan offers in the needs-you feed.
 
 ## Acceptance checks
-- H1 At 360×800 the hero, needs-you card and first group card's name and balance are visible without scrolling.
-- H2 Wanjiku (has approved already) sees **no** approval card; Otieno sees "Approval needed · KES 8,000 welfare payout · Umoja" and tapping it opens that request.
-- H3 Group name never truncates when it fits in 2/3 of the width; the balance never truncates.
-- H4 Wallet row appears only when wallet balance > 0.
-- H5 Bottom nav has exactly 4 items with labels; Approvals badge equals the count on the Approvals screen.
-- H6 Desktop 1366: two columns, no element wider than 1152 px, Demo control not overlapping content.
+
+- H1 At 360 × 800 the hero, the 4 quick actions and the needs-you card are all visible without scrolling.
+- H2 The wallet switcher lists every personal wallet with its balance and the total. Switching updates the hero without reloading the page.
+- H3 Groups are ordered: needs-action, then pinned, then most recent activity. Pinning moves a group up straight away.
+- H4 "Contributions this period" shows the group, the period, "X of Y paid" and your own status. Unpaid groups come first.
+- H5 Quick actions open the right flow with the right preselection (Pay a group → Group tab).
+- H6 An error never shows KES 0.
+
+---
+
+## App shell (unchanged)
+
+4-item bottom nav **Home · Groups · Approvals · Money**, indigo sidebar on desktop, and the "WalletPro Lumina" wordmark rule in `system.md`. Demo tools go in the sidebar (desktop) and in Profile or the header pill (mobile).
