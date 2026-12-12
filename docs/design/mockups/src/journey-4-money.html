@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Journey 4 — Money: savings and loans</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="mockups.css">
+</head>
+<body class="bg-sunken p-10">
+<h1 class="text-title">Journey 4 · Money: savings and loans</h1>
+<p class="mt-1 text-ink-2">Money tab → savings and statement · loans, loan detail and borrowing. Specs: <code>screens/savings.md</code>, <code>screens/loans.md</code></p>
+<div class="mt-8 flex flex-wrap gap-10">
+
+<figure>
+<figcaption class="mb-3 font-bold">1 · Money → Savings</figcaption>
+<div id="j4-01-savings" class="relative h-[844px] w-[390px] overflow-hidden rounded-[36px] bg-canvas shadow-e3">
+  <!--STATUS-->
+  <div class="px-4 pt-3">
+    <h2 class="text-title">Money</h2>
+    <div class="mt-3 grid grid-cols-2 rounded-md bg-sunken p-1 text-small font-bold"><span class="grid h-10 place-items-center rounded-[10px] bg-surface shadow-e1">Savings</span><span class="grid h-10 place-items-center text-ink-3">Loans</span></div>
+    <section class="relative mt-4 overflow-hidden rounded-xl bg-brand-800 p-5 text-white shadow-e3">
+      <div class="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-brand-500/50 blur-3xl"></div>
+      <div class="relative"><p class="text-small text-brand-200">My savings</p><p class="mt-1 text-money-xl">KES 20,000</p>
+      <p class="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-caption text-gold-300"><i data-i="trending-up" class="h-4 w-4"></i>KES 116.44 interest earned this year</p>
+      <div class="mt-5 grid grid-cols-2 gap-3"><button class="flex h-12 items-center justify-center gap-2 rounded-md bg-gold-400 font-bold text-brand-950"><i data-i="plus"></i>Save</button><button class="flex h-12 items-center justify-center gap-2 rounded-md bg-white/10 font-semibold"><i data-i="arrow-up-right"></i>Withdraw</button></div></div>
+    </section>
+    <div class="mb-3 mt-5 flex items-center justify-between"><h3 class="text-heading">Accounts</h3><span class="flex items-center gap-1 text-small font-bold text-brand-600"><i data-i="plus" class="h-4 w-4"></i>Open account</span></div>
+    <article class="rounded-lg bg-surface p-4 shadow-e2">
+      <div class="flex items-center justify-between"><p class="font-bold">Flexi Save</p><span class="rounded-full bg-brand-50 px-2.5 py-0.5 text-caption font-bold text-brand-700">7% a year</span></div>
+      <p class="mt-1 text-money-lg">KES 20,000</p>
+      <p class="mt-1 text-small text-ink-2">Interest this month so far <b class="text-ink">KES 38.21</b> · paid 1 Jan</p>
+      <div class="mt-3 flex gap-2"><button class="flex h-10 flex-1 items-center justify-center rounded-md bg-mpesa text-small font-bold text-white">Save</button><button class="flex h-10 flex-1 items-center justify-center rounded-md bg-surface text-small font-bold shadow-e1">Withdraw</button><button class="flex h-10 flex-1 items-center justify-center text-small font-bold text-brand-600">Statement</button></div>
+    </article>
+  </div>
+  <!--FNAV:Money-->
+</div>
+</figure>
+
+<figure>
+<figcaption class="mb-3 font-bold">2 · Savings statement</figcaption>
+<div id="j4-02-statement" class="relative h-[844px] w-[390px] overflow-hidden rounded-[36px] bg-canvas shadow-e3">
+  <!--STATUS-->
+  <div class="flex items-center gap-1 px-2 pt-1"><button class="grid h-12 w-12 place-items-center"><i data-i="arrow-left" class="h-6 w-6"></i></button><p class="flex-1 text-heading">Flexi Save statement</p></div>
+  <div class="px-4 pt-2">
+    <button class="flex h-10 items-center gap-2 rounded-full bg-surface px-4 text-small font-semibold shadow-e1"><i data-i="calendar" class="h-4 w-4"></i>November 2026<i data-i="chevron-down" class="h-4 w-4 text-ink-3"></i></button>
+    <section class="mt-4 rounded-lg bg-surface p-4 shadow-e2 text-small">
+      <div class="flex justify-between py-1.5"><span class="text-ink-2">Opening balance</span><b>KES 15,000</b></div>
+      <div class="flex justify-between py-1.5"><span class="text-ink-2">Deposits</span><b class="text-pos-700">+KES 5,000</b></div>
+      <div class="flex justify-between py-1.5"><span class="text-ink-2">Withdrawals</span><b>KES 0</b></div>
+      <div class="flex justify-between py-1.5"><span class="text-ink-2">Interest (net)</span><b class="text-pos-700">+KES 78.20</b></div>
+      <div class="mt-2 flex justify-between border-t border-line pt-3 text-body"><b>Closing balance</b><b>KES 20,078.20</b></div>
+    </section>
+    <section class="mt-4 rounded-lg bg-gold-50 p-4 text-small">
+      <p class="font-bold">Interest for November</p>
+      <div class="mt-2 flex justify-between py-1"><span class="text-ink-2">Gross interest</span><b>KES 92.00</b></div>
+      <div class="flex justify-between py-1"><span class="text-ink-2">Withholding tax (15%)</span><b>−KES 13.80</b></div>
+      <div class="flex justify-between border-t border-gold-300 pt-2"><b>Net credited</b><b class="text-pos-700">KES 78.20</b></div>
+    </section>
+    <p class="mt-5 text-caption text-ink-3">Mon 2 Nov</p>
+    <div class="mt-2 flex items-center gap-3 rounded-lg bg-surface p-4 shadow-e1"><span class="grid h-10 w-10 place-items-center rounded-full bg-pos-50 text-pos-700"><i data-i="arrow-down-left"></i></span><div class="flex-1"><p class="font-semibold">Deposit</p><p class="text-caption text-ink-3">M-Pesa · 09:12</p></div><b class="text-pos-700">+KES 5,000</b></div>
+    <button class="mt-4 flex h-12 w-full items-center justify-center gap-2 font-bold text-brand-600"><i data-i="download" class="h-4 w-4"></i>Download PDF</button>
+  </div>
+</div>
+</figure>
+
+<figure>
+<figcaption class="mb-3 font-bold">3 · Money → Loans</figcaption>
+<div id="j4-03-loans" class="relative h-[844px] w-[390px] overflow-hidden rounded-[36px] bg-canvas shadow-e3">
+  <!--STATUS-->
+  <div class="px-4 pt-3">
+    <h2 class="text-title">Money</h2>
+    <div class="mt-3 grid grid-cols-2 rounded-md bg-sunken p-1 text-small font-bold"><span class="grid h-10 place-items-center text-ink-3">Savings</span><span class="grid h-10 place-items-center rounded-[10px] bg-surface shadow-e1">Loans</span></div>
+    <section class="relative mt-4 overflow-hidden rounded-xl bg-brand-800 p-5 text-white shadow-e3">
+      <div class="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-brand-500/50 blur-3xl"></div>
+      <div class="relative"><p class="text-small text-brand-200">You owe</p><p class="mt-1 text-money-xl">KES 7,052.91</p>
+      <p class="mt-2 text-small text-brand-100">Next payment <b class="text-white">KES 1,725.48</b> on 9 Jan</p>
+      <button class="mt-5 flex h-12 w-full items-center justify-center gap-3 rounded-md bg-mpesa font-bold text-white"><span class="rounded-sm bg-white px-1.5 py-0.5 text-[12px] font-extrabold text-mpesa">M-PESA</span>Repay</button></div>
+    </section>
+    <h3 class="mb-3 mt-5 text-heading">My loans</h3>
+    <article class="rounded-lg bg-surface p-4 shadow-e2">
+      <div class="flex items-center gap-3"><span class="grid h-10 w-10 place-items-center rounded-md bg-brand-600 text-small font-extrabold text-white">UW</span><div class="flex-1"><p class="font-bold">Stock for my vegetable stall</p><p class="text-caption text-ink-3">Umoja Women Chama · 12% a year</p></div><span class="rounded-full bg-pos-50 px-2.5 py-0.5 text-caption font-bold text-pos-700">Active</span></div>
+      <div class="mt-4 h-2 overflow-hidden rounded-full bg-sunken"><div class="h-full w-1/3 rounded-full bg-brand-600"></div></div>
+      <p class="mt-2 text-small text-ink-2"><b class="text-ink">KES 3,300</b> of KES 10,352.91 repaid</p>
+    </article>
+    <article class="mt-3 rounded-lg bg-surface p-4 shadow-e1">
+      <div class="flex items-center gap-3"><span class="grid h-10 w-10 place-items-center rounded-md bg-gold-400 text-small font-extrabold text-brand-950">JI</span><div class="flex-1"><p class="font-bold">School fees</p><p class="text-caption text-ink-3">Jamii Investment Club</p></div><span class="rounded-full bg-gold-50 px-2.5 py-0.5 text-caption font-bold text-gold-800">Members voting</span></div>
+    </article>
+  </div>
+  <!--FNAV:Money-->
+</div>
+</figure>
+
+<figure>
+<figcaption class="mb-3 font-bold">4 · Loan detail (schedule as a list)</figcaption>
+<div id="j4-04-loan" class="relative h-[844px] w-[390px] overflow-hidden rounded-[36px] bg-canvas shadow-e3">
+  <!--STATUS-->
+  <div class="flex items-center gap-1 px-2 pt-1"><button class="grid h-12 w-12 place-items-center"><i data-i="arrow-left" class="h-6 w-6"></i></button><p class="flex-1 text-heading">KES 10,000 loan</p><span class="mr-4 rounded-full bg-pos-50 px-2.5 py-0.5 text-caption font-bold text-pos-700">Active</span></div>
+  <div class="px-4 pt-2">
+    <section class="rounded-lg bg-surface p-4 shadow-e2">
+      <p class="text-small text-ink-3">Owed now</p><p class="text-money-lg">KES 7,052.91</p>
+      <div class="mt-3 h-2 overflow-hidden rounded-full bg-sunken"><div class="h-full w-1/3 rounded-full bg-brand-600"></div></div>
+      <p class="mt-2 text-small text-ink-2">Next: <b class="text-ink">KES 1,725.48</b> on 9 Jan 2027</p>
+    </section>
+    <button class="mt-3 flex h-14 w-full items-center justify-center gap-3 rounded-md bg-mpesa text-[17px] font-bold text-white shadow-e2"><span class="rounded-sm bg-white px-1.5 py-0.5 text-[12px] font-extrabold text-mpesa">M-PESA</span>Repay</button>
+    <div class="mt-3 grid grid-cols-2 gap-2 text-small">
+      <div class="rounded-md bg-surface p-3 shadow-e1"><p class="text-ink-3">Rate</p><p class="font-bold">12% a year, reducing</p></div>
+      <div class="rounded-md bg-surface p-3 shadow-e1"><p class="text-ink-3">Term</p><p class="font-bold">6 months</p></div>
+    </div>
+    <h3 class="mb-2 mt-5 text-heading">Repayments</h3>
+    <ul class="divide-y divide-line rounded-lg bg-surface shadow-e1">
+      <li class="flex items-center gap-3 px-4 py-3"><span class="grid h-8 w-8 place-items-center rounded-full bg-pos-500 text-white"><i data-i="check" class="h-4 w-4"></i></span><div class="flex-1"><p class="font-semibold">9 Dec 2026</p><p class="text-caption text-ink-3">Principal 1,609.39 · Interest 116.09</p></div><b>KES 1,725.48</b></li>
+      <li class="flex items-center gap-3 bg-gold-50 px-4 py-3"><span class="grid h-8 w-8 place-items-center rounded-full bg-gold-400 text-small font-bold text-brand-950">2</span><div class="flex-1"><p class="font-semibold">9 Jan 2027 <span class="text-caption text-gold-800">· next</span></p><p class="text-caption text-ink-3">Principal 1,625.48 · Interest 100.00</p></div><b>KES 1,725.48</b></li>
+      <li class="flex items-center gap-3 px-4 py-3"><span class="grid h-8 w-8 place-items-center rounded-full bg-sunken text-small font-bold text-ink-3">3</span><div class="flex-1"><p class="font-semibold">9 Feb 2027</p><p class="text-caption text-ink-3">Principal 1,641.73 · Interest 83.75</p></div><b>KES 1,725.48</b></li>
+    </ul>
+  </div>
+</div>
+</figure>
+
+<figure>
+<figcaption class="mb-3 font-bold">5 · Borrow with live eligibility</figcaption>
+<div id="j4-05-borrow" class="relative h-[844px] w-[390px] overflow-hidden rounded-[36px] bg-canvas shadow-e3">
+  <!--STATUS-->
+  <div class="flex items-center gap-1 px-2 pt-1"><button class="grid h-12 w-12 place-items-center"><i data-i="arrow-left" class="h-6 w-6"></i></button><p class="flex-1 text-heading">Borrow from Umoja</p></div>
+  <div class="px-4 pt-1">
+    <p class="text-small text-ink-2">12% a year on the reducing balance, up to 12 months.</p>
+    <div class="mt-4 flex h-16 items-center rounded-md border-[1.5px] border-brand-600 bg-surface px-4 ring-4 ring-brand-100"><span class="text-[18px] font-bold text-ink-3">KES</span><span class="ml-2 text-[26px] font-extrabold">8,000</span></div>
+    <div class="mt-3 flex items-center justify-between rounded-md bg-surface p-2 shadow-e1"><button class="grid h-12 w-12 place-items-center rounded-md bg-sunken"><i data-i="minus"></i></button><p class="font-bold">4 months</p><button class="grid h-12 w-12 place-items-center rounded-md bg-sunken"><i data-i="plus"></i></button></div>
+    <section class="mt-3 rounded-lg bg-brand-50 p-4"><p class="text-small text-brand-800">You’d repay about</p><p class="text-[22px] font-extrabold text-brand-900">KES 2,050 a month</p><p class="text-caption text-brand-800">Interest KES 201 · total KES 8,201 · first payment 9 Jan</p></section>
+    <ul class="mt-3 space-y-2 text-small">
+      <li class="flex items-center gap-2"><span class="grid h-6 w-6 place-items-center rounded-full bg-pos-500 text-white"><i data-i="check" class="h-3.5 w-3.5"></i></span>No other loan in this group</li>
+      <li class="flex items-center gap-2"><span class="grid h-6 w-6 place-items-center rounded-full bg-pos-500 text-white"><i data-i="check" class="h-3.5 w-3.5"></i></span>Within what you can borrow now: KES 78,500</li>
+    </ul>
+    <div class="mt-3 flex h-14 items-center rounded-md border-[1.5px] border-line bg-surface px-4">School fees for my daughter</div>
+    <label class="mt-3 flex items-start gap-3 rounded-md bg-sunken p-3 text-small"><span class="mt-0.5 h-6 w-6 shrink-0 rounded-sm border-2 bg-surface" style="border-color:rgb(var(--n-300))"></span><span>If this loan is 30+ days overdue, take the overdue amount from my savings. <span class="text-ink-3">Optional.</span></span></label>
+  </div>
+  <div class="absolute inset-x-0 bottom-0 px-4 pb-6"><button class="flex h-14 w-full items-center justify-center rounded-md bg-brand-700 text-[17px] font-bold text-white shadow-e2">Send to members for a vote</button><p class="mt-2 text-center text-caption text-ink-3">Members vote for 72 hours, then all 3 officials release it.</p></div>
+</div>
+</figure>
+
+</div>
+</body>
+</html>

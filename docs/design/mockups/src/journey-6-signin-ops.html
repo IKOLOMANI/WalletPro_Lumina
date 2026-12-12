@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Journey 6 — Sign in and operations</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="mockups.css">
+</head>
+<body class="bg-sunken p-10">
+<h1 class="text-title">Journey 6 · Sign in and the operations console</h1>
+<p class="mt-1 text-ink-2">Returning member signs in · ops/admin staff check the ledger, KYC, reconciliation and alerts (desktop-first). Specs: <code>screens/signup.md</code>, <code>system.md §6.5</code></p>
+<div class="mt-8 flex flex-wrap items-start gap-10">
+
+<figure>
+<figcaption class="mb-3 font-bold">1 · Sign in</figcaption>
+<div id="j6-01-signin" class="relative h-[844px] w-[390px] overflow-hidden rounded-[36px] bg-canvas shadow-e3">
+  <!--STATUS-->
+  <div class="px-6 pt-8">
+    <span class="grid h-12 w-12 place-items-center rounded-md bg-gold-400 text-brand-950"><i data-i="sun" class="h-7 w-7"></i></span>
+    <h2 class="mt-6 text-title">Welcome back</h2>
+    <p class="mt-1 text-ink-2">Sign in with your phone number and PIN.</p>
+    <label class="mt-6 block text-small font-semibold">Phone number</label>
+    <div class="mt-1.5 flex h-14 items-center rounded-md border-[1.5px] border-line bg-surface px-4 text-[18px] font-bold">0700 000 001</div>
+    <label class="mt-5 block text-small font-semibold">PIN</label>
+    <div class="mt-3 flex gap-5 pl-1"><span class="h-4 w-4 rounded-full bg-brand-700"></span><span class="h-4 w-4 rounded-full bg-brand-700"></span><span class="h-4 w-4 rounded-full bg-brand-700"></span><span class="h-4 w-4 rounded-full border-2" style="border-color:rgb(var(--n-300))"></span></div>
+  </div>
+  <div class="absolute inset-x-0 bottom-0 grid grid-cols-3 gap-y-1 px-8 pb-8 text-[24px] font-bold">
+    <button class="h-16">1</button><button class="h-16">2</button><button class="h-16">3</button>
+    <button class="h-16">4</button><button class="h-16">5</button><button class="h-16">6</button>
+    <button class="h-16">7</button><button class="h-16">8</button><button class="h-16">9</button>
+    <span></span><button class="h-16">0</button><button class="grid h-16 place-items-center text-ink-2"><i data-i="delete" class="h-7 w-7"></i></button>
+  </div>
+</div>
+</figure>
+
+<figure>
+<figcaption class="mb-3 font-bold">2 · Operations overview (desktop 1366)</figcaption>
+<div id="j6-02-ops" class="relative flex h-[860px] w-[1366px] overflow-hidden rounded-lg bg-canvas shadow-e3">
+  <aside class="flex w-64 shrink-0 flex-col bg-brand-950 px-4 py-6 text-white">
+    <div class="flex items-center gap-2.5 px-2"><span class="grid h-9 w-9 place-items-center rounded-md bg-gold-400 text-brand-950"><i data-i="sun" class="h-5 w-5"></i></span><div><p class="font-extrabold leading-tight">WalletPro</p><p class="text-caption text-brand-300">Operations</p></div></div>
+    <nav class="mt-8 flex flex-col gap-1 text-[15px] font-semibold">
+      <a class="flex h-11 items-center gap-3 rounded-md bg-white/10 px-3"><i data-i="layout-dashboard"></i>Overview</a>
+      <a class="flex h-11 items-center gap-3 rounded-md px-3 text-brand-200"><i data-i="id-card"></i>KYC review<span class="ml-auto rounded-full bg-gold-400 px-2 text-caption font-bold text-brand-950">1</span></a>
+      <a class="flex h-11 items-center gap-3 rounded-md px-3 text-brand-200"><i data-i="book-open"></i>Ledger</a>
+      <a class="flex h-11 items-center gap-3 rounded-md px-3 text-brand-200"><i data-i="git-compare"></i>Reconciliation</a>
+      <a class="flex h-11 items-center gap-3 rounded-md px-3 text-brand-200"><i data-i="siren"></i>Monitoring<span class="ml-auto rounded-full bg-neg-500 px-2 text-caption font-bold text-white">2</span></a>
+      <a class="flex h-11 items-center gap-3 rounded-md px-3 text-brand-200"><i data-i="package"></i>Products & rates</a>
+      <a class="flex h-11 items-center gap-3 rounded-md px-3 text-brand-200"><i data-i="settings"></i>Settings</a>
+      <a class="flex h-11 items-center gap-3 rounded-md px-3 text-brand-200"><i data-i="scroll-text"></i>Audit log</a>
+      <a class="flex h-11 items-center gap-3 rounded-md px-3 text-brand-200"><i data-i="message-square"></i>Messages</a>
+    </nav>
+    <a class="mt-auto flex h-11 items-center gap-3 rounded-md px-3 text-brand-200"><i data-i="arrow-left"></i>Back to app</a>
+  </aside>
+  <main class="flex-1 px-10 py-8">
+    <div class="flex items-end justify-between">
+      <div><h2 class="text-title">Overview</h2><p class="text-small text-ink-2">Every action here is restricted by role and written to the audit log.</p></div>
+      <p class="text-small text-ink-3">Updated 14:35 · David Kiprop (Admin)</p>
+    </div>
+    <section class="mt-6 flex items-center gap-4 rounded-xl bg-pos-500 p-5 text-white shadow-e2">
+      <span class="grid h-12 w-12 place-items-center rounded-full bg-white/20"><i data-i="scale" class="h-6 w-6"></i></span>
+      <div class="flex-1"><p class="text-heading">Ledger balanced</p><p class="text-small text-white/85">All entries sum to KES 0 · 0 wallet balance mismatches</p></div>
+      <button class="h-10 rounded-md bg-white/15 px-4 text-small font-bold">View ledger</button>
+    </section>
+    <div class="mt-5 grid grid-cols-4 gap-4">
+      <div class="rounded-lg bg-surface p-5 shadow-e1"><p class="text-small text-ink-3">Group funds</p><p class="text-money-lg">KES 180,000</p><p class="text-caption text-ink-3">wallets + pots</p></div>
+      <div class="rounded-lg bg-surface p-5 shadow-e1"><p class="text-small text-ink-3">Member funds</p><p class="text-money-lg">KES 35,000</p><p class="text-caption text-ink-3">savings + wallets</p></div>
+      <div class="rounded-lg bg-surface p-5 shadow-e1"><p class="text-small text-ink-3">Loans out</p><p class="text-money-lg">1</p><p class="text-caption text-ink-3">0 overdue 30+ days</p></div>
+      <div class="rounded-lg bg-surface p-5 shadow-e1"><p class="text-small text-ink-3">Users</p><p class="text-money-lg">8</p><p class="text-caption text-ink-3">7 verified · 2 groups</p></div>
+    </div>
+    <h3 class="mb-3 mt-7 text-heading">Needs attention</h3>
+    <div class="grid grid-cols-3 gap-4">
+      <a class="rounded-lg border border-gold-300 bg-gold-50 p-5"><div class="flex items-center gap-3"><span class="grid h-10 w-10 place-items-center rounded-full bg-gold-400 text-brand-950"><i data-i="id-card"></i></span><p class="font-bold">1 KYC to review</p></div><p class="mt-2 text-small text-ink-2">Peter Kariuki · failed automatic check 3 times</p><p class="mt-3 text-small font-bold text-brand-600">Review →</p></a>
+      <a class="rounded-lg border border-neg-500/30 bg-neg-50 p-5"><div class="flex items-center gap-3"><span class="grid h-10 w-10 place-items-center rounded-full bg-neg-500 text-white"><i data-i="siren"></i></span><p class="font-bold">2 open alerts</p></div><p class="mt-2 text-small text-ink-2">Large transaction · Otieno Ochieng · KES 120,000</p><p class="mt-3 text-small font-bold text-brand-600">Investigate →</p></a>
+      <a class="rounded-lg bg-surface p-5 shadow-e1"><div class="flex items-center gap-3"><span class="grid h-10 w-10 place-items-center rounded-full bg-pos-50 text-pos-700"><i data-i="git-compare"></i></span><p class="font-bold">Reconciliation clear</p></div><p class="mt-2 text-small text-ink-2">0 unmatched M-Pesa lines · 1 payout awaiting approval</p><p class="mt-3 text-small font-bold text-brand-600">Open →</p></a>
+    </div>
+  </main>
+</div>
+</figure>
+
+</div>
+</body>
+</html>
