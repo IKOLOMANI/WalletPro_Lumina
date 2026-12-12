@@ -5,7 +5,7 @@ import { useSearchParams } from 'react-router-dom';
 import { get, post, put } from '@/lib/api';
 import { date, dateTime, kes, KIND_LABEL, pct } from '@/lib/format';
 import { useAction, useMe, useToast } from '@/lib/hooks';
-import { Alert, Badge, Button, Card, EmptyState, Field, Input, Sheet, Skeleton, SkeletonList, Stat, Tabs, cx } from '@/components/ui';
+import { Alert, Badge, Button, Card, EmptyState, ErrorState, Field, Input, Sheet, Skeleton, SkeletonList, Stat, Tabs, cx } from '@/components/ui';
 
 type Tab = 'overview' | 'kyc' | 'transactions' | 'recon' | 'alerts' | 'products' | 'settings' | 'audit' | 'messages';
 
@@ -67,7 +67,7 @@ export default function OpsPage() {
   const [params, setParams] = useSearchParams();
   const { data: me } = useMe();
   const tab = (params.get('tab') as Tab) || (location.pathname.endsWith('/recon') ? 'recon' : 'overview');
-  const { data: ov, dataUpdatedAt } = useQuery<any>({ queryKey: ['ops-overview'], queryFn: () => get('/api/ops/overview'), refetchInterval: 15000 });
+  const { data: ov, dataUpdatedAt, isError: ovError, error: ovErr, refetch: ovRefetch, isFetching: ovFetching } = useQuery<any>({ queryKey: ['ops-overview'], queryFn: () => get('/api/ops/overview'), refetchInterval: 15000 });
   const go = (t: Tab) => setParams({ tab: t }, { replace: true });
   const section = SECTIONS.find((s) => s.value === tab);
   return (
@@ -86,7 +86,7 @@ export default function OpsPage() {
             {dataUpdatedAt > 0 && <p className="text-caption text-ink-3">Updated {new Date(dataUpdatedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })} · {me?.user.full_name}</p>}
           </div>
           <div role="tabpanel" aria-labelledby={`ops-tab-${tab}`}>
-            {tab === 'overview' && <Overview ov={ov} onGo={go} />}
+            {tab === 'overview' && (ovError && !ov ? <Card><ErrorState title="We couldn't load the overview" error={ovErr} onRetry={() => ovRefetch()} retrying={ovFetching} home={false} /></Card> : <Overview ov={ov} onGo={go} />)}
             {tab === 'kyc' && <Kyc />}
             {tab === 'transactions' && <Ledger />}
             {tab === 'recon' && <Recon />}
@@ -161,7 +161,9 @@ function Overview({ ov, onGo }: { ov: any; onGo: (t: Tab) => void }) {
 function Kyc() {
   const qc = useQueryClient();
   const toast = useToast();
-  const { data, isLoading } = useQuery<{ items: any[]; recent: any[] }>({ queryKey: ['ops-kyc'], queryFn: () => get('/api/ops/kyc') });
+  const { data, isLoading, isError, error: loadError, refetch, isFetching } = useQuery<{ items: any[]; recent: any[] }>({ queryKey: ['ops-kyc'], queryFn: () => get('/api/ops/kyc') });
+  const failed = isError && !data;
+  const errorCard = <Card><ErrorState title="We couldn't load the KYC queue" error={loadError} onRetry={() => refetch()} retrying={isFetching} home={false} /></Card>;
   const [deciding, setDeciding] = useState<{ user: any; decision: 'approve' | 'reject' } | null>(null);
   const [reason, setReason] = useState('');
   const [ids, setIds] = useState<Record<string, string>>({});
@@ -178,10 +180,11 @@ function Kyc() {
       qc.invalidateQueries();
     }
   };
+  if (failed) return errorCard;
   if (isLoading) return <Card><SkeletonList rows={4} /></Card>;
   return (
     <div className="space-y-3">
-      {!data?.items.length && <Card><EmptyState title="Queue is empty">Users land here after 3 failed automatic checks.</EmptyState></Card>}
+      {!data?.items.length && <Card><EmptyState title="No KYC to review">Users land here after 3 failed automatic checks.</EmptyState></Card>}
       {data?.items.map((u) => (
         <Card key={u.id} className="p-4">
           <div className="flex items-start justify-between gap-3">
@@ -220,7 +223,9 @@ function Ledger() {
   const toast = useToast();
   const { data: me } = useMe();
   const [search, setSearch] = useState('');
-  const { data, isLoading } = useQuery<{ items: any[] }>({ queryKey: ['ops-tx', search], queryFn: () => get(`/api/ops/transactions?search=${encodeURIComponent(search)}`) });
+  const { data, isLoading, isError, error: loadError, refetch, isFetching } = useQuery<{ items: any[] }>({ queryKey: ['ops-tx', search], queryFn: () => get(`/api/ops/transactions?search=${encodeURIComponent(search)}`) });
+  const failed = isError && !data;
+  const errorCard = <Card><ErrorState title="We couldn't load the ledger" error={loadError} onRetry={() => refetch()} retrying={isFetching} home={false} /></Card>;
   const [rev, setRev] = useState<any>(null);
   const [reason, setReason] = useState('');
   const { busy, error, run } = useAction();
@@ -236,7 +241,7 @@ function Ledger() {
   return (
     <div className="space-y-3">
       <Input placeholder="Search description, M-Pesa ref or group" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search ledger" />
-      {isLoading ? <Card><SkeletonList rows={4} /></Card> : (
+      {failed ? errorCard : isLoading ? <Card><SkeletonList rows={4} /></Card> : (
         <Card className="divide-y divide-line">
           {data?.items.map((t) => (
             <div key={t.id} className="flex items-center gap-3 px-4 py-3 text-sm">
@@ -264,7 +269,9 @@ function Ledger() {
 function Recon() {
   const qc = useQueryClient();
   const toast = useToast();
-  const { data, isLoading } = useQuery<any>({ queryKey: ['ops-recon'], queryFn: () => get('/api/ops/recon') });
+  const { data, isLoading, isError, error: loadError, refetch, isFetching } = useQuery<any>({ queryKey: ['ops-recon'], queryFn: () => get('/api/ops/recon') });
+  const failed = isError && !data;
+  const errorCard = <Card><ErrorState title="We couldn't load reconciliation" error={loadError} onRetry={() => refetch()} retrying={isFetching} home={false} /></Card>;
   const [busy, setBusy] = useState(false);
   const [resolving, setResolving] = useState<any>(null);
   const [text, setText] = useState('');
@@ -285,6 +292,7 @@ function Recon() {
     setText('');
     qc.invalidateQueries();
   };
+  if (failed) return errorCard;
   if (isLoading) return <Card><SkeletonList rows={4} /></Card>;
   const last = data.runs[0];
   const label: Record<string, string> = { missing_in_ledger: 'On partner statement, not in ledger', missing_at_partner: 'In ledger, not on partner statement', amount_mismatch: 'Amounts differ' };
@@ -310,7 +318,7 @@ function Recon() {
             </div>
           ))}
         </Card>
-      ) : <Card><EmptyState title="No exceptions">Ledger and partner statements agree.</EmptyState></Card>}
+      ) : <Card><EmptyState title="Nothing to reconcile">Ledger and partner statements agree.</EmptyState></Card>}
       <Sheet open={!!resolving} onClose={() => setResolving(null)} title={`Resolve ${resolving?.receipt ?? ''}`}>
         <Field label="What was done">{(id) => <Input id={id} value={text} onChange={(e) => setText(e.target.value)} placeholder="Confirmed with Safaricom; credited manually" autoFocus />}</Field>
         <Button className="mt-4" block disabled={text.trim().length < 5} onClick={resolve}>Mark resolved</Button>
@@ -322,7 +330,9 @@ function Recon() {
 function Alerts() {
   const qc = useQueryClient();
   const toast = useToast();
-  const { data, isLoading } = useQuery<{ items: any[] }>({ queryKey: ['ops-alerts'], queryFn: () => get('/api/ops/alerts') });
+  const { data, isLoading, isError, error: loadError, refetch, isFetching } = useQuery<{ items: any[] }>({ queryKey: ['ops-alerts'], queryFn: () => get('/api/ops/alerts') });
+  const failed = isError && !data;
+  const errorCard = <Card><ErrorState title="We couldn't load alerts" error={loadError} onRetry={() => refetch()} retrying={isFetching} home={false} /></Card>;
   const [acting, setActing] = useState<{ alert: any; kind: 'str' | 'dismiss' } | null>(null);
   const [text, setText] = useState('');
   const { busy, error, run } = useAction();
@@ -336,10 +346,11 @@ function Alerts() {
     }
   };
   const ruleLabel: Record<string, string> = { LARGE_TRANSACTION: 'Large transaction', NEW_ACCOUNT_LARGE: 'Large amount, new account', RAPID_CONTRIBUTIONS: 'Many contributions in an hour' };
+  if (failed) return errorCard;
   if (isLoading) return <Card><SkeletonList rows={4} /></Card>;
   return (
     <div className="space-y-3">
-      {!data?.items.length && <Card><EmptyState title="No alerts">Rules flag unusual activity here for review.</EmptyState></Card>}
+      {!data?.items.length && <Card><EmptyState title="No open alerts">Rules flag unusual activity here for review.</EmptyState></Card>}
       {data?.items.map((a) => (
         <Card key={a.id} className="p-4">
           <div className="flex items-start justify-between gap-2">
@@ -372,7 +383,9 @@ function Products() {
   const qc = useQueryClient();
   const toast = useToast();
   const { data: me } = useMe();
-  const { data, isLoading } = useQuery<{ products: any[] }>({ queryKey: ['ops-products'], queryFn: () => get('/api/admin/products') });
+  const { data, isLoading, isError, error: loadError, refetch, isFetching } = useQuery<{ products: any[] }>({ queryKey: ['ops-products'], queryFn: () => get('/api/admin/products') });
+  const failed = isError && !data;
+  const errorCard = <Card><ErrorState title="We couldn't load products" error={loadError} onRetry={() => refetch()} retrying={isFetching} home={false} /></Card>;
   const [rateFor, setRateFor] = useState<any>(null);
   const [newProduct, setNewProduct] = useState(false);
   const [f, setF] = useState({ rate: '', from: '' });
@@ -393,6 +406,7 @@ function Products() {
       qc.invalidateQueries();
     }
   };
+  if (failed) return errorCard;
   if (isLoading) return <Card><SkeletonList rows={4} /></Card>;
   return (
     <div className="space-y-3">
@@ -445,8 +459,11 @@ function Settings() {
   const qc = useQueryClient();
   const toast = useToast();
   const { data: me } = useMe();
-  const { data, isLoading } = useQuery<{ items: { key: string; value: any; updated_at: string }[] }>({ queryKey: ['ops-settings'], queryFn: () => get('/api/admin/settings') });
+  const { data, isLoading, isError, error: loadError, refetch, isFetching } = useQuery<{ items: { key: string; value: any; updated_at: string }[] }>({ queryKey: ['ops-settings'], queryFn: () => get('/api/admin/settings') });
+  const failed = isError && !data;
+  const errorCard = <Card><ErrorState title="We couldn't load settings" error={loadError} onRetry={() => refetch()} retrying={isFetching} home={false} /></Card>;
   const isAdmin = me?.user.roles.includes('admin');
+  if (failed) return errorCard;
   if (isLoading || !data) return <Card><SkeletonList rows={4} /></Card>;
   const v = Object.fromEntries(data.items.map((i) => [i.key, i.value]));
   const save = async (key: string, value: unknown) => {
@@ -488,7 +505,9 @@ function Settings() {
 
 function Audit() {
   const [entity, setEntity] = useState('');
-  const { data, isLoading } = useQuery<{ items: any[] }>({ queryKey: ['ops-audit', entity], queryFn: () => get(`/api/ops/audit${entity ? `?entity=${entity}` : ''}`) });
+  const { data, isLoading, isError, error: loadError, refetch, isFetching } = useQuery<{ items: any[] }>({ queryKey: ['ops-audit', entity], queryFn: () => get(`/api/ops/audit${entity ? `?entity=${entity}` : ''}`) });
+  const failed = isError && !data;
+  const errorCard = <Card><ErrorState title="We couldn't load the audit log" error={loadError} onRetry={() => refetch()} retrying={isFetching} home={false} /></Card>;
   const entities = ['', 'ledger_transactions', 'outflow_requests', 'approvals', 'group_members', 'official_seats', 'groups', 'loans', 'kyc_reviews', 'savings_product_rates', 'platform_settings', 'users'];
   return (
     <div className="space-y-3">
@@ -496,7 +515,7 @@ function Audit() {
         {entities.map((e) => <option key={e} value={e}>{e || 'All entities'}</option>)}
       </select>
       <p className="text-caption text-ink-2">Append-only: the database rejects any update or delete on this log.</p>
-      {isLoading ? <Card><SkeletonList rows={4} /></Card> : (
+      {failed ? errorCard : isLoading ? <Card><SkeletonList rows={4} /></Card> : (
         <Card className="divide-y divide-line">
           {data?.items.map((a) => (
             <details key={a.id} className="px-4 py-2.5 text-sm">
@@ -514,7 +533,10 @@ function Audit() {
 }
 
 function Messages() {
-  const { data, isLoading } = useQuery<{ items: any[] }>({ queryKey: ['ops-messages'], queryFn: () => get('/api/ops/messages'), refetchInterval: 5000 });
+  const { data, isLoading, isError, error: loadError, refetch, isFetching } = useQuery<{ items: any[] }>({ queryKey: ['ops-messages'], queryFn: () => get('/api/ops/messages'), refetchInterval: 5000 });
+  const failed = isError && !data;
+  const errorCard = <Card><ErrorState title="We couldn't load messages" error={loadError} onRetry={() => refetch()} retrying={isFetching} home={false} /></Card>;
+  if (failed) return errorCard;
   if (isLoading) return <Card><SkeletonList rows={4} /></Card>;
   return (
     <div className="space-y-2">
