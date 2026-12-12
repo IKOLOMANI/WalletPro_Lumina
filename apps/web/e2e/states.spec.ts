@@ -81,3 +81,24 @@ for (const [tab, api, title, empty] of [
     await expect(alert).toBeHidden();
   });
 }
+
+// Sign-in (spec I1–I3): one "Phone number or email" field, passcode auto-submits on the 4th digit,
+// and an unknown account gets exactly the wrong-passcode message.
+test('Sign in: unknown account reads like a wrong passcode; email is accepted by the field', async ({ page }) => {
+  await page.goto('/signin');
+  const id = page.getByLabel('Phone number or email');
+  await id.fill('0799999990');
+  await expect(id).toHaveValue('0799 999 990');
+  await page.getByLabel('Passcode').fill('4826'); // no click: submits on the 4th digit
+  await expect(page.getByText("That passcode isn't right.", { exact: false })).toBeVisible();
+  await expect(page.getByText(/no account|not found|not registered/i)).toHaveCount(0);
+  await expect(page).toHaveURL(/signin/);
+
+  await id.fill('wanjiku@example.com');
+  await expect(id).toHaveValue('wanjiku@example.com');
+  await page.getByLabel('Passcode').fill('4826');
+  // [API] Until login takes { identifier }, an email gets a clear "use your phone" message; after, the same wrong-passcode text.
+  await expect(page.getByText(/Signing in with email isn't switched on yet|That passcode isn't right/)).toBeVisible();
+  await expect(page).toHaveURL(/signin/);
+  await expectAccessible(page, 'Sign in error');
+});

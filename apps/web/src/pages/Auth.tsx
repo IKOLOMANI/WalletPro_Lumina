@@ -5,9 +5,13 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { post } from '@/lib/api';
 import { phone as fmtPhone } from '@/lib/format';
 import { useAction, useHealth, useMe } from '@/lib/hooks';
+import { identifierKind, signInError, weakPasscode } from '@/lib/passcode';
 import { Logo } from '@/components/AppShell';
 import { PersonaList, SmsInbox } from '@/components/DemoPanel';
 import { Button, ButtonLink, Card, ErrorState, Field, Input, cx } from '@/components/ui';
+
+/** Names as on the national ID: letters (any script), spaces, apostrophes and hyphens; 2–40 characters. */
+const NAME_RE = /^[\p{L}][\p{L} '’-]{0,38}[\p{L}]$/u;
 
 const TRUST: [typeof Smartphone, string][] = [
   [Smartphone, 'Contribute with M-Pesa. Everyone sees it instantly.'],
@@ -87,6 +91,34 @@ function PhoneField({ value, onChange, error, hint }: { value: string; onChange:
   );
 }
 
+/** One field for "Phone number or email": formats as a phone until it sees an @. */
+function IdentifierField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const email = identifierKind(value) === 'email' || /[a-z]/i.test(value);
+  return (
+    <Field label="Phone number or email">
+      {(id, aria) => (
+        <Input
+          {...aria}
+          id={id}
+          type="text"
+          inputMode={email || !value ? 'email' : 'tel'}
+          autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
+          placeholder="0712 345 678 or you@example.com"
+          value={value}
+          onChange={(e) => {
+            const v = e.target.value;
+            onChange(identifierKind(v) === 'email' || /[a-z]/i.test(v) ? v.trim() : formatPhoneInput(v));
+          }}
+          required
+          autoFocus
+        />
+      )}
+    </Field>
+  );
+}
+
 /** 4 large dots over a real numeric input (labelled, so screen readers and autofill work). */
 function PinDots({ label, value, onChange, autoFocus, autoComplete, error }: { label: string; value: string; onChange: (v: string) => void; autoFocus?: boolean; autoComplete: string; error?: string | null }) {
   return (
@@ -154,7 +186,7 @@ export function Welcome() {
           <ButtonLink to="/signup" size="lg" block>Create an account</ButtonLink>
           <ButtonLink to={`/signin${next ? `?next=${encodeURIComponent(next)}` : ''}`} size="lg" variant="secondary" block>Sign in</ButtonLink>
         </div>
-        {health?.demoMode && <DemoPersonas note="Pick a persona to explore. Every PIN is 1357." />}
+        {health?.demoMode && <DemoPersonas note="Pick a persona to explore. Every passcode is 1357." />}
       </div>
     </div>
   );
@@ -237,29 +269,50 @@ export function SignIn() {
   const qc = useQueryClient();
   const [params] = useSearchParams();
   const { data: health } = useHealth();
-  const [phone, setPhone] = useState('');
+  const [identifier, setIdentifier] = useState('');
   const [pin, setPin] = useState('');
-  const { busy, error, run } = useAction();
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    const r = await run(() => post('/api/auth/login', { phone: phone.replace(/\s/g, ''), pin }));
-    if (r) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const submit = async (code = pin) => {
+    if (busy || code.length !== 4 || !identifier.trim()) return;
+    const kind = identifierKind(identifier);
+    // [API] The new contract takes { identifier, pin }; phones keep the current { phone, pin } until it lands.
+    const body = kind === 'email' ? { identifier: identifier.trim().toLowerCase(), pin: code } : { phone: identifier.replace(/\s/g, ''), pin: code };
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await post<{ step: string }>('/api/auth/login', body);
       await qc.resetQueries();
       nav(afterAuth(r.step, params.get('next')));
+    } catch (e) {
+      setError(signInError(e, kind));
+      setPin('');
+    } finally {
+      setBusy(false);
     }
   };
   return (
-    <AuthFrame back="/welcome" title="Welcome back" subtitle="Sign in with your phone number and PIN.">
-      <form onSubmit={submit} className="space-y-5">
-        <PhoneField value={phone} onChange={setPhone} />
-        <PinDots label="4-digit PIN" value={pin} onChange={setPin} autoComplete="current-password" error={error} />
-        <Button type="submit" block size="lg" loading={busy} disabled={pin.length !== 4}>Sign in</Button>
+    <AuthFrame back="/welcome" title="Welcome back" subtitle="Sign in with your phone number or email.">
+      <form onSubmit={(e) => { e.preventDefault(); submit(); }} className="space-y-5">
+        <IdentifierField value={identifier} onChange={(v) => { setIdentifier(v); setError(null); }} />
+        <PinDots
+          label="Passcode"
+          value={pin}
+          onChange={(v) => {
+            setPin(v);
+            setError(null);
+            if (v.length === 4) submit(v); // auto-submit on the 4th digit
+          }}
+          autoComplete="current-password"
+          error={error}
+        />
+        <Button type="submit" block size="lg" loading={busy} disabled={pin.length !== 4 || !identifier.trim()}>Sign in</Button>
         <p className="text-center text-small text-ink-2">
           New here?{' '}
           <Link className="inline-flex min-h-12 items-center font-bold text-brand-600" to="/signup">Create an account</Link>
         </p>
       </form>
-      {health?.demoMode && <DemoPersonas note="Phones 0700 000 001 to 008, PIN 1357. Or tap one:" />}
+      {health?.demoMode && <DemoPersonas note="Phones 0700 000 001 to 008, passcode 1357. Or tap one:" />}
     </AuthFrame>
   );
 }
@@ -283,15 +336,19 @@ export function ProfileStep() {
   const nav = useNavigate();
   const qc = useQueryClient();
   const { data: me, isLoading } = useMe();
-  const [f, setF] = useState({ fullName: '', nationalId: '', dob: '', email: '' });
+  const [f, setF] = useState({ firstName: '', surname: '', otherNames: '', nationalId: '', dob: '', email: '' });
   const [consents, setConsents] = useState({ terms: false, privacy: false, kycProcessing: false, marketing: false });
   const { busy, error, run, setError } = useAction();
   if (!isLoading && !me) return <Navigate to="/welcome" replace />;
   const dateOfBirth = isoDate(f.dob);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    const bad = (['firstName', 'surname', 'otherNames'] as const).find((k) => f[k].trim() && !NAME_RE.test(f[k].trim()));
+    if (bad) return setError('Names can use letters, spaces, apostrophes and hyphens, 2 to 40 characters each.');
     if (!dateOfBirth) return setError('Enter your date of birth as dd/mm/yyyy.');
-    const r = await run(() => post('/api/auth/profile', { fullName: f.fullName, nationalId: f.nationalId, dateOfBirth, email: f.email, consents }));
+    // [API] Until the profile endpoint takes separate names, send them joined as the ID shows them.
+    const fullName = [f.firstName, f.otherNames, f.surname].map((x) => x.trim()).filter(Boolean).join(' ');
+    const r = await run(() => post('/api/auth/profile', { fullName, firstName: f.firstName.trim(), surname: f.surname.trim(), otherNames: f.otherNames.trim() || undefined, nationalId: f.nationalId, dateOfBirth, email: f.email, consents }));
     if (r) {
       qc.removeQueries({ queryKey: ['me'] }); // fetch fresh onboarding step before routing
       nav(afterAuth(r.step, null));
@@ -307,9 +364,11 @@ export function ProfileStep() {
     </label>
   );
   return (
-    <AuthFrame title="About you" subtitle="Use the details on your national ID. We check them to keep every group safe." step={[2, 3]}>
+    <AuthFrame title="What's your name?" subtitle="Use the names on your national ID. We check them." step={[2, 3]}>
       <form onSubmit={submit} className="space-y-5">
-        <Field label="Full name">{(id, aria) => <Input {...aria} id={id} autoComplete="name" value={f.fullName} onChange={(e) => setF({ ...f, fullName: e.target.value })} required />}</Field>
+        <Field label="First name">{(id, aria) => <Input {...aria} id={id} autoComplete="given-name" value={f.firstName} onChange={(e) => setF({ ...f, firstName: e.target.value })} minLength={2} maxLength={40} required />}</Field>
+        <Field label="Surname">{(id, aria) => <Input {...aria} id={id} autoComplete="family-name" value={f.surname} onChange={(e) => setF({ ...f, surname: e.target.value })} minLength={2} maxLength={40} required />}</Field>
+        <Field label="Other names (optional)">{(id, aria) => <Input {...aria} id={id} autoComplete="additional-name" value={f.otherNames} onChange={(e) => setF({ ...f, otherNames: e.target.value })} maxLength={40} />}</Field>
         <Field label="National ID number" hint={<span className="flex items-center gap-1"><Lock className="h-3.5 w-3.5" aria-hidden />Stored encrypted. Each ID can only be registered once.</span>}>
           {(id, aria) => <Input {...aria} id={id} inputMode="numeric" value={f.nationalId} onChange={(e) => setF({ ...f, nationalId: e.target.value.replace(/\D/g, '') })} required />}
         </Field>
@@ -336,9 +395,20 @@ export function PinStep() {
   const [pin, setPin] = useState('');
   const [confirm, setConfirm] = useState('');
   const { busy, error, run, setError } = useAction();
+  const [weak, setWeak] = useState<string | null>(null);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (pin !== confirm) return setError('The PINs do not match.');
+    // [API] Also reject the birth year once /api/me returns the date of birth.
+    const why = weakPasscode(pin);
+    if (why) {
+      setWeak(why);
+      setConfirm('');
+      return;
+    }
+    if (pin !== confirm) {
+      setConfirm('');
+      return setError("The passcodes don't match. Try again.");
+    }
     const r = await run(() => post('/api/auth/pin', { pin }));
     if (r) {
       qc.removeQueries({ queryKey: ['me'] }); // fetch fresh onboarding step before routing
@@ -346,11 +416,11 @@ export function PinStep() {
     }
   };
   return (
-    <AuthFrame title="Create a PIN" subtitle="You'll use this 4-digit PIN to sign in. Avoid 1234 or repeated digits." step={[3, 3]}>
+    <AuthFrame title="Create a passcode" subtitle="You'll use these 4 numbers to sign in. It isn't your M-Pesa PIN." step={[3, 3]}>
       <form onSubmit={submit} className="space-y-5">
-        <PinDots label="New PIN" value={pin} onChange={setPin} autoComplete="new-password" autoFocus />
-        <PinDots label="Confirm PIN" value={confirm} onChange={(v) => { setConfirm(v); setError(null); }} autoComplete="new-password" error={error} />
-        <Button type="submit" block size="lg" loading={busy} disabled={pin.length !== 4 || confirm.length !== 4}>Set PIN</Button>
+        <PinDots label="New passcode" value={pin} onChange={(v) => { setPin(v); setWeak(null); }} autoComplete="new-password" autoFocus error={weak} />
+        <PinDots label="Confirm passcode" value={confirm} onChange={(v) => { setConfirm(v); setError(null); }} autoComplete="new-password" error={error} />
+        <Button type="submit" block size="lg" loading={busy} disabled={pin.length !== 4 || confirm.length !== 4}>Set passcode</Button>
       </form>
     </AuthFrame>
   );
