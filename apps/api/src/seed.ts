@@ -50,8 +50,9 @@ export async function seed() {
     for (const p of people) {
       const u = await one(
         c,
-        `insert into users (phone, full_name, first_name, surname, email, email_verified_at, national_id_hash, national_id_enc, national_id_last4, date_of_birth, pin_hash, kyc_status, kyc_attempts, roles)
-         values ($1,$2,$3,$4,$5, case when $5::text is null then null else app_now() end,$6,$7,$8,'1990-05-14',$9,$10,$11,$12) returning id`,
+        `insert into users (phone, full_name, first_name, surname, email, email_verified_at, national_id_hash, national_id_enc, national_id_last4, date_of_birth, pin_hash, kyc_status, kyc_attempts, roles,
+                            id_check_status, id_checked_at, biometrics_prompted_at)
+         values ($1,$2,$3,$4,$5, case when $5::text is null then null else app_now() end,$6,$7,$8,'1990-05-14',$9,$10,$11,$12, 'matched', app_now(), app_now()) returning id`,
         [p.phone, p.name, ...splitName(p.name), (p as any).email ?? null, hashNationalId(p.id), encryptPii(p.id), p.id.slice(-4), pin, (p as any).kyc ?? 'verified', (p as any).kyc ? 3 : 1, p.roles],
       );
       ids[p.key] = u.id;
