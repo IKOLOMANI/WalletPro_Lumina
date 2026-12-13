@@ -35,7 +35,5 @@ export function signInError(e: unknown, kind: 'email' | 'phone'): string {
     return `That passcode isn't right.${left}`;
   }
   if (e.code === 'EMAIL_NOT_VERIFIED') return "Verify your email first. We've sent a new code.";
-  // [API] Until /api/auth/login accepts { identifier } the server rejects an email as an invalid phone.
-  if (kind === 'email' && e.status === 400) return "Signing in with email isn't switched on yet. Use your phone number for now.";
   return e.message;
 }

@@ -92,10 +92,13 @@ function PhoneField({ value, onChange, error, hint }: { value: string; onChange:
 }
 
 /** One field for "Phone number or email": formats as a phone until it sees an @. */
+// [API] Remove once POST /api/auth/login accepts { identifier } (Platform's identity PR).
+const EMAIL_NOT_YET = "Signing in with email isn't switched on yet. Use your phone number for now.";
+
 function IdentifierField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const email = identifierKind(value) === 'email' || /[a-z]/i.test(value);
   return (
-    <Field label="Phone number or email">
+    <Field label="Phone number or email" hint={identifierKind(value) === 'email' ? EMAIL_NOT_YET : undefined}>
       {(id, aria) => (
         <Input
           {...aria}
@@ -274,10 +277,10 @@ export function SignIn() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const submit = async (code = pin) => {
-    if (busy || code.length !== 4 || !identifier.trim()) return;
     const kind = identifierKind(identifier);
-    // [API] The new contract takes { identifier, pin }; phones keep the current { phone, pin } until it lands.
-    const body = kind === 'email' ? { identifier: identifier.trim().toLowerCase(), pin: code } : { phone: identifier.replace(/\s/g, ''), pin: code };
+    if (busy || code.length !== 4 || !identifier.trim() || kind === 'email') return; // email: see EMAIL_NOT_YET
+    // [API] Switch to { identifier, pin } (phone or email) when Platform's login change lands.
+    const body = { phone: identifier.replace(/\s/g, ''), pin: code };
     setBusy(true);
     setError(null);
     try {
@@ -306,7 +309,7 @@ export function SignIn() {
           autoComplete="current-password"
           error={error}
         />
-        <Button type="submit" block size="lg" loading={busy} disabled={pin.length !== 4 || !identifier.trim()}>Sign in</Button>
+        <Button type="submit" block size="lg" loading={busy} disabled={pin.length !== 4 || !identifier.trim() || identifierKind(identifier) === 'email'}>Sign in</Button>
         <p className="text-center text-small text-ink-2">
           New here?{' '}
           <Link className="inline-flex min-h-12 items-center font-bold text-brand-600" to="/signup">Create an account</Link>

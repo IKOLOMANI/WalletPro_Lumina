@@ -96,9 +96,10 @@ test('Sign in: unknown account reads like a wrong passcode; email is accepted by
 
   await id.fill('wanjiku@example.com');
   await expect(id).toHaveValue('wanjiku@example.com');
+  // [API] Until login takes { identifier }, an @ shows a "use your phone" hint under the field and nothing is sent.
+  await expect(page.getByText("Signing in with email isn't switched on yet. Use your phone number for now.")).toBeVisible();
   await page.getByLabel('Passcode').fill('4826');
-  // [API] Until login takes { identifier }, an email gets a clear "use your phone" message; after, the same wrong-passcode text.
-  await expect(page.getByText(/Signing in with email isn't switched on yet|That passcode isn't right/)).toBeVisible();
+  await expect(page.getByText("That passcode isn't right.", { exact: false })).toHaveCount(0);
   await expect(page).toHaveURL(/signin/);
   await expectAccessible(page, 'Sign in error');
 });
