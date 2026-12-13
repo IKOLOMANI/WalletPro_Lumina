@@ -99,15 +99,23 @@ export async function seed() {
     const r = await createOutflow(c, { groupId: g.id, createdBy: ids.wanjiku, kind: 'payout_mpesa', amount: 800000, reason: "Welfare support: Amina's mother's hospital bill", recipientPhone: '+254700000003' });
     await q(c, `insert into approvals (request_id, seat, user_id, decision) values ($1,'chairperson',$2,'approve')`, [r.id, ids.wanjiku]);
 
-    // Second group still waiting for its officials, to show activation.
-    const g2 = await one(c, `insert into groups (name, purpose, contribution_amount, contribution_frequency, created_by) values ('Jamii Investment Club','Pooling money to buy land as a group.',1000000,'monthly',$1) returning id`, [ids.brian]);
+    // Second group, still forming (create-group.md): Brian founded it and has no seat. Members are
+    // electing the Chair: Grace is standing, Otieno was nominated by Brian and accepted, and
+    // Otieno has voted. Signing in as Brian or Grace shows the ballot.
+    const g2 = await one(c, `insert into groups (name, purpose, contribution_amount, contribution_frequency, due_day, created_by) values ('Jamii Investment Club','Pooling money to buy land as a group.',1000000,'monthly',5,$1) returning id`, [ids.brian]);
     const w2 = await one(c, `insert into accounts (kind, name, owner_group_id) values ('group_wallet','Jamii Investment Club wallet',$1) returning id`, [g2.id]);
     await q(c, `update groups set wallet_account_id = $2 where id = $1`, [g2.id, w2.id]);
     for (const k of ['brian', 'grace', 'otieno']) await q(c, `insert into group_members (group_id, user_id) values ($1,$2)`, [g2.id, ids[k]]);
     for (const s of SEATS) await q(c, `insert into official_seats (group_id, seat) values ($1,$2)`, [g2.id, s]);
-    await q(c, `update official_seats set user_id = $2, status = 'accepted', nominated_at = app_now(), accepted_at = app_now() where group_id = $1 and seat = 'chairperson'`, [g2.id, ids.brian]);
-    await q(c, `update official_seats set user_id = $2, status = 'nominated', nominated_at = app_now() where group_id = $1 and seat = 'treasurer'`, [g2.id, ids.grace]);
     await q(c, `insert into group_loan_rules (group_id, annual_rate_bps, method, max_term_months, penalty_monthly_bps, updated_by) values ($1,1200,'reducing',12,200,$2)`, [g2.id, ids.brian]);
+    const el = await one(
+      c,
+      `insert into proposals (group_id, kind, seat, created_by, phase, nominations_close_at, closes_at)
+       values ($1,'elect_chair','chairperson',$2,'voting', app_now() - interval '1 hour', app_now() + interval '72 hours') returning id`,
+      [g2.id, ids.brian],
+    );
+    await q(c, `insert into election_candidates (proposal_id, user_id, nominated_by, status, responded_at) values ($1,$2,$2,'accepted',app_now()), ($1,$3,$4,'accepted',app_now())`, [el.id, ids.grace, ids.otieno, ids.brian]);
+    await q(c, `insert into election_ballots (proposal_id, round, voter_id, candidate_id) values ($1, 1, $2, $3)`, [el.id, ids.otieno, ids.grace]);
 
     // Wanjiku's personal savings.
     const acct = await one(c, `insert into accounts (kind, name, owner_user_id) values ('savings','Wanjiku Kamau: Flexi Save',$1) returning id`, [ids.wanjiku]);
