@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, CheckCircle2, Copy, LifeBuoy, Share2, Smartphone, XCircle } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ApiError, get, post } from '@/lib/api';
-import { formatAmountInput, kes, phone } from '@/lib/format';
+import { formatAmountInput, kes, maskedPhone, phone } from '@/lib/format';
 import { useAction, useHealth, useMe, useToast } from '@/lib/hooks';
 import { useWallet, type Withdrawal } from '@/lib/wallet';
 import { StkSheet, type Checkout } from '@/components/Mpesa';
@@ -164,7 +164,7 @@ function BankDeposit() {
         {d.swift && <CopyRow label="SWIFT" value={d.swift} />}
         <CopyRow label="Reference" value={ref} reference />
       </Card>
-      <p className="text-small text-ink-2"><strong className="text-ink">Always use your wallet number as the reference</strong>, or we can't match your money to your wallet. {d.note ?? "We'll send you an SMS when it lands."}</p>
+      <p className="text-small text-ink-2"><strong className="text-ink">Always use your wallet number as the reference</strong>, or we can't match your money to your wallet. {(d.note ?? '').split(/(?<=\.)\s+/).filter((x) => x && !/reference/i.test(x)).join(' ') || "We'll send you an SMS when it lands."}</p>
       <div className="grid grid-cols-2 gap-3">
         <Button onClick={async () => toast((await copyText(all)) ? 'Bank details copied' : "Couldn't copy. The details are on screen.", 'brand')} className={canShare ? '' : 'col-span-2'}><Copy className="h-5 w-5" aria-hidden /> Copy all details</Button>
         {canShare && <Button variant="secondary" onClick={() => navigator.share({ title: 'Add money to my WalletPro wallet', text: all }).catch(() => undefined)}><Share2 className="h-5 w-5" aria-hidden /> Share</Button>}
@@ -405,7 +405,7 @@ export function WithdrawalStatusSheet({ withdrawal, onClose, onRetry }: { withdr
           <p className="text-center text-heading">{money(w.amount)} sent to {w.method === 'mpesa' ? 'your M-Pesa' : 'your bank'}</p>
           <Card className="divide-y divide-line px-4">
             <Row label="Amount">{money(w.amount)}</Row>
-            <Row label="To">{w.destination}</Row>
+            <Row label="To">{w.method === 'mpesa' ? maskedPhone(w.destination) : w.destination}</Row>
             {w.receipt && <Row label={w.method === 'mpesa' ? 'M-Pesa receipt' : 'Bank reference'}>{w.receipt}</Row>}
             <Row label="Our reference">{w.ref}</Row>
             {w.completedAt && <Row label="Date">{new Date(w.completedAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Nairobi' })}</Row>}
@@ -413,7 +413,7 @@ export function WithdrawalStatusSheet({ withdrawal, onClose, onRetry }: { withdr
           </Card>
           <Button block size="lg" onClick={onClose}>Done</Button>
           {'share' in navigator && (
-            <Button variant="ghost" block onClick={() => navigator.share({ title: 'WalletPro receipt', text: `${money(w.amount)} sent to ${w.destination}. Receipt ${w.receipt ?? w.ref}.` }).catch(() => undefined)}>
+            <Button variant="ghost" block onClick={() => navigator.share({ title: 'WalletPro receipt', text: `${money(w.amount)} sent to ${w.method === 'mpesa' ? maskedPhone(w.destination) : w.destination}. Receipt ${w.receipt ?? w.ref}.` }).catch(() => undefined)}>
               <Share2 className="h-4 w-4" aria-hidden /> Share receipt
             </Button>
           )}
