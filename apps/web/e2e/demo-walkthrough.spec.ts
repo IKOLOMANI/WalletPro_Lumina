@@ -286,6 +286,16 @@ test('6. Sign up live: OTP from the on-screen SMS inbox → profile → passcode
   await page.getByLabel('6-digit code').fill(code);
   await page.getByRole('button', { name: 'Verify' }).click();
 
+  // Step 2: email, confirmed with a code from the demo inbox (spec S3).
+  await expect(page.getByRole('heading', { name: "What's your email?" })).toBeVisible();
+  await page.getByLabel('Email').fill('akinyi.otieno@example.com');
+  await page.getByRole('button', { name: 'Send code' }).click();
+  await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
+  const mail = page.locator('li').filter({ hasText: /\b\d{6}\b/ }).first();
+  await expect(mail).toBeVisible();
+  const emailCode = (await mail.innerText()).match(/\b(\d{6})\b/)![1];
+  await page.getByLabel('6-digit code').fill(emailCode); // submits on the 6th digit
+
   await expect(page.getByRole('heading', { name: "What's your name?" })).toBeVisible();
   await expectAccessible(page, 'Profile step');
   await page.getByLabel('First name').fill('Akinyi');
@@ -325,6 +335,14 @@ test('6. Sign up live: OTP from the on-screen SMS inbox → profile → passcode
   // Wait for the passcode to be saved (the app routes away from this step) before navigating,
   // otherwise /verify can load first and bounce back to an empty passcode form.
   await expect(page.getByRole('heading', { name: 'Create a passcode' })).toBeHidden();
+  expect(await page.evaluate(() => sessionStorage.getItem('walletpro.signup.birthYear'))).toBeNull(); // forgotten once set
+  // Headless Chromium has no platform authenticator, so the biometrics step is skipped (spec S6)
+  // and the success screen lists what's done and what's pending (spec S7).
+  await expect(page.getByRole('heading', { name: "You're all set, Akinyi" })).toBeVisible();
+  await expect(page.getByText('Email verified')).toBeVisible();
+  await expect(page.getByText('Biometrics off, turn on in Profile')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Finish verifying your identity' })).toBeVisible();
+  await expectAccessible(page, 'Sign-up success');
 
   await page.goto('/verify');
   await expect(page.getByRole('heading', { name: 'Verify your identity' })).toBeVisible();
