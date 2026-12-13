@@ -467,7 +467,7 @@ export async function overdueAndOffset(): Promise<{ flagged: number; offsets: nu
           ],
         });
         await allocateRepayment(c, l.id, take, 'savings_offset', txnId);
-        await notify(c, [l.borrower_id, ...(await officialIds(c, l.group_id))], { kind: 'loan', title: 'Savings used to clear arrears', body: `${kes(take)} was moved from ${s.name} to the overdue loan, as agreed when the loan was taken.`, link: `/loans/${l.id}` });
+        await notify(c, [l.borrower_id, ...(await officialIds(c, l.group_id))], { kind: 'loan', title: s.name === 'your wallet' ? 'Wallet used to clear arrears' : 'Savings used to clear arrears', body: `${kes(take)} was moved from ${s.name} to the overdue loan, as agreed when the loan was taken.`, link: `/loans/${l.id}` });
         need -= take;
         offsets++;
       }
