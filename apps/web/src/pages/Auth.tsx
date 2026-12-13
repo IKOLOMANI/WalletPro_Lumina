@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ChevronDown, Lock, ShieldCheck, Smartphone, TrendingUp } from 'lucide-react';
+import { ArrowLeft, ChevronDown, Lock, ShieldCheck, Smartphone, Wallet } from 'lucide-react';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { post } from '@/lib/api';
@@ -16,7 +16,7 @@ const NAME_RE = /^[\p{L}][\p{L} '’-]{0,38}[\p{L}]$/u;
 const TRUST: [typeof Smartphone, string][] = [
   [Smartphone, 'Contribute with M-Pesa. Everyone sees it instantly.'],
   [ShieldCheck, 'No money leaves without all three officials.'],
-  [TrendingUp, 'Your savings earn interest and stay yours.'],
+  [Wallet, 'Your own wallet: add money and withdraw by M-Pesa or bank.'],
 ];
 
 function TrustPoints() {

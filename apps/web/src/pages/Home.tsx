@@ -1,14 +1,14 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowDownLeft, ArrowUpRight, Bell, CalendarClock, ChevronRight, Clock, Hand, IdCard, Mail, Plus, ShieldCheck, TrendingUp, Users, Vote } from 'lucide-react';
+import { ArrowDownLeft, Bell, CalendarClock, ChevronRight, Clock, Hand, IdCard, Mail, Plus, ShieldCheck, Users, Vote } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import DemoPanel from '@/components/DemoPanel';
-import { StkSheet, type Checkout } from '@/components/Mpesa';
 import { get, post } from '@/lib/api';
-import { dayLabel, greeting, kes, maskPhonesIn, pct, SEAT_LABEL, time } from '@/lib/format';
+import { dayLabel, greeting, kes, maskPhonesIn, SEAT_LABEL, time } from '@/lib/format';
 import { useClock, useHealth, useMe, useToast } from '@/lib/hooks';
-import { Avatar, Badge, Button, ButtonLink, Card, EmptyState, ErrorState, GroupAvatar, HeroCard, HeroSkeleton, ListIcon, ListItem, Money, NeedsYouCard, Skeleton, SkeletonList } from '@/components/ui';
-import { MoveSheet, type Account } from './Savings';
+import { Avatar, Badge, Button, ButtonLink, Card, EmptyState, ErrorState, GroupAvatar, ListIcon, ListItem, Money, NeedsYouCard, Skeleton, SkeletonList } from '@/components/ui';
+import { WithdrawSheet } from '@/components/WalletSheets';
+import { WalletHero } from '@/components/WalletCard';
 
 export type GroupRow = { id: string; name: string; purpose: string; status: string; balance: number; my_seat: string | null; member_count: number; awaiting_me: number };
 type Invite = { id: string; group_name: string; invited_by: string; expires_at: string };
@@ -149,21 +149,14 @@ export default function Home() {
   const { data: me } = useMe();
   const { data: health } = useHealth();
   const groups = useQuery<{ groups: GroupRow[]; invitations: Invite[] }>({ queryKey: ['groups'], queryFn: () => get('/api/groups') });
-  const savings = useQuery<{ accounts: Account[]; products: { name: string; annual_rate_bps: number }[]; wallet: { balance: number } }>({ queryKey: ['savings'], queryFn: () => get('/api/savings') });
   const approvals = useQuery<{ items: Approval[] }>({ queryKey: ['approvals'], queryFn: () => get('/api/approvals') });
   const loans = useQuery<{ items: LoanItem[] }>({ queryKey: ['loans'], queryFn: () => get('/api/loans') });
   const notes = useQuery<{ items: Note[] }>({ queryKey: ['notifications'], queryFn: () => get('/api/me/notifications') });
-  const [sheet, setSheet] = useState<{ kind: 'deposit' | 'wallet'; account?: Account } | null>(null);
-  const [checkout, setCheckout] = useState<Checkout | null>(null);
+  const [sheet, setSheet] = useState<'add' | 'withdraw' | null>(null);
 
   const first = me?.user.full_name?.split(' ')[0];
   const kyc = me?.user.kyc_status;
   const unread = me?.unreadNotifications ?? 0;
-  const accounts = savings.data?.accounts ?? [];
-  const total = accounts.reduce((s, a) => s + a.balance, 0);
-  const best = [...accounts].sort((a, b) => b.annual_rate_bps - a.annual_rate_bps)[0];
-  const bestRate = Math.max(0, ...(savings.data?.products ?? []).map((p) => p.annual_rate_bps));
-  const wallet = savings.data?.wallet.balance ?? 0;
   const groupList = groups.data?.groups ?? [];
 
   return (
@@ -195,43 +188,20 @@ export default function Home() {
 
       <div className="grid gap-5 lg:grid-cols-[1.15fr_1fr] lg:gap-8">
         <div className="min-w-0 space-y-5">
-          {/* Hero: my savings, or the verify prompt for an unverified user */}
+          {/* Hero: my wallet as a card (SCRUM-104), or the verify prompt for an unverified user */}
           {kyc && kyc !== 'verified' ? (
             <Card className="border border-gold-300 bg-gold-50 p-5">
               <div className="flex items-start gap-4">
                 <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-gold-400 text-brand-950"><ShieldCheck className="h-6 w-6" aria-hidden /></span>
                 <div>
                   <p className="text-heading">{kyc === 'in_review' ? 'Your identity is being reviewed' : 'Verify your identity'}</p>
-                  <p className="mt-1 text-small text-ink-2">{kyc === 'in_review' ? 'We will let you know within 1 business day.' : 'Needed before you can join a group, save or move money.'}</p>
+                  <p className="mt-1 text-small text-ink-2">{kyc === 'in_review' ? 'We will let you know within 1 business day.' : 'Needed before you can join a group or move money.'}</p>
                 </div>
               </div>
               {kyc !== 'in_review' && <ButtonLink to="/verify" block className="mt-4">Verify now</ButtonLink>}
             </Card>
-          ) : savings.isPending ? (
-            <HeroSkeleton />
-          ) : savings.isError ? (
-            <Card><ErrorState title="We couldn't load your savings" error={savings.error} onRetry={() => savings.refetch()} retrying={savings.isFetching} home={false} /></Card>
           ) : (
-            <HeroCard label="My savings">
-              <Money cents={total} size="xl" className="mt-1 block" />
-              <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-caption text-gold-300">
-                <TrendingUp className="h-4 w-4" aria-hidden />
-                {best ? `Earning ${pct(best.annual_rate_bps)} a year · ${best.product}` : `Start saving and earn ${pct(bestRate)} a year`}
-              </p>
-              {wallet > 0 && (
-                <button type="button" onClick={() => setSheet({ kind: 'wallet' })} className="mt-3 flex min-h-12 items-center gap-1 text-small text-brand-200 hover:text-white">
-                  Wallet {kes(wallet)} · Withdraw to M-Pesa <ChevronRight className="h-4 w-4" aria-hidden />
-                </button>
-              )}
-              <div className="mt-6 grid grid-cols-2 gap-3">
-                {best ? (
-                  <Button variant="accent" onClick={() => setSheet({ kind: 'deposit', account: best })}><Plus className="h-5 w-5" aria-hidden /> Save</Button>
-                ) : (
-                  <ButtonLink to="/money" variant="accent"><Plus className="h-5 w-5" aria-hidden /> Save</ButtonLink>
-                )}
-                <ButtonLink to="/money" variant="on-dark"><ArrowUpRight className="h-5 w-5" aria-hidden /> Withdraw</ButtonLink>
-              </div>
-            </HeroCard>
+            <WalletHero onAdd={() => setSheet('add')} onWithdraw={() => setSheet('withdraw')} />
           )}
 
           <NeedsYou approvals={approvals.data?.items ?? []} loans={loans.data?.items ?? []} kyc={kyc} />
@@ -287,8 +257,8 @@ export default function Home() {
         </section>
       </div>
 
-      {sheet && <MoveSheet sheet={sheet} onClose={() => setSheet(null)} onCheckout={(c) => { setSheet(null); setCheckout(c); }} />}
-      <StkSheet checkout={checkout} onClose={() => setCheckout(null)} title="Save with M-Pesa" />
+      {/* [API] The Add money sheet follows Integrations' contract. */}
+      <WithdrawSheet open={sheet === 'withdraw'} onClose={() => setSheet(null)} />
     </div>
   );
 }

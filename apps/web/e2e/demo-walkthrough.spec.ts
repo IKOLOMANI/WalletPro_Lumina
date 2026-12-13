@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { advanceClock, closeSheet, expectAccessible, openDemo, openGroup, openMoney, signIn, switchTo } from './helpers';
+import { advanceClock, closeSheet, expectAccessible, openDemo, openGroup, openWallet, signIn, walletBalance, switchTo } from './helpers';
 
 /**
  * docs/DEMO.md, step by step, at phone and desktop sizes. Steps depend on each other
@@ -25,7 +25,7 @@ const availableKes = async (p: Page) => {
 test('1. The group: home, wallet, contribute KES 5,000 through simulated M-Pesa', async () => {
   await signIn(page, 'wanjiku');
   await expect(page.getByText('Umoja Women Chama').first()).toBeVisible();
-  await expect(page.getByText('My savings')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'My wallet' })).toBeVisible(); // the wallet card, not savings (SCRUM-104)
   await expectAccessible(page, 'Home');
 
   await openGroup(page);
@@ -146,7 +146,7 @@ test('3.2 Loan release: all three officials approve in Approvals', async () => {
 
 test('3.3 Brian sees his schedule and repays with M-Pesa', async () => {
   await switchTo(page, 'brian');
-  await openMoney(page, 'Loans');
+  await openWallet(page, 'Loans');
   const loan = page.getByRole('link', { name: /School fees/ });
   await expect(loan.getByText('Active')).toBeVisible({ timeout: 20_000 });
   await loan.click();
@@ -194,7 +194,7 @@ test('4.2–4.3 +31 days: request Expired; +65 days: Grace overdue, penalties, s
   await advanceClock(page, '+65 days');
 
   await switchTo(page, 'grace');
-  await openMoney(page, 'Loans');
+  await openWallet(page, 'Loans');
   const loan = page.getByRole('link', { name: /vegetable stall/i });
   await expect(loan.getByText('30+ days overdue')).toBeVisible();
   await loan.click();
@@ -207,20 +207,32 @@ test('4.2–4.3 +31 days: request Expired; +65 days: Grace overdue, penalties, s
   await expect(page.getByText(/From savings \(consented offset\) · penalties KES [\d,.]+ → interest KES [\d,.]+ → principal/).first()).toBeVisible();
 });
 
-test('4.4 Wanjiku: Flexi Save statement for last month shows gross, 15% tax, net', async () => {
+/**
+ * No savings in the screen's own UI: nav, headings, tabs, the wallet card and its actions.
+ * [API] Old notifications in the demo seed still mention Flexi Save; once Integrations reseeds
+ * (SCRUM-104 AC1) this can check the whole page.
+ */
+async function noSavingsUi(page: Page) {
+  const savings = /savings|\bsave\b|% a year/i;
+  for (const role of ['heading', 'tab', 'navigation'] as const) await expect(page.getByRole(role, { name: savings })).toHaveCount(0);
+  await expect(page.getByRole('navigation').first()).not.toContainText(savings);
+  await expect(page.getByRole('region', { name: 'My wallet' })).not.toContainText(savings);
+  await expect(page.getByRole('button', { name: 'Add money' }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Withdraw' }).first()).toBeVisible();
+}
+
+test('4.4 Wanjiku: My wallet card matches the API; no personal savings anywhere (SCRUM-104 AT1)', async () => {
   await switchTo(page, 'wanjiku');
-  await openMoney(page, 'Savings');
-  await expectAccessible(page, 'Savings');
-  const flexi = page.locator('div.p-4', { hasText: 'Flexi Save' }).first();
-  await flexi.getByRole('link', { name: 'Statement' }).click();
-  await expect(page.getByRole('heading', { name: /statement/i })).toBeVisible();
-  // Month chip → month sheet → the previous month (second in the list).
-  await page.getByRole('button', { name: /^Month:/ }).click();
-  await page.getByRole('dialog', { name: 'Statement month' }).locator('li button').nth(1).click();
-  await expect(page.getByText('Gross')).toBeVisible();
-  await expect(page.getByText('Tax (15%)')).toBeVisible();
-  await expect(page.getByText('Net credited')).toBeVisible();
-  await expectAccessible(page, 'Statement');
+  const kes = (c: number) => `KES ${(c / 100).toLocaleString('en-KE', { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
+  const balance = await walletBalance(page);
+  await page.goto('/');
+  const card = page.getByRole('region', { name: 'My wallet' });
+  await expect(card).toContainText(kes(balance));
+  await noSavingsUi(page);
+  await openWallet(page, 'My wallet');
+  await expect(page.getByRole('region', { name: 'My wallet' })).toContainText(kes(balance));
+  await noSavingsUi(page);
+  await expectAccessible(page, 'Wallet');
 });
 
 test('5. Operations console as David: overview, KYC review, STR, reconciliation, audit log', async () => {

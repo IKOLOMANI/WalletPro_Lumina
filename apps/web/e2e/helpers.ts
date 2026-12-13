@@ -66,11 +66,18 @@ export async function closeSheet(page: Page) {
   await expect(page.getByRole('dialog')).toHaveCount(0);
 }
 
-/** Bottom nav / sidebar → Money, then its Savings or Loans tab (Savings and Loans live in Money). */
-export async function openMoney(page: Page, tab: 'Savings' | 'Loans') {
-  await page.getByRole('link', { name: 'Money', exact: true }).first().click();
+/** Bottom nav / sidebar → Wallet, then its My wallet or Loans tab (SCRUM-104: Money became Wallet). */
+export async function openWallet(page: Page, tab: 'My wallet' | 'Loans') {
+  await page.getByRole('link', { name: 'Wallet', exact: true }).first().click();
   await page.getByRole('tab', { name: tab }).click();
   await expect(page.getByRole('tab', { name: tab })).toHaveAttribute('aria-selected', 'true');
+}
+
+/** The wallet balance the API reports (cents). [API] GET /api/wallet, else today's /api/savings wallet. */
+export async function walletBalance(page: Page): Promise<number> {
+  const r = await page.request.get('/api/wallet');
+  if (r.ok()) return (await r.json()).balance;
+  return (await (await page.request.get('/api/savings')).json()).wallet.balance;
 }
 
 export async function openGroup(page: Page, name = 'Umoja Women Chama') {
