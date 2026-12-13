@@ -22,7 +22,7 @@ export function useAction() {
 import { ApiError, get } from './api';
 
 export type Me = {
-  user: { id: string; phone: string; full_name: string | null; first_name?: string | null; surname?: string | null; email: string | null; email_verified?: boolean; passkeys?: number; national_id_last4: string | null; kyc_status: string; kyc_attempts: number; roles: string[] };
+  user: { id: string; phone: string; full_name: string | null; first_name?: string | null; surname?: string | null; email: string | null; email_verified?: boolean; passkeys?: number; national_id_last4: string | null; date_of_birth?: string | null; kyc_status: string; kyc_attempts: number; roles: string[] };
   stage: 'registration' | 'full';
   step: 'profile' | 'pin' | 'kyc' | 'done';
   unreadNotifications: number;

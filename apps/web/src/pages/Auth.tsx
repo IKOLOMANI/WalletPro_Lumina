@@ -5,7 +5,7 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError, get, post } from '@/lib/api';
 import { phone as fmtPhone } from '@/lib/format';
 import { useAction, useHealth, useMe } from '@/lib/hooks';
-import { identifierKind, signInError, weakPasscode } from '@/lib/passcode';
+import { forgetBirthYear, identifierKind, rememberBirthYear, signInError, typedBirthYear, weakPasscode } from '@/lib/passcode';
 import { biometricsAvailable, biometricsName, deviceHasPasskey, registerPasskey, signInWithPasskey, wasCancelled } from '@/lib/passkeys';
 import { Logo } from '@/components/AppShell';
 import { PersonaList, SmsInbox } from '@/components/DemoPanel';
@@ -13,6 +13,13 @@ import { Button, ButtonLink, Card, ErrorState, Field, Input, cx } from '@/compon
 
 /** Names as on the national ID: letters (any script), spaces, apostrophes and hyphens; 2–40 characters. */
 const NAME_RE = /^[\p{L}][\p{L} '’-]{0,38}[\p{L}]$/u;
+
+function birthYearOf(dob: string | null | undefined): string | null {
+  if (!dob) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(dob)) return dob.slice(0, 4);
+  const d = new Date(dob); // a timestamp: read the year in Nairobi, not UTC (1 Jan would slip a year)
+  return Number.isNaN(d.getTime()) ? null : new Intl.DateTimeFormat('en-GB', { year: 'numeric', timeZone: 'Africa/Nairobi' }).format(d);
+}
 
 const TRUST: [typeof Smartphone, string][] = [
   [Smartphone, 'Contribute with M-Pesa. Everyone sees it instantly.'],
@@ -388,6 +395,7 @@ export function ProfileStep() {
     const r = await run(() => post('/api/auth/profile', { firstName: f.firstName.trim(), surname: f.surname.trim(), nationalId: f.nationalId, dateOfBirth, consents }));
     if (r) {
       qc.removeQueries({ queryKey: ['me'] }); // fetch fresh onboarding step before routing
+      rememberBirthYear(dateOfBirth.slice(0, 4));
       nav(afterAuth(r.step, null));
     }
   };
@@ -429,12 +437,14 @@ export function PinStep() {
   const qc = useQueryClient();
   const [pin, setPin] = useState('');
   const [confirm, setConfirm] = useState('');
+  const { data: me } = useMe();
   const { busy, error, run, setError } = useAction();
   const [weak, setWeak] = useState<string | null>(null);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    // [API] Also reject the birth year once /api/me returns the date of birth.
-    const why = weakPasscode(pin);
+    // The birth year: as typed on the profile step, else from /api/me (e.g. after a restart).
+    const typed = typedBirthYear();
+    const why = weakPasscode(pin, typed ?? birthYearOf(me?.user.date_of_birth));
     if (why) {
       setWeak(why);
       setConfirm('');
@@ -447,6 +457,7 @@ export function PinStep() {
     const r = await run(() => post('/api/auth/pin', { pin }));
     if (r) {
       qc.removeQueries({ queryKey: ['me'] }); // fetch fresh onboarding step before routing
+      forgetBirthYear();
       nav('/onboarding/biometrics');
     }
   };

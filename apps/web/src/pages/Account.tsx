@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { get, post } from '@/lib/api';
 import { date, dayLabel, maskPhonesIn, phone, time } from '@/lib/format';
 import { useClock, useHealth, useMe, useToast } from '@/lib/hooks';
+import { forgetBirthYear } from '@/lib/passcode';
 import { biometricsAvailable, biometricsName, listPasskeys, registerPasskey, removePasskey, wasCancelled } from '@/lib/passkeys';
 import DemoPanel from '@/components/DemoPanel';
 import { Avatar, Badge, Button, ButtonAnchor, Card, EmptyState, ErrorState, ListIcon, ListItem, Sheet, SkeletonList, cx } from '@/components/ui';
@@ -114,6 +115,7 @@ export function ProfilePage() {
   const [privacy, setPrivacy] = useState(false);
   const signOut = async () => {
     await post('/api/auth/logout');
+    forgetBirthYear();
     qc.setQueryData(['me'], null);
     await qc.resetQueries();
     nav('/welcome');

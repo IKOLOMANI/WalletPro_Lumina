@@ -39,3 +39,28 @@ export function signInError(e: unknown, kind: 'email' | 'phone'): string {
   if (e.code === 'EMAIL_NOT_VERIFIED') return "Verify your email first. We've sent a new code.";
   return e.message;
 }
+
+/** The birth year typed on the profile step, so the passcode step can refuse it (spec S5). Per tab only. */
+const DOB_YEAR = 'walletpro.signup.birthYear';
+export function rememberBirthYear(year: string) {
+  try {
+    sessionStorage.setItem(DOB_YEAR, year);
+  } catch {
+    /* private mode: the passcode step falls back to /api/me */
+  }
+}
+export function typedBirthYear(): string | null {
+  try {
+    return sessionStorage.getItem(DOB_YEAR);
+  } catch {
+    return null;
+  }
+}
+/** Forget it once the passcode is set, and on sign-out. */
+export function forgetBirthYear() {
+  try {
+    sessionStorage.removeItem(DOB_YEAR);
+  } catch {
+    /* nothing stored */
+  }
+}

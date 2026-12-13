@@ -313,6 +313,19 @@ test('6. Sign up live: OTP from the on-screen SMS inbox → profile → passcode
   await page.getByLabel('Confirm passcode').fill('1234');
   await page.getByRole('button', { name: 'Set passcode' }).click();
   await expect(page.getByText('Choose a harder passcode.', { exact: false })).toBeVisible();
+  // The birth year (born 1994) is refused too: first as typed on the profile step, then from
+  // /api/me after a reload, which is what someone resuming sign-up later would hit.
+  for (const reload of [false, true]) {
+    if (reload) {
+      await page.evaluate(() => sessionStorage.clear());
+      await page.reload();
+      await expect(page.getByRole('heading', { name: 'Create a passcode' })).toBeVisible();
+    }
+    await page.getByLabel('New passcode').fill('1994');
+    await page.getByLabel('Confirm passcode').fill('1994');
+    await page.getByRole('button', { name: 'Set passcode' }).click();
+    await expect(page.getByText('Choose a harder passcode.', { exact: false })).toBeVisible();
+  }
   await page.getByLabel('New passcode').fill('4826');
   await page.getByLabel('Confirm passcode').fill('4862');
   await page.getByRole('button', { name: 'Set passcode' }).click();
@@ -322,6 +335,7 @@ test('6. Sign up live: OTP from the on-screen SMS inbox → profile → passcode
   // Wait for the passcode to be saved (the app routes away from this step) before navigating,
   // otherwise /verify can load first and bounce back to an empty passcode form.
   await expect(page.getByRole('heading', { name: 'Create a passcode' })).toBeHidden();
+  expect(await page.evaluate(() => sessionStorage.getItem('walletpro.signup.birthYear'))).toBeNull(); // forgotten once set
   // Headless Chromium has no platform authenticator, so the biometrics step is skipped (spec S6)
   // and the success screen lists what's done and what's pending (spec S7).
   await expect(page.getByRole('heading', { name: "You're all set, Akinyi" })).toBeVisible();
