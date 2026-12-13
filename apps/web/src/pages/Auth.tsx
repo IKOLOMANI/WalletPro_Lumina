@@ -1,11 +1,12 @@
-import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ChevronDown, Lock, ShieldCheck, Smartphone, TrendingUp } from 'lucide-react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ArrowLeft, Check, ChevronDown, Clock, Fingerprint, Lock, ScanFace, ShieldCheck, Smartphone, TrendingUp } from 'lucide-react';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
-import { post } from '@/lib/api';
+import { ApiError, get, post } from '@/lib/api';
 import { phone as fmtPhone } from '@/lib/format';
 import { useAction, useHealth, useMe } from '@/lib/hooks';
 import { identifierKind, signInError, weakPasscode } from '@/lib/passcode';
+import { biometricsAvailable, biometricsName, deviceHasPasskey, registerPasskey, signInWithPasskey, wasCancelled } from '@/lib/passkeys';
 import { Logo } from '@/components/AppShell';
 import { PersonaList, SmsInbox } from '@/components/DemoPanel';
 import { Button, ButtonLink, Card, ErrorState, Field, Input, cx } from '@/components/ui';
@@ -92,17 +93,15 @@ function PhoneField({ value, onChange, error, hint }: { value: string; onChange:
 }
 
 /** One field for "Phone number or email": formats as a phone until it sees an @. */
-// [API] Remove once POST /api/auth/login accepts { identifier } (Platform's identity PR).
-const EMAIL_NOT_YET = "Signing in with email isn't switched on yet. Use your phone number for now.";
-
 function IdentifierField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const email = identifierKind(value) === 'email' || /[a-z]/i.test(value);
   return (
-    <Field label="Phone number or email" hint={identifierKind(value) === 'email' ? EMAIL_NOT_YET : undefined}>
+    <Field label="Phone number or email">
       {(id, aria) => (
         <Input
           {...aria}
           id={id}
+          name="signin-identifier"
           type="text"
           inputMode={email || !value ? 'email' : 'tel'}
           autoComplete="username"
@@ -225,13 +224,13 @@ export function SignUp() {
     const r = await run(() => post('/api/auth/otp/verify', { challengeId: challenge!.challengeId, code }));
     if (r) {
       qc.removeQueries({ queryKey: ['me'] }); // fetch fresh onboarding step before routing
-      nav(afterAuth(r.step, null));
+      nav(r.step === 'profile' ? '/onboarding/email' : afterAuth(r.step, null));
     }
   };
 
   if (!challenge) {
     return (
-      <AuthFrame back="/welcome" title="Create your account" subtitle="We'll text a 6-digit code to confirm your number." step={[1, 3]}>
+      <AuthFrame back="/welcome" title="Create your account" subtitle="We'll text a 6-digit code to confirm your number." step={[1, 5]}>
         <form onSubmit={request} className="space-y-5">
           <PhoneField value={phone} onChange={setPhone} error={error} hint="Your Kenyan mobile number" />
           <Button type="submit" block size="lg" loading={busy}>Send code</Button>
@@ -244,7 +243,7 @@ export function SignUp() {
     );
   }
   return (
-    <AuthFrame title="Enter the code" step={[1, 3]} subtitle={<>Sent to <strong className="text-ink">{fmtPhone(phone)}</strong>. It expires in 5 minutes.</>}>
+    <AuthFrame title="Enter the code" step={[1, 5]} subtitle={<>Sent to <strong className="text-ink">{fmtPhone(phone)}</strong>. It expires in 5 minutes.</>}>
       <Button variant="ghost" className="-ml-3 -mt-3 mb-3" onClick={() => { setChallenge(null); setError(null); }}>Change number</Button>
       <form onSubmit={verify} className="space-y-5">
         <Field label="6-digit code" error={error}>
@@ -276,17 +275,46 @@ export function SignIn() {
   const [pin, setPin] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [bio, setBio] = useState(false); // this device has a passkey and can use it
+  const [bioBusy, setBioBusy] = useState(false);
+  const done = async (step: string) => {
+    await qc.resetQueries();
+    nav(afterAuth(step, params.get('next')));
+  };
+  const withPasskey = async () => {
+    setBioBusy(true);
+    setError(null);
+    try {
+      await done((await signInWithPasskey()).step);
+    } catch (e) {
+      if (!wasCancelled(e)) setError("We couldn't confirm it's you. Use your passcode.");
+      document.querySelector<HTMLInputElement>('input[name="signin-identifier"]')?.focus();
+    } finally {
+      setBioBusy(false);
+    }
+  };
+  useEffect(() => {
+    let live = true;
+    if (!deviceHasPasskey()) return;
+    biometricsAvailable().then((ok) => {
+      if (!live || !ok) return;
+      setBio(true);
+      withPasskey(); // spec I4: open the device prompt once, automatically
+    });
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const submit = async (code = pin) => {
     const kind = identifierKind(identifier);
-    if (busy || code.length !== 4 || !identifier.trim() || kind === 'email') return; // email: see EMAIL_NOT_YET
-    // [API] Switch to { identifier, pin } (phone or email) when Platform's login change lands.
-    const body = { phone: identifier.replace(/\s/g, ''), pin: code };
+    if (busy || code.length !== 4 || !identifier.trim()) return;
+    const body = { identifier: kind === 'email' ? identifier.trim().toLowerCase() : identifier.replace(/\s/g, ''), pin: code };
     setBusy(true);
     setError(null);
     try {
       const r = await post<{ step: string }>('/api/auth/login', body);
-      await qc.resetQueries();
-      nav(afterAuth(r.step, params.get('next')));
+      await done(r.step);
     } catch (e) {
       setError(signInError(e, kind));
       setPin('');
@@ -296,6 +324,12 @@ export function SignIn() {
   };
   return (
     <AuthFrame back="/welcome" title="Welcome back" subtitle="Sign in with your phone number or email.">
+      {bio && (
+        <Button variant="secondary" size="lg" block className="mb-5" loading={bioBusy} onClick={withPasskey}>
+          {biometricsName() === 'Face ID' ? <ScanFace className="h-5 w-5" aria-hidden /> : <Fingerprint className="h-5 w-5" aria-hidden />}
+          Sign in with {biometricsName()}
+        </Button>
+      )}
       <form onSubmit={(e) => { e.preventDefault(); submit(); }} className="space-y-5">
         <IdentifierField value={identifier} onChange={(v) => { setIdentifier(v); setError(null); }} />
         <PinDots
@@ -309,7 +343,7 @@ export function SignIn() {
           autoComplete="current-password"
           error={error}
         />
-        <Button type="submit" block size="lg" loading={busy} disabled={pin.length !== 4 || !identifier.trim() || identifierKind(identifier) === 'email'}>Sign in</Button>
+        <Button type="submit" block size="lg" loading={busy} disabled={pin.length !== 4 || !identifier.trim()}>Sign in</Button>
         <p className="text-center text-small text-ink-2">
           New here?{' '}
           <Link className="inline-flex min-h-12 items-center font-bold text-brand-600" to="/signup">Create an account</Link>
@@ -339,19 +373,19 @@ export function ProfileStep() {
   const nav = useNavigate();
   const qc = useQueryClient();
   const { data: me, isLoading } = useMe();
-  const [f, setF] = useState({ firstName: '', surname: '', otherNames: '', nationalId: '', dob: '', email: '' });
+  const [f, setF] = useState({ firstName: '', surname: '', nationalId: '', dob: '' });
   const [consents, setConsents] = useState({ terms: false, privacy: false, kycProcessing: false, marketing: false });
   const { busy, error, run, setError } = useAction();
   if (!isLoading && !me) return <Navigate to="/welcome" replace />;
+  // Spec S3: the email is verified before the name step (resume lands here after a restart).
+  if (me && me.step === 'profile' && !me.user.email_verified) return <Navigate to="/onboarding/email" replace />;
   const dateOfBirth = isoDate(f.dob);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const bad = (['firstName', 'surname', 'otherNames'] as const).find((k) => f[k].trim() && !NAME_RE.test(f[k].trim()));
+    const bad = (['firstName', 'surname'] as const).find((k) => !NAME_RE.test(f[k].trim()));
     if (bad) return setError('Names can use letters, spaces, apostrophes and hyphens, 2 to 40 characters each.');
     if (!dateOfBirth) return setError('Enter your date of birth as dd/mm/yyyy.');
-    // [API] Until the profile endpoint takes separate names, send them joined as the ID shows them.
-    const fullName = [f.firstName, f.otherNames, f.surname].map((x) => x.trim()).filter(Boolean).join(' ');
-    const r = await run(() => post('/api/auth/profile', { fullName, firstName: f.firstName.trim(), surname: f.surname.trim(), otherNames: f.otherNames.trim() || undefined, nationalId: f.nationalId, dateOfBirth, email: f.email, consents }));
+    const r = await run(() => post('/api/auth/profile', { firstName: f.firstName.trim(), surname: f.surname.trim(), nationalId: f.nationalId, dateOfBirth, consents }));
     if (r) {
       qc.removeQueries({ queryKey: ['me'] }); // fetch fresh onboarding step before routing
       nav(afterAuth(r.step, null));
@@ -367,18 +401,16 @@ export function ProfileStep() {
     </label>
   );
   return (
-    <AuthFrame title="What's your name?" subtitle="Use the names on your national ID. We check them." step={[2, 3]}>
+    <AuthFrame title="What's your name?" subtitle="Use the names on your national ID. We check them." step={[3, 5]}>
       <form onSubmit={submit} className="space-y-5">
         <Field label="First name">{(id, aria) => <Input {...aria} id={id} autoComplete="given-name" value={f.firstName} onChange={(e) => setF({ ...f, firstName: e.target.value })} minLength={2} maxLength={40} required />}</Field>
         <Field label="Surname">{(id, aria) => <Input {...aria} id={id} autoComplete="family-name" value={f.surname} onChange={(e) => setF({ ...f, surname: e.target.value })} minLength={2} maxLength={40} required />}</Field>
-        <Field label="Other names (optional)">{(id, aria) => <Input {...aria} id={id} autoComplete="additional-name" value={f.otherNames} onChange={(e) => setF({ ...f, otherNames: e.target.value })} maxLength={40} />}</Field>
         <Field label="National ID number" hint={<span className="flex items-center gap-1"><Lock className="h-3.5 w-3.5" aria-hidden />Stored encrypted. Each ID can only be registered once.</span>}>
           {(id, aria) => <Input {...aria} id={id} inputMode="numeric" value={f.nationalId} onChange={(e) => setF({ ...f, nationalId: e.target.value.replace(/\D/g, '') })} required />}
         </Field>
         <Field label="Date of birth" hint="dd/mm/yyyy">
           {(id, aria) => <Input {...aria} id={id} inputMode="numeric" autoComplete="bday" placeholder="dd/mm/yyyy" value={f.dob} onChange={(e) => setF({ ...f, dob: formatDob(e.target.value) })} required />}
         </Field>
-        <Field label="Email (optional)" hint="For statements and receipts.">{(id, aria) => <Input {...aria} id={id} type="email" autoComplete="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />}</Field>
         <div className="divide-y divide-line rounded-md bg-sunken px-4 py-1">
           {box('terms', <>I accept the WalletPro <span className="font-semibold">Terms of Service</span>.</>)}
           {box('privacy', <>I have read the <span className="font-semibold">Privacy Notice</span>.</>)}
@@ -415,16 +447,221 @@ export function PinStep() {
     const r = await run(() => post('/api/auth/pin', { pin }));
     if (r) {
       qc.removeQueries({ queryKey: ['me'] }); // fetch fresh onboarding step before routing
-      nav(afterAuth(r.step, null));
+      nav('/onboarding/biometrics');
     }
   };
   return (
-    <AuthFrame title="Create a passcode" subtitle="You'll use these 4 numbers to sign in. It isn't your M-Pesa PIN." step={[3, 3]}>
+    <AuthFrame title="Create a passcode" subtitle="You'll use these 4 numbers to sign in. It isn't your M-Pesa PIN." step={[4, 5]}>
       <form onSubmit={submit} className="space-y-5">
         <PinDots label="New passcode" value={pin} onChange={(v) => { setPin(v); setWeak(null); }} autoComplete="new-password" autoFocus error={weak} />
         <PinDots label="Confirm passcode" value={confirm} onChange={(v) => { setConfirm(v); setError(null); }} autoComplete="new-password" error={error} />
         <Button type="submit" block size="lg" loading={busy} disabled={pin.length !== 4 || confirm.length !== 4}>Set passcode</Button>
       </form>
+    </AuthFrame>
+  );
+}
+
+/** "wanjiku@gmail.com" → "wan…@gmail.com" */
+function maskEmail(e: string) {
+  const [u, d] = e.split('@');
+  return d ? `${u.slice(0, 3)}…@${d}` : e;
+}
+
+/** Demo only: the simulated mailbox, like the SMS inbox on the phone step. */
+function EmailInbox({ email }: { email: string }) {
+  const { data } = useQuery<{ items: { body: string; created_at: string }[] }>({
+    queryKey: ['demo-email', email],
+    queryFn: () => get(`/api/demo/email?email=${encodeURIComponent(email)}`),
+    refetchInterval: 2000,
+    enabled: !!email,
+  });
+  if (!data?.items.length) return <p className="py-4 text-center text-small text-ink-2">No emails to {email} yet.</p>;
+  return (
+    <ul className="space-y-2">
+      {data.items.slice(0, 3).map((m, i) => (
+        <li key={i} className="rounded-lg rounded-tl-sm bg-sunken px-3.5 py-2.5 text-small">{m.body}</li>
+      ))}
+    </ul>
+  );
+}
+
+/** Sign-up step 2: an email address, confirmed with a 6-digit code (spec S3). */
+export function EmailStep() {
+  const nav = useNavigate();
+  const qc = useQueryClient();
+  const { data: me, isLoading } = useMe();
+  const { data: health } = useHealth();
+  const [email, setEmail] = useState('');
+  useEffect(() => {
+    if (me?.user.email && !email) setEmail(me.user.email);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [me?.user.email]);
+  const [sent, setSent] = useState(false);
+  const [code, setCode] = useState('');
+  const [cooldown, setCooldown] = useState(0);
+  const { busy, error, run, setError } = useAction();
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [cooldown]);
+
+  if (!isLoading && !me) return <Navigate to="/welcome" replace />;
+  if (me?.user.email_verified) return <Navigate to={me.step === 'profile' ? '/onboarding/profile' : '/'} replace />;
+
+  const request = async (e?: FormEvent) => {
+    e?.preventDefault();
+    const r = await run(() => post<{ resendInSeconds: number }>('/api/me/email', { email: email.trim().toLowerCase() }));
+    if (r) {
+      setSent(true);
+      setCode('');
+      setCooldown(r.resendInSeconds ?? 30);
+    }
+  };
+  const verify = async (value = code) => {
+    if (value.length !== 6 || busy) return;
+    const r = await run(() => post('/api/me/email/verify', { code: value }));
+    if (r) {
+      const signingUp = me?.step === 'profile';
+      await qc.invalidateQueries({ queryKey: ['me'] });
+      nav(signingUp ? '/onboarding/profile' : '/profile', { replace: true });
+    } else setCode('');
+  };
+
+  if (!sent) {
+    return (
+      <AuthFrame back={me?.step === 'profile' ? undefined : '/profile'} title="What's your email?" subtitle="For receipts and statements, and to sign in if you change your number." step={me?.step === 'profile' ? [2, 5] : undefined}>
+        <form onSubmit={request} className="space-y-5">
+          <Field label="Email" error={error}>
+            {(id, aria) => <Input {...aria} id={id} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} placeholder="you@example.com" value={email} onChange={(e) => { setEmail(e.target.value); setError(null); }} required autoFocus />}
+          </Field>
+          <Button type="submit" block size="lg" loading={busy} disabled={!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())}>Send code</Button>
+        </form>
+      </AuthFrame>
+    );
+  }
+  return (
+    <AuthFrame title="Check your email" step={me?.step === 'profile' ? [2, 5] : undefined} subtitle={<>We sent a code to <strong className="text-ink">{maskEmail(email.trim())}</strong>. Check spam if it's not there in a minute.</>}>
+      <Button variant="ghost" className="-ml-3 -mt-3 mb-3" onClick={() => { setSent(false); setError(null); }}>Change email</Button>
+      <form onSubmit={(e) => { e.preventDefault(); verify(); }} className="space-y-5">
+        <Field label="6-digit code" error={error}>
+          {(id, aria) => (
+            <Input
+              {...aria}
+              id={id}
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              value={code}
+              onChange={(e) => {
+                const v = e.target.value.replace(/\D/g, '');
+                setCode(v);
+                setError(null);
+                if (v.length === 6) verify(v);
+              }}
+              className="text-center !text-2xl font-extrabold tracking-[0.5em]"
+              required
+              autoFocus
+            />
+          )}
+        </Field>
+        <Button type="submit" block size="lg" loading={busy} disabled={code.length !== 6}>Verify email</Button>
+        <Button type="button" variant="ghost" block disabled={cooldown > 0 || busy} onClick={() => request()}>
+          {cooldown > 0 ? `Resend code in ${cooldown}s` : 'Resend code'}
+        </Button>
+      </form>
+      {health?.demoMode && (
+        <Card className="mt-6 p-4">
+          <p className="mb-2 text-small font-semibold">Demo: the code is in this inbox</p>
+          <EmailInbox email={email.trim().toLowerCase()} />
+        </Card>
+      )}
+    </AuthFrame>
+  );
+}
+
+/** Sign-up step 5: optional biometrics. Skipped entirely where the device can't do it (spec S6). */
+export function BiometricsStep() {
+  const nav = useNavigate();
+  const qc = useQueryClient();
+  const [supported, setSupported] = useState<boolean | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  useEffect(() => {
+    biometricsAvailable().then(setSupported);
+  }, []);
+  const finish = (bio: 'on' | 'off') => {
+    qc.invalidateQueries({ queryKey: ['me'] });
+    nav(`/onboarding/done?bio=${bio}`, { replace: true });
+  };
+  if (supported === false) return <Navigate to="/onboarding/done?bio=off" replace />;
+  if (supported === null) return null;
+  const name = biometricsName();
+  const turnOn = async () => {
+    setBusy(true);
+    setNote(null);
+    try {
+      await registerPasskey();
+      finish('on');
+    } catch (e) {
+      // Cancelled or failed: say so, and let them carry on.
+      setNote(wasCancelled(e) || !(e instanceof ApiError) ? "Biometrics weren't set up. You can turn them on later in Profile." : e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <AuthFrame title="Sign in faster" step={[5, 5]} subtitle={`Sign in and confirm payments with your ${name === 'Face ID' ? 'face' : name === 'fingerprint' ? 'fingerprint' : 'face or fingerprint'} instead of typing your passcode.`}>
+      <div className="mb-6 grid place-items-center py-4">
+        <span className="grid h-24 w-24 place-items-center rounded-full bg-brand-50 text-brand-700">
+          {name === 'Face ID' ? <ScanFace className="h-12 w-12" aria-hidden /> : <Fingerprint className="h-12 w-12" aria-hidden />}
+        </span>
+      </div>
+      <p className="mb-6 flex items-start gap-2 text-small text-ink-2"><Lock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />Your biometrics stay on your phone. WalletPro never sees them.</p>
+      {note && <p role="status" className="mb-4 rounded-md bg-sunken p-3 text-small text-ink-2">{note}</p>}
+      <div className="grid gap-3">
+        <Button size="lg" block loading={busy} onClick={turnOn}>{name === 'biometrics' ? 'Use biometrics' : `Use ${name}`}</Button>
+        <Button size="lg" block variant="ghost" onClick={() => finish('off')} disabled={busy}>Not now</Button>
+      </div>
+    </AuthFrame>
+  );
+}
+
+/** Sign-up success: what's done and what's still pending (spec S7). */
+export function DoneStep() {
+  const { data: me, isLoading } = useMe();
+  const [params] = useSearchParams();
+  if (!isLoading && !me) return <Navigate to="/welcome" replace />;
+  if (!me) return null;
+  const u = me.user;
+  const bioOn = params.get('bio') === 'on' || (u.passkeys ?? 0) > 0;
+  const kycDone = u.kyc_status === 'verified';
+  const rows: [boolean, string, string][] = [
+    [true, 'Phone verified', ''],
+    [!!u.email_verified, 'Email verified', 'Email not verified yet'],
+    [kycDone, 'ID confirmed', 'ID check in progress'],
+    [true, 'Passcode set', ''],
+    [bioOn, 'Biometrics on', 'Biometrics off, turn on in Profile'],
+  ];
+  const first = u.first_name || u.full_name?.split(' ')[0] || '';
+  return (
+    <AuthFrame title={`You're all set${first ? `, ${first}` : ''}`}>
+      <div className="mb-6 grid place-items-center py-2">
+        <span className="grid h-20 w-20 place-items-center rounded-full bg-pos-50 text-pos-700"><Check className="h-10 w-10" strokeWidth={3} aria-hidden /></span>
+      </div>
+      <ul className="mb-8 divide-y divide-line rounded-lg bg-surface px-4 shadow-e1">
+        {rows.map(([ok, yes, no]) => (
+          <li key={yes} className="flex min-h-12 items-center gap-3 text-body">
+            {ok ? <Check className="h-5 w-5 text-pos-700" aria-hidden /> : <Clock className="h-5 w-5 text-ink-3" aria-hidden />}
+            <span className={ok ? 'text-ink' : 'text-ink-2'}>{ok ? yes : no}</span>
+          </li>
+        ))}
+      </ul>
+      <div className="grid gap-3">
+        {me.step === 'kyc' ? <ButtonLink to="/verify" size="lg" block>Finish verifying your identity</ButtonLink> : <ButtonLink to="/groups" size="lg" block>Join or create a group</ButtonLink>}
+        <ButtonLink to="/" size="lg" block variant="ghost">Go to home</ButtonLink>
+      </div>
     </AuthFrame>
   );
 }

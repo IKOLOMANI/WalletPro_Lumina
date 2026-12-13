@@ -28,10 +28,12 @@ export function signInError(e: unknown, kind: 'email' | 'phone'): string {
   if (!(e instanceof ApiError)) return 'Something went wrong. Please try again.';
   const d = e.details ?? {};
   if (e.code === 'PIN_LOCKED' || e.status === 423) {
-    return d.lockedUntil ? `Too many tries. Try again at ${time(d.lockedUntil)}, or reset your passcode.` : 'Too many tries. Try again in 15 minutes, or reset your passcode.';
+    if (d.lockedUntil) return `Too many tries. Try again at ${time(d.lockedUntil)}, or reset your passcode.`;
+    const mins = /(\d+) minutes?/.exec(e.message)?.[1];
+    return `Too many tries. Try again in ${mins ?? 'a few'} minutes.`;
   }
   if (e.code === 'BAD_CREDENTIALS' || e.status === 401) {
-    const left = typeof d.attemptsLeft === 'number' ? ` ${d.attemptsLeft} ${d.attemptsLeft === 1 ? 'try' : 'tries'} left before we lock sign-in for 15 minutes.` : '';
+    const left = typeof d.attemptsLeft === 'number' ? ` ${d.attemptsLeft} ${d.attemptsLeft === 1 ? 'try' : 'tries'} left before we lock sign-in.` : '';
     return `That passcode isn't right.${left}`;
   }
   if (e.code === 'EMAIL_NOT_VERIFIED') return "Verify your email first. We've sent a new code.";

@@ -5,7 +5,7 @@ import { onApiError } from './lib/api';
 import { useMe, useToast } from './lib/hooks';
 import { PageLoader } from './components/ui';
 import AppShell from './components/AppShell';
-import { Welcome, SignUp, SignIn, ProfileStep, PinStep } from './pages/Auth';
+import { Welcome, SignUp, SignIn, ProfileStep, PinStep, EmailStep, BiometricsStep, DoneStep } from './pages/Auth';
 import Verify from './pages/Verify';
 import Home from './pages/Home';
 import { GroupsPage, NewGroup, JoinPage } from './pages/Groups';
@@ -63,6 +63,9 @@ export default function App() {
       <Route path="/signin" element={<SignIn />} />
       <Route path="/onboarding/profile" element={<ProfileStep />} />
       <Route path="/onboarding/pin" element={<PinStep />} />
+      <Route path="/onboarding/email" element={<EmailStep />} />
+      <Route path="/onboarding/biometrics" element={<BiometricsStep />} />
+      <Route path="/onboarding/done" element={<DoneStep />} />
       <Route path="/" element={<Protected><Home /></Protected>} />
       <Route path="/verify" element={<Protected><Verify /></Protected>} />
       <Route path="/groups" element={<Protected><GroupsPage /></Protected>} />

@@ -1,10 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Bell, ChevronRight, Download, FileText, IdCard, LifeBuoy, LogOut, ShieldCheck, UserCog } from 'lucide-react';
+import { Bell, Check, ChevronRight, Download, FileText, Fingerprint, IdCard, LifeBuoy, LogOut, Mail, ShieldCheck, UserCog } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { get, post } from '@/lib/api';
 import { date, dayLabel, maskPhonesIn, phone, time } from '@/lib/format';
 import { useClock, useHealth, useMe, useToast } from '@/lib/hooks';
+import { biometricsAvailable, biometricsName, listPasskeys, registerPasskey, removePasskey, wasCancelled } from '@/lib/passkeys';
 import DemoPanel from '@/components/DemoPanel';
 import { Avatar, Badge, Button, ButtonAnchor, Card, EmptyState, ErrorState, ListIcon, ListItem, Sheet, SkeletonList, cx } from '@/components/ui';
 
@@ -146,12 +147,89 @@ export function ProfilePage() {
           {!!u.roles.length && <li><ListItem leading={<ListIcon><UserCog aria-hidden /></ListIcon>} title="Staff roles" meta={u.roles.join(', ')} /></li>}
         </ul>
       </Card>
-      <p className="mt-2 text-center text-caption text-ink-3">{u.email ?? 'No email on file'} · ID ••••{u.national_id_last4} · signs out after 15 minutes idle</p>
+      <SecurityCard email={u.email} emailVerified={!!u.email_verified} />
+      <p className="mt-2 text-center text-caption text-ink-3">ID ••••{u.national_id_last4} · signs out after 15 minutes idle</p>
 
       {health?.demoMode && <div className="mt-5"><DemoPanel trigger="card" /></div>}
 
       <Button className="mt-6" variant="danger-ghost" block onClick={signOut}><LogOut className="h-5 w-5" aria-hidden /> Sign out</Button>
       <PrivacySheet open={privacy} onClose={() => setPrivacy(false)} />
     </div>
+  );
+}
+
+/** Profile → Security: email status and biometrics (passkeys) on this device. */
+function SecurityCard({ email, emailVerified }: { email: string | null; emailVerified: boolean }) {
+  const qc = useQueryClient();
+  const [supported, setSupported] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const keys = useQuery({ queryKey: ['passkeys'], queryFn: listPasskeys });
+  useEffect(() => {
+    biometricsAvailable().then(setSupported);
+  }, []);
+  const name = biometricsName();
+  const add = async () => {
+    setBusy('add');
+    setNote(null);
+    try {
+      await registerPasskey();
+      setNote(`${name === 'biometrics' ? 'Biometrics' : name} is on for this device.`);
+    } catch (e) {
+      setNote(wasCancelled(e) ? "Biometrics weren't set up." : e instanceof Error ? e.message : "Biometrics weren't set up.");
+    } finally {
+      setBusy(null);
+      qc.invalidateQueries({ queryKey: ['passkeys'] });
+      qc.invalidateQueries({ queryKey: ['me'] });
+    }
+  };
+  const remove = async (id: string) => {
+    setBusy(id);
+    try {
+      await removePasskey(id, (keys.data?.items.length ?? 0) <= 1);
+    } finally {
+      setBusy(null);
+      qc.invalidateQueries({ queryKey: ['passkeys'] });
+      qc.invalidateQueries({ queryKey: ['me'] });
+    }
+  };
+  const items = keys.data?.items ?? [];
+  return (
+    <section className="mt-6" aria-labelledby="security-h">
+      <h2 id="security-h" className="mb-2 px-1 text-small font-bold text-ink-2">Security</h2>
+      <Card>
+        <ul className="divide-y divide-line">
+          <li>
+            {emailVerified ? (
+              <ListItem leading={<ListIcon><Mail aria-hidden /></ListIcon>} title={email ?? 'Email'} meta={<span className="inline-flex items-center gap-1 font-semibold text-pos-700"><Check className="h-3.5 w-3.5" aria-hidden />Verified</span>} />
+            ) : (
+              <ListItem to="/onboarding/email" leading={<ListIcon tone="pending"><Mail aria-hidden /></ListIcon>} title={email ?? 'Add your email'} meta={email ? 'Not verified yet. Verify now' : 'For receipts, statements and signing in'} />
+            )}
+          </li>
+          {items.map((k) => (
+            <li key={k.id} className="flex min-h-[72px] items-center gap-3 px-4 py-3">
+              <ListIcon><Fingerprint aria-hidden /></ListIcon>
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold">{k.name}</span>
+                <span className="block text-caption text-ink-3">Biometrics on · added {date(k.created_at)}</span>
+              </span>
+              <Button variant="danger-ghost" size="sm" loading={busy === k.id} onClick={() => remove(k.id)} aria-label={`Turn off biometrics for ${k.name}`}>Turn off</Button>
+            </li>
+          ))}
+          {supported && (
+            <li className="flex min-h-[72px] items-center gap-3 px-4 py-3">
+              <ListIcon><Fingerprint aria-hidden /></ListIcon>
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold">{items.length ? 'Add this device' : `Use ${name === 'biometrics' ? 'biometrics' : name}`}</span>
+                <span className="block text-caption text-ink-3">Sign in without typing your passcode</span>
+              </span>
+              <Button variant="secondary" size="sm" loading={busy === 'add'} onClick={add}>Turn on</Button>
+            </li>
+          )}
+        </ul>
+      </Card>
+      {keys.isError && <p className="mt-2 px-1 text-caption text-neg-700">We couldn't load your biometrics settings.</p>}
+      {note && <p role="status" className="mt-2 px-1 text-caption text-ink-2">{note}</p>}
+    </section>
   );
 }
