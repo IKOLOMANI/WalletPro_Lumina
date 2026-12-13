@@ -32,7 +32,7 @@ test('AT2: Add KES 500 with M-Pesa; the balance moves only after the callback, a
   const sheet = page.getByRole('dialog', { name: 'Add money' });
   await sheet.getByLabel('Amount').fill('500');
   const started = page.waitForResponse((r) => r.url().endsWith('/api/wallet/deposits/mpesa') && r.request().method() === 'POST');
-  await sheet.getByRole('button', { name: 'Add KES 500' }).click();
+  await sheet.getByRole('button', { name: 'Pay KES 500 with M-Pesa' }).click();
   const checkoutId = (await (await started).json()).checkout.checkout_request_id as string;
 
   const stk = page.getByRole('dialog', { name: 'Add money with M-Pesa' });
@@ -41,7 +41,7 @@ test('AT2: Add KES 500 with M-Pesa; the balance moves only after the callback, a
   await expectAccessible(page, 'Add money STK');
   await stk.getByLabel('Enter M-PESA PIN').fill('1234');
   await stk.getByRole('button', { name: 'Send' }).click();
-  await expect(stk.getByText(/added to your wallet/)).toBeVisible();
+  await expect(stk.getByText(/added to My wallet/)).toBeVisible();
   await expect.poll(async () => (await cents(page)).balance).toBe(before + 50_000);
 
   // A repeated callback for the same checkout credits nothing more.
@@ -58,7 +58,7 @@ test('AT2b: a cancelled M-Pesa prompt leaves the balance and says no money was t
   await page.getByRole('button', { name: 'Add money' }).first().click();
   const sheet = page.getByRole('dialog', { name: 'Add money' });
   await sheet.getByLabel('Amount').fill('300');
-  await sheet.getByRole('button', { name: 'Add KES 300' }).click();
+  await sheet.getByRole('button', { name: 'Pay KES 300 with M-Pesa' }).click();
   const stk = page.getByRole('dialog', { name: 'Add money with M-Pesa' });
   await stk.getByRole('button', { name: 'Cancel' }).last().click(); // the simulated phone's Cancel
   await expect(stk.getByText('No money was taken.')).toBeVisible();
@@ -72,10 +72,11 @@ test('AT4: bank details show the wallet number as the reference; a demo bank cre
   await page.getByRole('button', { name: 'Add money' }).first().click();
   const sheet = page.getByRole('dialog', { name: 'Add money' });
   await sheet.getByRole('tab', { name: 'Bank' }).click();
-  await expect(sheet.getByText(w.wallet.number)).toBeVisible();
+  await expect(sheet.getByText(w.wallet.number.replace(/(\d{4})(?=\d)/g, '$1 '))).toBeVisible(); // grouped in 4s, marked Required
+  await expect(sheet.getByText('Required')).toBeVisible();
   await expectAccessible(page, 'Add money bank');
   await sheet.getByLabel('Amount').fill('2000');
-  await sheet.getByRole('button', { name: 'Send' }).click();
+  await sheet.getByRole('button', { name: 'Simulate deposit' }).click();
   await expect.poll(async () => (await cents(page)).balance).toBe(before + 200_000);
 });
 
@@ -87,14 +88,14 @@ test('AT5: withdraw KES 300 to M-Pesa: held at once, then a receipt', async ({ p
   const sheet = page.getByRole('dialog', { name: 'Withdraw' });
   await sheet.getByLabel('Amount').fill('300');
   await sheet.getByRole('button', { name: 'Continue' }).click();
-  await expect(sheet.getByText('KES 300')).toBeVisible();
-  await sheet.getByRole('button', { name: 'Confirm' }).click();
+  await expect(sheet.getByText('KES 300').first()).toBeVisible();
+  await sheet.getByRole('button', { name: 'Withdraw KES 300' }).click();
   await expectAccessible(page, 'Withdraw passcode');
   await sheet.getByLabel('Passcode').fill(PIN); // submits on the 4th digit
   await expect.poll(async () => (await cents(page)).available).toBe(before.available - 30_000); // held at once
   await expect(page.getByRole('dialog', { name: /Money sent|Sending your money/ })).toBeVisible();
   await expect(page.getByRole('dialog', { name: 'Money sent' })).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByRole('dialog', { name: 'Money sent' }).getByText('Receipt')).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Money sent' }).getByText('M-Pesa receipt')).toBeVisible();
   await page.getByRole('button', { name: 'Done' }).click();
   await expect.poll(async () => (await cents(page)).balance).toBe(before.balance - 30_000);
 });
@@ -110,11 +111,11 @@ test('AT5b: a failed bank withdrawal returns the money and shows the reason', as
   await sheet.getByLabel('Bank').selectOption('KCB');
   await sheet.getByLabel('Account number').fill('1234567000'); // demo: ending 000 fails
   await sheet.getByRole('button', { name: 'Continue' }).click();
-  await sheet.getByRole('button', { name: 'Confirm' }).click();
+  await sheet.getByRole('button', { name: 'Withdraw KES 300' }).click();
   await sheet.getByLabel('Passcode').fill(PIN);
-  const failed = page.getByRole('dialog', { name: 'Withdrawal failed' });
+  const failed = page.getByRole('dialog', { name: "Withdrawal didn't go through" });
   await expect(failed).toBeVisible({ timeout: 20_000 });
-  await expect(failed.getByText('The money is back in your wallet.')).toBeVisible();
+  await expect(failed.getByText('KES 300 is back in your wallet')).toBeVisible();
   await expect.poll(async () => (await cents(page)).available).toBe(before.available);
 });
 
@@ -128,7 +129,7 @@ test('AT6: over the balance and a wrong passcode are refused with clear messages
   await expect(sheet.getByRole('button', { name: 'Continue' })).toBeDisabled();
   await sheet.getByLabel('Amount').fill('300');
   await sheet.getByRole('button', { name: 'Continue' }).click();
-  await sheet.getByRole('button', { name: 'Confirm' }).click();
+  await sheet.getByRole('button', { name: 'Withdraw KES 300' }).click();
   await sheet.getByLabel('Passcode').fill('9246');
   await expect(sheet.getByText(/passcode/i).filter({ hasText: /isn't right|wrong|incorrect|tries/i }).first()).toBeVisible();
   expect((await cents(page)).available).toBe(w.available);
