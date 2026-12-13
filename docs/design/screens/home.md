@@ -2,6 +2,13 @@
 
 Replaces the earlier Home spec. The **app shell** (4-item nav, sidebar, Demo placement) is unchanged; see the end of this file.
 
+> **Phase 1 update, owner decision 13 Dec 2026 (SCRUM-104):** there are **no personal savings**; savings exist only
+> in groups. The hero is the **wallet card** (`system.md` → Wallet card) with **Add money** and **Withdraw** under it.
+> Nothing about savings appears on Home (no savings card, rate chip or savings activity). Send, Pay a group and Lend
+> tiles appear only when those features ship (Phase 2). Until then the order is: header → wallet card → Add money /
+> Withdraw → needs-you → contributions this period → my groups → recent activity. Mock-up:
+> `../mockups/wallet-home.html` (`wallet-home-m/-s/-d.png`).
+
 **Goal:** in 3 seconds a member sees **their own money**, **their groups' money**, and **what they can do next**:
 send, pay a group, lend, and who has paid.
 
@@ -15,9 +22,9 @@ more than one personal wallet.
 2. **Wallet hero** (indigo, `money-xl`):
    - Label = the selected wallet's name with a switcher, "**Main wallet ▾**". Tapping it opens the **wallet switcher sheet**: each personal wallet with its balance, then "All wallets" with the total, then **+ New wallet** (see `wallets.md`).
    - Amount = that wallet's balance. Under it, in caption size: "All wallets **KES 32,500**" (only when there's more than one wallet).
-   - Buttons (row of 3): **Add money** (accent gold: M-Pesa deposit sheet) · **Send** (on-dark) · **Withdraw** (on-dark: to M-Pesa).
+   - **Under the card** (not on it): **Add money** (`primary`) · **Withdraw** (`secondary`), opening the sheets in `wallet.md`. Send moves to the quick actions in Phase 2.
    - Swipe left/right on the hero also changes the wallet (dots under the buttons show how many). Optional; the switcher is the accessible path.
-3. **Quick actions:** 4 equal 72 px tiles, each an icon in a tinted circle plus a label:
+3. **Quick actions (Phase 2: shown only once Send and Lend ship):** 4 equal 72 px tiles, each an icon in a tinted circle plus a label:
    - **Send**: to a person or a group (`send-money.md`)
    - **Pay a group**: shortcut to Send, with "Group" preselected (`send-money.md` §Group)
    - **Lend**: peer-to-peer lending (`p2p-lend.md`)
@@ -36,15 +43,15 @@ more than one personal wallet.
 
 ## Copy
 
-- Wallet hero empty: "KES 0" with the line "Add money with M-Pesa to send, pay your group or lend."
+- Wallet empty: the card shows "KES 0", and under the buttons the line "Add money from M-Pesa or your bank to pay your groups."
 - Quick action labels are exactly: **Send · Pay a group · Lend · Wallets**.
 - Group status chips: "Active" (pos) · "Choosing a chair" (gold) · "Waiting for officials" (gold) · "Closed" (sunken).
 
 ## States
 
-- **Loading:** a hero skeleton (indigo with lighter bars), 4 tile skeletons, 2 group cards.
+- **Loading:** the card-shaped skeleton (`system.md`), disabled action buttons, and 2 group cards.
 - **New user with no groups:** the My groups section becomes the empty state "You're not in a group yet": **Start a group** · ghost **Join with a link**. Contributions this period is hidden.
-- **Wallet balance failed to load:** the hero shows "We couldn't load your wallet" with **Try again** inside the hero (white text). Never show KES 0 on an error.
+- **Wallet failed to load:** the card's error state, "We couldn't load your wallet" with **Try again** on the card. Never show KES 0 on an error.
 - **Identity not verified:** Send, Lend and Add money are disabled, and the needs-you card reads "Finish verifying your identity to move money" → `/verify`.
 
 ## API needs
@@ -56,7 +63,9 @@ more than one personal wallet.
 
 ## Acceptance checks
 
-- H1 At 360 × 800 the hero, the 4 quick actions and the needs-you card are all visible without scrolling.
+- H1 At 360 × 800 the wallet card, Add money / Withdraw and the needs-you card are all visible without scrolling.
+- H1b No savings anywhere on Home: no savings balance, interest rate or savings product (SCRUM-104 AT1). The card balance equals `GET /api/wallet`.
+- H1c The eye hides the amount ("KES ••••••"), the choice is remembered on the device, and screen readers announce "Show balance" / "Hide balance".
 - H2 The wallet switcher lists every personal wallet with its balance and the total. Switching updates the hero without reloading the page.
 - H3 Groups are ordered: needs-action, then pinned, then most recent activity. Pinning moves a group up straight away.
 - H4 "Contributions this period" shows the group, the period, "X of Y paid" and your own status. Unpaid groups come first.
@@ -67,4 +76,4 @@ more than one personal wallet.
 
 ## App shell (unchanged)
 
-4-item bottom nav **Home · Groups · Approvals · Money**, indigo sidebar on desktop, and the "WalletPro Lumina" wordmark rule in `system.md`. Demo tools go in the sidebar (desktop) and in Profile or the header pill (mobile).
+4-item bottom nav **Home · Groups · Approvals · Wallet** (Money renamed: SCRUM-104), indigo sidebar on desktop, and the "WalletPro Lumina" wordmark rule in `system.md`. Demo tools go in the sidebar (desktop) and in Profile or the header pill (mobile).
