@@ -24,8 +24,8 @@ function Toasts({ children }: { children: React.ReactNode }) {
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={`pointer-events-auto max-w-md rounded-xl px-4 py-3 text-sm font-medium shadow-lg ${
-              t.tone === 'bad' ? 'bg-bad text-white' : t.tone === 'brand' ? 'bg-brand text-brand-fg' : 'bg-good text-white'
+            className={`pointer-events-auto max-w-md rounded-md px-4 py-3 text-sm font-medium shadow-e2 ${
+              t.tone === 'bad' ? 'bg-neg-700 text-white' : t.tone === 'brand' ? 'bg-brand-700 text-white' : 'bg-pos-700 text-white'
             }`}
           >
             {t.text}

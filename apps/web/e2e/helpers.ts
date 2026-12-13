@@ -34,7 +34,14 @@ export async function signIn(page: Page, who: Persona) {
 }
 
 export async function openDemo(page: Page) {
-  await page.getByRole('button', { name: 'Open demo tools' }).click();
+  const direct = page.getByRole('button', { name: 'Open demo tools' });
+  if (await direct.isVisible()) {
+    await direct.click();
+  } else {
+    // On the group screen (phone) Demo tools sit in the group ⋮ menu.
+    await page.getByRole('button', { name: 'Group menu' }).click();
+    await page.getByRole('dialog', { name: 'Group menu' }).getByRole('button', { name: /^Demo tools/ }).click();
+  }
   return page.getByRole('dialog', { name: 'Demo tools' });
 }
 
@@ -58,6 +65,13 @@ export async function advanceClock(page: Page, label: '+1 day' | '+73 hours' | '
 export async function closeSheet(page: Page) {
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
+}
+
+/** Bottom nav / sidebar → Money, then its Savings or Loans tab (Savings and Loans live in Money). */
+export async function openMoney(page: Page, tab: 'Savings' | 'Loans') {
+  await page.getByRole('link', { name: 'Money', exact: true }).first().click();
+  await page.getByRole('tab', { name: tab }).click();
+  await expect(page.getByRole('tab', { name: tab })).toHaveAttribute('aria-selected', 'true');
 }
 
 export async function openGroup(page: Page, name = 'Umoja Women Chama') {

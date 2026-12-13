@@ -22,14 +22,13 @@ const JoinPage = lazyPage(() => import('./pages/Groups'), 'JoinPage');
 const GroupPage = lazyPage(() => import('./pages/Group'), 'default');
 const ApprovalsPage = lazyPage(() => import('./pages/Approvals'), 'ApprovalsPage');
 const RequestPage = lazyPage(() => import('./pages/Approvals'), 'RequestPage');
-const SavingsPage = lazyPage(() => import('./pages/Savings'), 'SavingsPage');
 const StatementPage = lazyPage(() => import('./pages/Savings'), 'StatementPage');
-const LoansPage = lazyPage(() => import('./pages/Loans'), 'LoansPage');
 const LoanPage = lazyPage(() => import('./pages/Loans'), 'LoanPage');
 const BorrowPage = lazyPage(() => import('./pages/Loans'), 'BorrowPage');
 const NotificationsPage = lazyPage(() => import('./pages/Account'), 'NotificationsPage');
 const ProfilePage = lazyPage(() => import('./pages/Account'), 'ProfilePage');
 const OpsPage = lazyPage(() => import('./pages/Ops'), 'default');
+const MoneyPage = lazyPage(() => import('./pages/Money'), 'default');
 
 /** Content-shaped placeholder while a screen's code loads: a title and a card of rows, no spinner. */
 function RouteSkeleton() {
@@ -120,10 +119,10 @@ export default function App() {
         <Route path="/groups/:id/:tab" element={<GroupTabRedirect />} />
         <Route path="/approvals" element={<Protected><ApprovalsPage /></Protected>} />
         <Route path="/requests/:id" element={<Protected><RequestPage /></Protected>} />
-        <Route path="/savings" element={<Protected><SavingsPage /></Protected>} />
-        <Route path="/money" element={<Navigate to="/savings" replace />} />
+        <Route path="/money" element={<Protected><MoneyPage /></Protected>} />
+        <Route path="/savings" element={<Navigate to="/money" replace />} />
         <Route path="/savings/:id/statement" element={<Protected><StatementPage /></Protected>} />
-        <Route path="/loans" element={<Protected><LoansPage /></Protected>} />
+        <Route path="/loans" element={<Navigate to="/money?tab=loans" replace />} />
         <Route path="/loans/:id" element={<Protected><LoanPage /></Protected>} />
         <Route path="/notifications" element={<Protected><NotificationsPage /></Protected>} />
         <Route path="/profile" element={<Protected><ProfilePage /></Protected>} />
