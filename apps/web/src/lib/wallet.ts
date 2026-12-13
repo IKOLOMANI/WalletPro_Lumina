@@ -37,4 +37,4 @@ export function useWallet() {
   return useQuery({ queryKey: ['wallet'], queryFn: fetchWallet });
 }
 
-export type WalletTxn = { cursor?: string; id?: string; kind: string; description: string; external_ref?: string | null; created_at: string; amount: number; direction?: 'in' | 'out'; account_kind?: string; account_name?: string; reverses_id?: string | null };
+export type WalletTxn = { cursor?: string; id?: string; kind: string; description: string; external_ref?: string | null; created_at: string; amount: number; direction?: 'in' | 'out'; account_kind?: string; account_name?: string; reverses_id?: string | null; status?: 'posted' | 'pending' | 'failed_returned'; fee?: number };

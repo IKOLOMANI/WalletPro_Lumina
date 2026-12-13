@@ -1,17 +1,19 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2, Check, CheckCircle2, Copy, Smartphone, XCircle } from 'lucide-react';
+import { Check, CheckCircle2, Copy, LifeBuoy, Share2, Smartphone, XCircle } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ApiError, get, post } from '@/lib/api';
 import { formatAmountInput, kes, phone } from '@/lib/format';
 import { useAction, useHealth, useMe, useToast } from '@/lib/hooks';
 import { useWallet, type Withdrawal } from '@/lib/wallet';
 import { StkSheet, type Checkout } from '@/components/Mpesa';
-import { Button, Card, Field, Input, Select, Sheet, Tabs, cx } from '@/components/ui';
+import { Badge, Button, Card, Field, Input, Select, Sheet, Tabs, cx } from '@/components/ui';
 
-// SCRUM-104 sheets against Integrations' contract (docs/api/my-wallet.md).
-// Request amounts are KES numbers; every amount in a response is integer cents.
+// SCRUM-104 sheets. Design: screens/wallet.md §2–3 (journey-7-wallet). API: Integrations'
+// docs/api/my-wallet.md. Request amounts are KES numbers; response amounts are integer cents.
 
 type Method = 'mpesa' | 'bank';
+const amountOf = (s: string) => Number(s.replace(/,/g, ''));
+const money = (c: number) => kes(c, { decimals: c % 100 !== 0 });
 
 function refresh(qc: ReturnType<typeof useQueryClient>) {
   qc.invalidateQueries({ queryKey: ['wallet'] });
@@ -22,29 +24,34 @@ function MethodTabs({ value, onChange, label }: { value: Method; onChange: (m: M
   return <Tabs label={label} value={value} onChange={(v) => onChange(v as Method)} items={[{ value: 'mpesa', label: 'M-Pesa' }, { value: 'bank', label: 'Bank' }]} />;
 }
 
-function AmountField({ value, onChange, error, hint, chips }: { value: string; onChange: (v: string) => void; error?: string | null; hint?: ReactNode; chips?: number[] }) {
-  const n = Number(value.replace(/,/g, ''));
+function QuickChip({ on, onClick, children }: { on?: boolean; onClick: () => void; children: ReactNode }) {
   return (
-    <>
-      <Field label="Amount" error={error} hint={hint}>
-        {(id, aria) => <Input {...aria} id={id} prefix="KES" inputMode="decimal" value={value} onChange={(e) => onChange(formatAmountInput(e.target.value))} className="!text-2xl font-extrabold" required autoFocus />}
-      </Field>
-      {chips && (
-        <div className="flex flex-wrap gap-2">
-          {chips.map((c) => (
-            <button key={c} type="button" onClick={() => onChange(formatAmountInput(String(c)))} aria-pressed={n === c} className={cx('h-10 rounded-full px-4 text-small font-semibold shadow-e1', n === c ? 'bg-brand-800 text-white' : 'bg-surface text-ink-2')}>
-              {kes(c * 100)}
-            </button>
-          ))}
-        </div>
-      )}
-    </>
+    <button type="button" onClick={onClick} aria-pressed={on} className={cx('h-10 rounded-full px-4 text-small font-semibold shadow-e1', on ? 'bg-brand-800 text-white' : 'bg-surface text-ink-2 hover:text-ink')}>
+      {children}
+    </button>
   );
 }
 
-const amountOf = (s: string) => Number(s.replace(/,/g, ''));
+function AmountInput({ value, onChange, error, hint }: { value: string; onChange: (v: string) => void; error?: string | null; hint?: ReactNode }) {
+  return (
+    <Field label="Amount" error={error} hint={hint}>
+      {(id, aria) => <Input {...aria} id={id} prefix="KES" inputMode="decimal" value={value} onChange={(e) => onChange(formatAmountInput(e.target.value))} className="!text-2xl font-extrabold" required autoFocus />}
+    </Field>
+  );
+}
 
-// ---------------------------------------------------------------- Add money
+function Row({ label, children, strong }: { label: string; children: ReactNode; strong?: boolean }) {
+  return (
+    <div className="flex min-h-12 items-center justify-between gap-3 py-2">
+      <span className="text-small text-ink-2">{label}</span>
+      <span className={cx('min-w-0 break-words text-right', strong ? 'text-heading font-extrabold tabular' : 'font-semibold')}>{children}</span>
+    </div>
+  );
+}
+
+const SUPPORT = 'tel:+254718209018';
+
+// ================================================================ Add money (wallet.md §2)
 
 export function AddMoneySheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [method, setMethod] = useState<Method>('mpesa');
@@ -55,9 +62,9 @@ export function AddMoneySheet({ open, onClose }: { open: boolean; onClose: () =>
   return (
     <>
       {open && !checkout && (
-        <Sheet open onClose={onClose} title="Add money" caption="To my wallet">
+        <Sheet open onClose={onClose} title="Add money" caption="To My wallet">
           <MethodTabs label="Add money with" value={method} onChange={setMethod} />
-          <div className="mt-4">{method === 'mpesa' ? <MpesaDeposit onCheckout={setCheckout} /> : <BankDeposit onDone={onClose} />}</div>
+          <div className="mt-4">{method === 'mpesa' ? <MpesaDeposit onCheckout={setCheckout} /> : <BankDeposit />}</div>
         </Sheet>
       )}
       <StkSheet
@@ -68,8 +75,8 @@ export function AddMoneySheet({ open, onClose }: { open: boolean; onClose: () =>
         }}
         onRetry={() => setCheckout(null)}
         title="Add money with M-Pesa"
-        caption="To my wallet"
-        successText={(a) => `${kes(a)} added to your wallet`}
+        caption="To My wallet"
+        successText={(a) => `${kes(a)} added to My wallet`}
       />
     </>
   );
@@ -83,97 +90,127 @@ function MpesaDeposit({ onCheckout }: { onCheckout: (c: Checkout) => void }) {
   const valid = Number.isFinite(value) && value >= 10;
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!valid) return setError('Enter at least KES 10.');
+    if (!valid) return setError('The minimum is KES 10.');
     const r = await run(() => post<{ checkout: Checkout }>('/api/wallet/deposits/mpesa', { amount: value }));
     if (r) onCheckout(r.checkout);
   };
   return (
     <form onSubmit={submit} className="space-y-4">
-      <AmountField value={amount} onChange={(v) => { setAmount(v); setError(null); }} error={error} chips={[500, 1000, 5000]} />
-      <p className="text-small text-ink-2">We'll send an M-Pesa prompt to <strong className="text-ink">{phone(me?.user.phone)}</strong>. Your balance changes once M-Pesa confirms.</p>
-      <Button type="submit" block size="lg" variant="mpesa" loading={busy} disabled={!valid}>{valid ? `Add ${kes(Math.round(value * 100))}` : 'Add with M-Pesa'}</Button>
+      <AmountInput value={amount} onChange={(v) => { setAmount(v); setError(null); }} error={error} />
+      <div className="flex flex-wrap gap-2">
+        {[500, 1000, 5000].map((c) => <QuickChip key={c} on={value === c} onClick={() => setAmount(formatAmountInput(String(c)))}>{kes(c * 100)}</QuickChip>)}
+      </div>
+      <p className="flex items-center gap-2 text-small text-ink-2"><Smartphone className="h-4 w-4 shrink-0" aria-hidden />M-Pesa prompt to <strong className="text-ink">{phone(me?.user.phone)}</strong></p>
+      <Button type="submit" block size="lg" variant="mpesa" loading={busy} disabled={!valid}>{valid ? `Pay ${kes(Math.round(value * 100))} with M-Pesa` : 'Pay with M-Pesa'}</Button>
     </form>
   );
 }
 
 type BankDetails = { bankName: string; accountName: string; accountNumber: string; branch?: string; swift?: string; reference: string; note?: string };
 
-function CopyRow({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
+async function copyText(text: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function CopyRow({ label, value, reference }: { label: string; value: string; reference?: boolean }) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(value);
+    if (await copyText(value)) {
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
-    } catch {
-      /* clipboard blocked: the value is on screen to type */
     }
   };
   return (
-    <div className="flex min-h-14 items-center gap-3 py-2">
+    <div className={cx('flex min-h-14 items-center gap-3 px-4 py-2', reference && 'bg-gold-50')}>
       <div className="min-w-0 flex-1">
-        <p className="text-caption text-ink-3">{label}</p>
-        <p className={cx('break-all tabular', strong ? 'text-heading font-extrabold' : 'font-semibold')}>{value}</p>
+        <p className="flex items-center gap-2 text-caption text-ink-3">{label}{reference && <Badge tone="warn">Required</Badge>}</p>
+        <p className={cx('break-all font-semibold tabular', reference && 'text-heading font-extrabold')}>{value}</p>
       </div>
-      <Button size="sm" variant="ghost" onClick={copy} aria-label={`Copy ${label.toLowerCase()}`}>
-        {copied ? <Check className="h-4 w-4" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />} {copied ? 'Copied' : 'Copy'}
-      </Button>
+      <button type="button" onClick={copy} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-brand-700 hover:bg-sunken" aria-label={copied ? `${label} copied` : `Copy ${label.toLowerCase()}`}>
+        {copied ? <Check className="h-5 w-5" aria-hidden /> : <Copy className="h-5 w-5" aria-hidden />}
+      </button>
     </div>
   );
 }
 
-function BankDeposit({ onDone }: { onDone: () => void }) {
+function BankDeposit() {
+  const toast = useToast();
   const { data: health } = useHealth();
   const details = useQuery<BankDetails>({ queryKey: ['wallet-bank-details'], queryFn: () => get('/api/wallet/deposits/bank') });
   if (details.isPending) return <p className="py-6 text-center text-small text-ink-2" role="status">Loading bank details…</p>;
-  if (details.isError) return <p className="py-6 text-center text-small text-neg-700" role="alert">We couldn't load the bank details. {details.error.message}</p>;
+  if (details.isError)
+    return (
+      <div className="py-4 text-center" role="alert">
+        <p className="text-small text-neg-700">We couldn't load the bank details. {details.error.message}</p>
+        <Button variant="ghost" className="mt-2" onClick={() => details.refetch()}>Try again</Button>
+      </div>
+    );
   const d = details.data;
+  const ref = d.reference.replace(/(\d{4})(?=\d)/g, '$1 ');
+  const all = [`Bank: ${d.bankName}${d.branch ? `, ${d.branch}` : ''}`, `Account name: ${d.accountName}`, `Account number: ${d.accountNumber}`, d.swift && `SWIFT: ${d.swift}`, `Reference: ${d.reference}`].filter(Boolean).join('\n');
+  const canShare = typeof navigator !== 'undefined' && 'share' in navigator;
   return (
     <div className="space-y-4">
-      <p className="text-small text-ink-2">Send a transfer from your bank app or at a branch to:</p>
-      <Card className="divide-y divide-line px-4">
+      <p className="text-small font-semibold">Pay from your bank app, internet banking or a branch to:</p>
+      <Card className="divide-y divide-line overflow-hidden">
         <CopyRow label="Bank" value={d.bankName + (d.branch ? `, ${d.branch}` : '')} />
         <CopyRow label="Account name" value={d.accountName} />
         <CopyRow label="Account number" value={d.accountNumber} />
-        <CopyRow label="Reference (your wallet number)" value={d.reference} strong />
+        {d.swift && <CopyRow label="SWIFT" value={d.swift} />}
+        <CopyRow label="Reference" value={ref} reference />
       </Card>
-      <p className="rounded-md bg-gold-50 p-3 text-small text-gold-800">Use your wallet number as the reference so the money reaches your wallet. {d.note}</p>
-      {health?.demoMode && <DemoBankCredit onDone={onDone} />}
+      <p className="text-small text-ink-2"><strong className="text-ink">Always use your wallet number as the reference</strong>, or we can't match your money to your wallet. {d.note ?? "We'll send you an SMS when it lands."}</p>
+      <div className="grid grid-cols-2 gap-3">
+        <Button onClick={async () => toast((await copyText(all)) ? 'Bank details copied' : "Couldn't copy. The details are on screen.", 'brand')} className={canShare ? '' : 'col-span-2'}><Copy className="h-5 w-5" aria-hidden /> Copy all details</Button>
+        {canShare && <Button variant="secondary" onClick={() => navigator.share({ title: 'Add money to my WalletPro wallet', text: all }).catch(() => undefined)}><Share2 className="h-5 w-5" aria-hidden /> Share</Button>}
+      </div>
+      {health?.demoMode && <DemoBankCredit reference={d.reference} />}
     </div>
   );
 }
 
-/** Demo only: simulate an incoming bank transfer (AT4). */
-function DemoBankCredit({ onDone }: { onDone: () => void }) {
+/** Demo only: simulate an incoming bank transfer (AT4). Credits once, then shows the success state. */
+function DemoBankCredit({ reference }: { reference: string }) {
   const qc = useQueryClient();
-  const toast = useToast();
   const [amount, setAmount] = useState('2,000');
+  const [done, setDone] = useState<{ amount: number; transactionRef: string } | null>(null);
   const { busy, error, run } = useAction();
   const send = async (e: FormEvent) => {
     e.preventDefault();
-    const r = await run(() => post<{ amount: number }>('/api/demo/bank/credit', { amount: amountOf(amount) }));
+    const r = await run(() => post<{ amount: number; transactionRef: string }>('/api/demo/bank/credit', { amount: amountOf(amount) }));
     if (r) {
-      toast(`${kes(r.amount)} arrived from the bank`, 'good');
+      setDone(r);
       refresh(qc);
-      onDone();
     }
   };
+  if (done)
+    return (
+      <div className="flex items-start gap-3 rounded-md bg-pos-50 p-3 text-small text-pos-700" role="status">
+        <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
+        <span><strong>{money(done.amount)} from your bank is now in My wallet.</strong><br />Bank deposit · ref {done.transactionRef || reference}</span>
+      </div>
+    );
   return (
     <form onSubmit={send} className="rounded-md border border-dashed border-line p-3">
-      <p className="mb-2 text-small font-semibold">Demo: simulate a bank transfer</p>
+      <p className="mb-2 text-small font-semibold">Demo: simulate a bank deposit</p>
       <div className="flex items-end gap-2">
-        <div className="flex-1">
+        <div className="min-w-0 flex-1">
           <Field label="Amount" error={error}>{(id, aria) => <Input {...aria} id={id} size="sm" prefix="KES" inputMode="decimal" value={amount} onChange={(e) => setAmount(formatAmountInput(e.target.value))} />}</Field>
         </div>
-        <Button type="submit" variant="secondary" loading={busy}>Send</Button>
+        <Button type="submit" variant="secondary" loading={busy}>Simulate deposit</Button>
       </div>
     </form>
   );
 }
 
-// ---------------------------------------------------------------- Withdraw
+// ================================================================ Withdraw (wallet.md §3)
 
-/** 4 dots over a numeric input, like sign-in. [dedupe] Merge with Auth's PinDots once #34 lands. */
+/** 4 dots over a numeric input. [dedupe] Merge with Auth's PinDots once #34 lands. */
 function PasscodeField({ value, onChange, error }: { value: string; onChange: (v: string) => void; error?: string | null }) {
   return (
     <Field label="Passcode" error={error} hint="The 4 numbers you sign in with. Not your M-Pesa PIN.">
@@ -190,7 +227,8 @@ function PasscodeField({ value, onChange, error }: { value: string; onChange: (v
   );
 }
 
-const BANKS = ['KCB', 'Equity', 'Co-operative Bank', 'NCBA', 'Absa', 'Stanbic', 'Standard Chartered', 'I&M', 'DTB', 'Family Bank'];
+// [API] Until Integrations ships a bank list endpoint; text only, no logos.
+const BANKS = ['Absa', 'Co-operative Bank', 'DTB', 'Equity', 'Family Bank', 'I&M', 'KCB', 'NCBA', 'Stanbic', 'Standard Chartered'];
 
 type Step = 'form' | 'review' | 'passcode' | 'result';
 
@@ -216,23 +254,12 @@ export function WithdrawSheet({ open, onClose }: { open: boolean; onClose: () =>
     setPasscode('');
     setWithdrawal(null);
     setError(null);
-    clientRef.current = crypto.randomUUID(); // same attempt = same withdrawal if a request is retried
+    clientRef.current = crypto.randomUUID(); // one attempt = one withdrawal, even if a request is retried
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  // Follow the withdrawal until it succeeds or fails.
-  const live = useQuery<{ withdrawal: Withdrawal }>({
-    queryKey: ['withdrawal', withdrawal?.id],
-    queryFn: () => get(`/api/wallet/withdrawals/${withdrawal!.id}`),
-    enabled: !!withdrawal && withdrawal.status === 'processing',
-    refetchInterval: (q) => (q.state.data?.withdrawal.status === 'processing' || !q.state.data ? 2000 : false),
-  });
-  const w = live.data?.withdrawal ?? withdrawal;
-  useEffect(() => {
-    if (w && w.status !== 'processing') refresh(qc);
-  }, [w?.status, qc]); // eslint-disable-line react-hooks/exhaustive-deps
-
   if (!open) return null;
+  if (step === 'result' && withdrawal) return <WithdrawalStatusSheet withdrawal={withdrawal} onClose={onClose} onRetry={() => { clientRef.current = crypto.randomUUID(); setWithdrawal(null); setStep('form'); }} />;
 
   const data = wallet.data;
   const limits = data?.limits;
@@ -241,71 +268,61 @@ export function WithdrawSheet({ open, onClose }: { open: boolean; onClose: () =>
   const cents = Math.round(value * 100);
   const min = limits?.minWithdrawal ?? 1000;
   const leftToday = limits ? Math.max(0, limits.maxWithdrawalPerDay - limits.withdrawnToday) : null;
-  const problem =
-    !Number.isFinite(value) || value <= 0 ? 'Enter an amount.'
-    : cents < min ? `The minimum is ${kes(min)}.`
-    : cents > available ? `You can withdraw up to ${kes(available)}.`
-    : limits && cents > limits.maxWithdrawal ? `The most you can withdraw at once is ${kes(limits.maxWithdrawal)}.`
-    : leftToday !== null && cents > leftToday ? `You can withdraw ${kes(leftToday)} more today.`
-    : method === 'bank' && (!bank.bankCode || bank.accountName.trim().length < 2 || !/^\d{6,20}$/.test(bank.accountNumber)) ? 'Enter the bank, account name and account number.'
+  const max = Math.min(available, limits?.maxWithdrawal ?? Infinity, leftToday ?? Infinity);
+  const amountProblem =
+    !amount || !Number.isFinite(value) || value <= 0 ? null
+    : cents < min ? `The minimum is ${money(min)}.`
+    : cents > available ? `You have ${money(available)} in your wallet.`
+    : limits && cents > limits.maxWithdrawal ? `The most you can withdraw at once is ${money(limits.maxWithdrawal)}.`
+    : leftToday !== null && cents > leftToday ? `You can withdraw ${money(leftToday)} more today.`
     : null;
-  const to = method === 'mpesa' ? `M-Pesa ${phone(me?.user.phone)}` : `${bank.bankCode} · ${bank.accountNumber.replace(/.(?=.{4})/g, '•')}`;
+  const bankProblem = method === 'bank' && (!bank.bankCode || bank.accountName.trim().length < 2 || !/^\d{6,20}$/.test(bank.accountNumber));
+  const ready = !!amount && value > 0 && !amountProblem && !bankProblem;
+  const mpesaTo = me?.user.phone ? phone(me.user.phone).replace(/^(\d{4}) (\d{3}) (\d{3})$/, '$1 ••• $3') : '';
+  const to = method === 'mpesa' ? `M-Pesa ${mpesaTo}` : `${bank.bankCode} · •••• ${bank.accountNumber.slice(-4)}`;
 
-  const review = (e: FormEvent) => {
-    e.preventDefault();
-    if (problem) return setError(problem);
-    setError(null);
-    setStep('review');
-  };
   const confirm = async (code = passcode) => {
     if (code.length !== 4 || busy) return;
-    try {
-      setError(null);
-      const r = await run(async () => {
-        try {
-          return await post<{ withdrawal: Withdrawal }>('/api/wallet/withdraw', {
-            amount: value,
-            passcode: code,
-            method,
-            ...(method === 'bank' ? { bank: { bankCode: bank.bankCode, accountName: bank.accountName.trim(), accountNumber: bank.accountNumber } } : {}),
-            clientRef: clientRef.current,
-          });
-        } catch (err) {
-          // A wrong passcode stays on this step; anything else goes back to the form with the reason.
-          if (err instanceof ApiError && !['WRONG_PASSCODE', 'PASSCODE_LOCKED'].includes(err.code)) setStep('form');
-          throw err;
-        }
-      });
-      if (r) {
-        setWithdrawal(r.withdrawal);
-        setStep('result');
-        refresh(qc); // the hold shows at once
+    const r = await run(async () => {
+      try {
+        return await post<{ withdrawal: Withdrawal }>('/api/wallet/withdraw', {
+          amount: value,
+          passcode: code,
+          method,
+          ...(method === 'bank' ? { bank: { bankCode: bank.bankCode, accountName: bank.accountName.trim(), accountNumber: bank.accountNumber } } : {}),
+          clientRef: clientRef.current,
+        });
+      } catch (err) {
+        // A wrong passcode stays here (the message says how many tries are left); anything else goes back to the form.
+        if (err instanceof ApiError && !['WRONG_PASSCODE', 'PASSCODE_LOCKED'].includes(err.code)) setStep('form');
+        throw err;
+      } finally {
+        setPasscode('');
       }
-    } finally {
-      setPasscode('');
+    });
+    if (r) {
+      setWithdrawal(r.withdrawal);
+      setStep('result');
+      refresh(qc); // the hold shows on the card at once
     }
   };
 
-  const title = step === 'result' ? (w?.status === 'succeeded' ? 'Money sent' : w?.status === 'failed' ? 'Withdrawal failed' : 'Sending your money') : 'Withdraw';
   return (
-    <Sheet open onClose={onClose} title={title} caption="From my wallet">
+    <Sheet open onClose={onClose} title="Withdraw" caption={<>From My wallet · Available <strong>{money(available)}</strong></>}>
       {step === 'form' && (
-        <form onSubmit={review} className="space-y-4">
+        <form onSubmit={(e) => { e.preventDefault(); if (ready) { setError(null); setStep('review'); } }} className="space-y-4">
           <MethodTabs label="Withdraw to" value={method} onChange={(m) => { setMethod(m); setError(null); }} />
-          <AmountField
-            value={amount}
-            onChange={(v) => { setAmount(v); setError(null); }}
-            error={error}
-            hint={<>Available {kes(available)}{leftToday !== null && ` · ${kes(leftToday)} left today`} · minimum {kes(min)}</>}
-          />
           {method === 'mpesa' ? (
-            <p className="flex items-center gap-2 text-small text-ink-2"><Smartphone className="h-4 w-4" aria-hidden />To your own M-Pesa, <strong className="text-ink">{phone(me?.user.phone)}</strong></p>
+            <div className="rounded-md bg-sunken px-4 py-3">
+              <p className="flex items-center gap-2 font-semibold"><Smartphone className="h-4 w-4" aria-hidden />To your M-Pesa {phone(me?.user.phone)}</p>
+              <p className="text-caption text-ink-3">Withdrawals go only to your own registered number.</p>
+            </div>
           ) : (
             <div className="space-y-4">
               <Field label="Bank">
                 {(id, aria) => (
                   <Select {...aria} id={id} value={bank.bankCode} onChange={(e) => setBank({ ...bank, bankCode: e.target.value })} required>
-                    <option value="">Choose a bank</option>
+                    <option value="">Choose your bank</option>
                     {BANKS.map((b) => <option key={b} value={b}>{b}</option>)}
                   </Select>
                 )}
@@ -314,83 +331,104 @@ export function WithdrawSheet({ open, onClose }: { open: boolean; onClose: () =>
               <Field label="Account number">{(id, aria) => <Input {...aria} id={id} inputMode="numeric" value={bank.accountNumber} onChange={(e) => setBank({ ...bank, accountNumber: e.target.value.replace(/\D/g, '') })} required />}</Field>
             </div>
           )}
-          <Button type="submit" block size="lg" disabled={!!problem}>Continue</Button>
+          <AmountInput
+            value={amount}
+            onChange={(v) => { setAmount(v); setError(null); }}
+            error={amountProblem ?? error}
+            hint={<>Min {money(min)}{limits && ` · up to ${money(limits.maxWithdrawal)}`}{leftToday !== null && ` · ${money(leftToday)} left today`}</>}
+          />
+          {max > 0 && <QuickChip onClick={() => setAmount(formatAmountInput(String(max / 100)))}>Max {money(max)}</QuickChip>}
+          <Button type="submit" block size="lg" disabled={!ready}>Continue</Button>
         </form>
       )}
 
       {step === 'review' && (
         <div className="space-y-4">
           <Card className="divide-y divide-line px-4">
-            <Row label="Amount"><strong className="text-heading tabular">{kes(cents)}</strong></Row>
-            <Row label="To">{method === 'mpesa' ? <Smartphone className="mr-1 inline h-4 w-4" aria-hidden /> : <Building2 className="mr-1 inline h-4 w-4" aria-hidden />}{to}</Row>
+            <Row label="Withdraw" strong>{money(cents)}</Row>
+            <Row label="To">{to}</Row>
             {method === 'bank' && <Row label="Account name">{bank.accountName}</Row>}
-            <Row label="From">My wallet</Row>
+            <Row label="You'll receive">{money(cents)}</Row>
+            <Row label="Arrives">{method === 'mpesa' ? 'Usually within a minute' : 'Within the bank’s working hours'}</Row>
           </Card>
-          <p className="text-small text-ink-2">The money is held from your wallet straight away. If the transfer fails, it comes back.</p>
-          <div className="grid grid-cols-2 gap-3">
+          <p className="text-small text-ink-2">The money is held in your wallet straight away. If it can't be sent, it comes back.</p>
+          <div className="grid grid-cols-[auto_1fr] gap-3">
             <Button variant="secondary" size="lg" onClick={() => setStep('form')}>Back</Button>
-            <Button size="lg" onClick={() => setStep('passcode')}>Confirm</Button>
+            <Button size="lg" onClick={() => setStep('passcode')}>Withdraw {money(cents)}</Button>
           </div>
         </div>
       )}
 
       {step === 'passcode' && (
         <form onSubmit={(e) => { e.preventDefault(); confirm(); }} className="space-y-4">
-          <p className="text-body">Withdraw <strong>{kes(cents)}</strong> to {to}</p>
+          <p className="text-heading">Enter your passcode to withdraw {money(cents)}</p>
           <PasscodeField value={passcode} onChange={(v) => { setPasscode(v); setError(null); if (v.length === 4) confirm(v); }} error={error} />
-          <Button type="submit" block size="lg" loading={busy} disabled={passcode.length !== 4}>Withdraw {kes(cents)}</Button>
+          <Button type="submit" block size="lg" loading={busy} disabled={passcode.length !== 4}>Withdraw {money(cents)}</Button>
+          <Button variant="ghost" block onClick={() => setStep('review')} disabled={busy}>Back</Button>
         </form>
       )}
-
-      {step === 'result' && w && <WithdrawResult w={w} onClose={onClose} onRetry={() => { clientRef.current = crypto.randomUUID(); setWithdrawal(null); setStep('form'); }} />}
     </Sheet>
   );
 }
 
-function Row({ label, children }: { label: string; children: ReactNode }) {
+/** Pending → Sent (receipt) or Failed (money back), polling until it settles. Also opened from the on-hold chip. */
+export function WithdrawalStatusSheet({ withdrawal, onClose, onRetry }: { withdrawal: Withdrawal | null; onClose: () => void; onRetry?: () => void }) {
+  const qc = useQueryClient();
+  const wallet = useWallet();
+  const live = useQuery<{ withdrawal: Withdrawal }>({
+    queryKey: ['withdrawal', withdrawal?.id],
+    queryFn: () => get(`/api/wallet/withdrawals/${withdrawal!.id}`),
+    enabled: !!withdrawal,
+    refetchInterval: (q) => (!q.state.data || q.state.data.withdrawal.status === 'processing' ? 2000 : false),
+  });
+  const w = live.data?.withdrawal ?? withdrawal;
+  useEffect(() => {
+    if (w && w.status !== 'processing') refresh(qc);
+  }, [w?.status, qc]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!w) return null;
+  const where = w.method === 'mpesa' ? 'M-Pesa' : 'your bank';
+  const title = w.status === 'succeeded' ? 'Money sent' : w.status === 'failed' ? "Withdrawal didn't go through" : 'Sending your money';
   return (
-    <div className="flex min-h-12 items-center justify-between gap-3 py-2">
-      <span className="text-small text-ink-2">{label}</span>
-      <span className="min-w-0 text-right font-semibold">{children}</span>
-    </div>
-  );
-}
-
-function WithdrawResult({ w, onClose, onRetry }: { w: Withdrawal; onClose: () => void; onRetry: () => void }) {
-  if (w.status === 'processing') {
-    return (
-      <div className="space-y-4 py-2 text-center" role="status">
-        <span className="mx-auto block h-12 w-12 rounded-full border-4 border-brand-100 border-t-brand-700 motion-safe:animate-spin" aria-hidden />
-        <p className="text-body">Sending <strong>{kes(w.amount)}</strong> to {w.destination}…</p>
-        <p className="text-small text-ink-2">{kes(w.amount)} is on hold in your wallet until it's done.</p>
-        <Button variant="secondary" block onClick={onClose}>Close, I'll check later</Button>
-      </div>
-    );
-  }
-  if (w.status === 'succeeded') {
-    return (
-      <div className="space-y-4" role="status">
-        <div className="grid place-items-center py-2"><CheckCircle2 className="h-14 w-14 text-pos-700" aria-hidden /></div>
-        <p className="text-center text-body"><strong>{kes(w.amount)}</strong> sent to {w.destination}</p>
-        <Card className="divide-y divide-line px-4">
-          {w.receipt && <Row label="Receipt">{w.receipt}</Row>}
-          <Row label="Reference">{w.ref}</Row>
-          {w.completedAt && <Row label="Time">{new Date(w.completedAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Nairobi' })}</Row>}
-        </Card>
-        <Button block size="lg" onClick={onClose}>Done</Button>
-      </div>
-    );
-  }
-  return (
-    <div className="space-y-4" role="alert">
-      <div className="grid place-items-center py-2"><XCircle className="h-14 w-14 text-neg-700" aria-hidden /></div>
-      <p className="text-center text-body"><strong>{kes(w.amount)}</strong> wasn't sent to {w.destination}.</p>
-      {w.failureReason && <p className="rounded-md bg-neg-50 p-3 text-small text-neg-700">{w.failureReason}</p>}
-      <p className="text-center text-small text-ink-2">The money is back in your wallet.</p>
-      <div className="grid grid-cols-2 gap-3">
-        <Button variant="secondary" size="lg" onClick={onClose}>Close</Button>
-        <Button size="lg" onClick={onRetry}>Try again</Button>
-      </div>
-    </div>
+    <Sheet open onClose={onClose} title={title} caption="From My wallet">
+      {w.status === 'processing' && (
+        <div className="space-y-4 py-2 text-center" role="status">
+          <span className="mx-auto block h-12 w-12 rounded-full border-4 border-brand-100 border-t-brand-700 motion-safe:animate-spin" aria-hidden />
+          <p className="text-heading">Sending {money(w.amount)} to {where}…</p>
+          <p className="text-small text-ink-2">{money(w.amount)} is on hold in your wallet until {w.method === 'mpesa' ? 'M-Pesa' : 'the bank'} confirms. You can close this; we'll notify you.</p>
+          <Button variant="secondary" block onClick={onClose}>Close</Button>
+        </div>
+      )}
+      {w.status === 'succeeded' && (
+        <div className="space-y-4" role="status">
+          <div className="grid place-items-center pt-2"><CheckCircle2 className="h-14 w-14 text-pos-700" aria-hidden /></div>
+          <p className="text-center text-heading">{money(w.amount)} sent to {w.method === 'mpesa' ? 'your M-Pesa' : 'your bank'}</p>
+          <Card className="divide-y divide-line px-4">
+            <Row label="Amount">{money(w.amount)}</Row>
+            <Row label="To">{w.destination}</Row>
+            {w.receipt && <Row label={w.method === 'mpesa' ? 'M-Pesa receipt' : 'Bank reference'}>{w.receipt}</Row>}
+            <Row label="Our reference">{w.ref}</Row>
+            {w.completedAt && <Row label="Date">{new Date(w.completedAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Nairobi' })}</Row>}
+            {wallet.data && <Row label="New balance">{money(wallet.data.balance)}</Row>}
+          </Card>
+          <Button block size="lg" onClick={onClose}>Done</Button>
+          {'share' in navigator && (
+            <Button variant="ghost" block onClick={() => navigator.share({ title: 'WalletPro receipt', text: `${money(w.amount)} sent to ${w.destination}. Receipt ${w.receipt ?? w.ref}.` }).catch(() => undefined)}>
+              <Share2 className="h-4 w-4" aria-hidden /> Share receipt
+            </Button>
+          )}
+        </div>
+      )}
+      {w.status === 'failed' && (
+        <div className="space-y-4" role="alert">
+          <div className="grid place-items-center pt-2"><XCircle className="h-14 w-14 text-neg-700" aria-hidden /></div>
+          {w.failureReason && <p className="text-center text-body">{w.failureReason}</p>}
+          <p className="mx-auto w-fit rounded-full bg-pos-50 px-4 py-2 text-small font-semibold text-pos-700">{money(w.amount)} is back in your wallet</p>
+          <div className="grid gap-3">
+            {onRetry && <Button size="lg" block onClick={onRetry}>Try again</Button>}
+            <a href={SUPPORT} className="inline-flex min-h-12 items-center justify-center gap-1 font-semibold text-brand-700"><LifeBuoy className="h-4 w-4" aria-hidden />Contact support</a>
+          </div>
+        </div>
+      )}
+    </Sheet>
   );
 }

@@ -65,7 +65,7 @@ function LoanCard({ d }: { d: LoanRow }) {
   );
 }
 
-/** `embedded`: shown inside the Money tab, which supplies the page title. */
+/** The loans list (/loans), reached from Wallet → Wallet details → Loans. */
 export function LoansPage({ embedded }: { embedded?: boolean } = {}) {
   const { data, isPending, isError, error, refetch, isFetching } = useQuery<{ items: LoanRow[] }>({ queryKey: ['loans'], queryFn: () => get('/api/loans') });
   const groups = useQuery<{ groups: { id: string; name: string; status: string }[] }>({ queryKey: ['groups'], queryFn: () => get('/api/groups') });
@@ -78,7 +78,12 @@ export function LoansPage({ embedded }: { embedded?: boolean } = {}) {
   const next = soonest && nextOf(soonest.schedule);
   return (
     <div>
-      {!embedded && <h1 className="text-title">Loans</h1>}
+      {!embedded && (
+        <div className="flex items-center gap-1">
+          <Link to="/wallet" className="-ml-3 grid h-12 w-12 place-items-center rounded-full hover:bg-sunken" aria-label="Back to Wallet"><ArrowLeft className="h-5 w-5" aria-hidden /></Link>
+          <h1 className="text-title">Loans</h1>
+        </div>
+      )}
       <div className="mt-1 space-y-4">
         {isPending ? (
           <Card><SkeletonList rows={2} /></Card>

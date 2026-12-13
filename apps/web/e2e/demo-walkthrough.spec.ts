@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { advanceClock, closeSheet, expectAccessible, openDemo, openGroup, openWallet, signIn, walletBalance, switchTo } from './helpers';
+import { advanceClock, closeSheet, expectAccessible, openDemo, openGroup, openLoans, openWallet, signIn, walletBalance, switchTo } from './helpers';
 
 /**
  * docs/DEMO.md, step by step, at phone and desktop sizes. Steps depend on each other
@@ -146,7 +146,7 @@ test('3.2 Loan release: all three officials approve in Approvals', async () => {
 
 test('3.3 Brian sees his schedule and repays with M-Pesa', async () => {
   await switchTo(page, 'brian');
-  await openWallet(page, 'Loans');
+  await openLoans(page);
   const loan = page.getByRole('link', { name: /School fees/ });
   await expect(loan.getByText('Active')).toBeVisible({ timeout: 20_000 });
   await loan.click();
@@ -194,7 +194,7 @@ test('4.2–4.3 +31 days: request Expired; +65 days: Grace overdue, penalties, s
   await advanceClock(page, '+65 days');
 
   await switchTo(page, 'grace');
-  await openWallet(page, 'Loans');
+  await openLoans(page);
   const loan = page.getByRole('link', { name: /vegetable stall/i });
   await expect(loan.getByText('30+ days overdue')).toBeVisible();
   await loan.click();
@@ -229,7 +229,7 @@ test('4.4 Wanjiku: My wallet card matches the API; no personal savings anywhere 
   const card = page.getByRole('region', { name: 'My wallet' });
   await expect(card).toContainText(kes(balance));
   await noSavingsUi(page);
-  await openWallet(page, 'My wallet');
+  await openWallet(page);
   await expect(page.getByRole('region', { name: 'My wallet' })).toContainText(kes(balance));
   await noSavingsUi(page);
   await expectAccessible(page, 'Wallet');

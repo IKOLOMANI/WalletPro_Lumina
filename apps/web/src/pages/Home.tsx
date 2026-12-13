@@ -59,8 +59,10 @@ export function GroupCard({ g }: { g: GroupRow }) {
           <p className="text-small text-ink-3">
             {g.my_seat ? SEAT_LABEL[g.my_seat] : 'Member'} · {g.member_count} members
           </p>
+          {/* Phones: the status chip sits under the caption so the name keeps the full width. */}
+          {g.status !== 'active' && <span className="mt-1 block sm:hidden"><GroupStatus status={g.status} /></span>}
         </div>
-        {g.status !== 'active' && <GroupStatus status={g.status} />}
+        {g.status !== 'active' && <span className="hidden shrink-0 sm:block"><GroupStatus status={g.status} /></span>}
         <ChevronRight className="h-5 w-5 shrink-0 text-ink-3" aria-hidden />
       </div>
       <div className="mt-4">

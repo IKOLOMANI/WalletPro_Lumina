@@ -24,6 +24,7 @@ const ApprovalsPage = lazyPage(() => import('./pages/Approvals'), 'ApprovalsPage
 const RequestPage = lazyPage(() => import('./pages/Approvals'), 'RequestPage');
 const LoanPage = lazyPage(() => import('./pages/Loans'), 'LoanPage');
 const BorrowPage = lazyPage(() => import('./pages/Loans'), 'BorrowPage');
+const LoansPage = lazyPage(() => import('./pages/Loans'), 'LoansPage');
 const NotificationsPage = lazyPage(() => import('./pages/Account'), 'NotificationsPage');
 const ProfilePage = lazyPage(() => import('./pages/Account'), 'ProfilePage');
 const OpsPage = lazyPage(() => import('./pages/Ops'), 'default');
@@ -74,10 +75,10 @@ function GroupTabRedirect() {
   return <Navigate to={`/groups/${id}?tab=${tab}`} replace />;
 }
 
-/** /money?tab=loans → /wallet?tab=loans; anything else → /wallet. */
+/** /money?tab=loans → /loans; anything else → /wallet. */
 function MoneyRedirect() {
   const { search } = useLocation();
-  return <Navigate to={`/wallet${new URLSearchParams(search).get('tab') === 'loans' ? '?tab=loans' : ''}`} replace />;
+  return <Navigate to={new URLSearchParams(search).get('tab') === 'loans' ? '/loans' : '/wallet'} replace />;
 }
 
 export default function App() {
@@ -129,7 +130,7 @@ export default function App() {
         <Route path="/money" element={<MoneyRedirect />} />
         <Route path="/savings" element={<Navigate to="/wallet" replace />} />
         <Route path="/savings/*" element={<Navigate to="/wallet" replace />} />
-        <Route path="/loans" element={<Navigate to="/wallet?tab=loans" replace />} />
+        <Route path="/loans" element={<Protected><LoansPage /></Protected>} />
         <Route path="/loans/:id" element={<Protected><LoanPage /></Protected>} />
         <Route path="/notifications" element={<Protected><NotificationsPage /></Protected>} />
         <Route path="/profile" element={<Protected><ProfilePage /></Protected>} />

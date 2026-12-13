@@ -66,11 +66,17 @@ export async function closeSheet(page: Page) {
   await expect(page.getByRole('dialog')).toHaveCount(0);
 }
 
-/** Bottom nav / sidebar → Wallet, then its My wallet or Loans tab (SCRUM-104: Money became Wallet). */
-export async function openWallet(page: Page, tab: 'My wallet' | 'Loans') {
+/** Bottom nav / sidebar → Wallet (SCRUM-104: Money became Wallet). */
+export async function openWallet(page: Page) {
   await page.getByRole('link', { name: 'Wallet', exact: true }).first().click();
-  await page.getByRole('tab', { name: tab }).click();
-  await expect(page.getByRole('tab', { name: tab })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('heading', { name: 'Wallet', exact: true })).toBeVisible();
+}
+
+/** Wallet → Wallet details → Loans: loans stay one tap from the Wallet tab (wallet.md WL7). */
+export async function openLoans(page: Page) {
+  await openWallet(page);
+  await page.getByRole('link', { name: /^Loans/ }).click();
+  await expect(page.getByRole('heading', { name: 'Loans', exact: true })).toBeVisible();
 }
 
 /** The wallet balance the API reports (cents). [API] GET /api/wallet, else today's /api/savings wallet. */

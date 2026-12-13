@@ -152,6 +152,7 @@ export function WalletHero({ onAdd, onWithdraw }: { onAdd: () => void; onWithdra
         <Button size="md" onClick={onAdd} disabled={!ready}><Plus className="h-5 w-5" aria-hidden /> Add money</Button>
         <Button size="md" variant="secondary" onClick={onWithdraw} disabled={!ready || (wallet.data?.available ?? 0) <= 0}><ArrowUpRight className="h-5 w-5" aria-hidden /> Withdraw</Button>
       </div>
+      {verified && wallet.isSuccess && wallet.data.available <= 0 && <p className="mt-2 text-small text-ink-2">Add money first to withdraw.</p>}
       {me && !verified && (
         <p className="mt-2 text-small text-ink-2">
           {me.user.kyc_status === 'in_review' ? (
