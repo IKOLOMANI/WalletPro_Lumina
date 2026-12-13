@@ -1,11 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
-import { ApiError, get } from './api';
+import { get } from './api';
 
-/**
- * My wallet (SCRUM-104): a member's own money. Savings are group-only now.
- * [API] Integrations' GET /api/wallet replaces the fallback below; until it lands the balance
- * comes from the personal wallet that /api/savings already reports.
- */
+/** My wallet (SCRUM-104): a member's own money. Savings are group-only now. */
 export type Wallet = {
   id?: string;
   balance: number; // cents
@@ -21,16 +17,9 @@ export type WalletData = Wallet & { limits: WalletLimits | null; pending: Withdr
 
 /** Contract: docs/api/my-wallet.md (Integrations, SCRUM-104). */
 async function fetchWallet(): Promise<WalletData> {
-  try {
-    const r = await get<{ wallet: { id: string; number: string; maskedNumber: string; holderName: string; balance: number; held: number; available: number }; limits: WalletLimits; pending: Withdrawal[] }>('/api/wallet');
-    const w = r.wallet;
-    return { id: w.id, balance: w.balance, held: w.held, available: w.available, number: w.number, masked: w.maskedNumber, holder: w.holderName, limits: r.limits ?? null, pending: r.pending ?? [] };
-  } catch (e) {
-    // [API] Until GET /api/wallet is deployed, read the personal wallet balance from /api/savings.
-    if (!(e instanceof ApiError) || e.status !== 404) throw e;
-    const s = await get<{ wallet: { balance: number } }>('/api/savings');
-    return { balance: s.wallet.balance, held: 0, available: s.wallet.balance, number: null, masked: null, holder: null, limits: null, pending: [] };
-  }
+  const r = await get<{ wallet: { id: string; number: string; maskedNumber: string; holderName: string; balance: number; held: number; available: number }; limits: WalletLimits; pending: Withdrawal[] }>('/api/wallet');
+  const w = r.wallet;
+  return { id: w.id, balance: w.balance, held: w.held, available: w.available, number: w.number, masked: w.maskedNumber, holder: w.holderName, limits: r.limits ?? null, pending: r.pending ?? [] };
 }
 
 export function useWallet() {

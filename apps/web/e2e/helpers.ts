@@ -79,11 +79,9 @@ export async function openLoans(page: Page) {
   await expect(page.getByRole('heading', { name: 'Loans', exact: true })).toBeVisible();
 }
 
-/** The wallet balance the API reports (cents). [API] GET /api/wallet, else today's /api/savings wallet. */
+/** The wallet balance GET /api/wallet reports (cents). */
 export async function walletBalance(page: Page): Promise<number> {
-  const r = await page.request.get('/api/wallet');
-  if (r.ok()) return (await r.json()).balance;
-  return (await (await page.request.get('/api/savings')).json()).wallet.balance;
+  return (await (await page.request.get('/api/wallet')).json()).wallet.balance;
 }
 
 export async function openGroup(page: Page, name = 'Umoja Women Chama') {

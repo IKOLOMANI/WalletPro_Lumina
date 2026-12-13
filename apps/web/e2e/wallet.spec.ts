@@ -9,10 +9,6 @@ const kes = (c: number) => `KES ${(c / 100).toLocaleString('en-US', { minimumFra
 
 test.describe.configure({ mode: 'serial' });
 
-// [API] Needs Integrations' wallet API (agent/integrations/my-wallet); skipped where it isn't deployed yet.
-test.beforeEach(async ({ request }) => {
-  test.skip((await request.get('/api/wallet')).status() === 404, 'GET /api/wallet is not deployed on this build');
-});
 
 test('AT1: Home shows the wallet card with the API balance and no savings', async ({ page }) => {
   await signIn(page, 'otieno');

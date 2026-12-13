@@ -296,7 +296,7 @@ export function LoanPage() {
           <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden />
           <p>
             <strong>More than 30 days overdue</strong>: this loan is {daysLate} days late{t?.penalty ? ` and penalties of ${kes(t.penalty, { decimals: true })} have been added` : ''}. New loans are blocked until the arrears ({kes(t?.arrears, { decimals: true })}) are paid.
-            {l.offset_consent && ' Because you agreed at application, overdue amounts may be taken from your savings.'}
+            {l.offset_consent && ' Because you agreed at application, overdue amounts may be taken from your WalletPro wallet.'}
           </p>
         </div>
       )}
@@ -323,7 +323,7 @@ export function LoanPage() {
             <Fact label="Rate">{pct(l.annual_rate_bps)} a year, {l.method === 'flat' ? 'flat' : 'reducing balance'}</Fact>
             <Fact label="Term">{l.term_months} months{l.disbursed_at ? `, from ${date(l.disbursed_at)}` : ''}</Fact>
             <Fact label="Penalty">{pct(l.penalty_monthly_bps)} a month if late</Fact>
-            <Fact label="Savings offset">{l.offset_consent ? 'Agreed' : 'Not agreed'}</Fact>
+            <Fact label="Wallet offset">{l.offset_consent ? 'Agreed' : 'Not agreed'}</Fact>
           </Card>
         </div>
 
@@ -346,7 +346,7 @@ export function LoanPage() {
                         <span className="text-caption text-ink-3">{dateTime(r.created_at)}</span>
                       </div>
                       <p className="text-caption text-ink-3">
-                        {r.source === 'savings_offset' ? 'From savings (consented offset)' : `M-Pesa${r.external_ref ? ` ${r.external_ref}` : ''}`} · penalties {kes(r.penalty_part, { decimals: true })} → interest {kes(r.interest_part, { decimals: true })} → principal {kes(r.principal_part, { decimals: true })}
+                        {r.source === 'savings_offset' ? 'From your wallet (consented offset)' : `M-Pesa${r.external_ref ? ` ${r.external_ref}` : ''}`} · penalties {kes(r.penalty_part, { decimals: true })} → interest {kes(r.interest_part, { decimals: true })} → principal {kes(r.principal_part, { decimals: true })}
                       </p>
                     </li>
                   ))}
@@ -504,7 +504,7 @@ export function BorrowPage() {
         <label className="flex min-h-14 cursor-pointer items-start gap-3 rounded-md bg-sunken p-4">
           <input type="checkbox" className="mt-0.5 h-6 w-6 shrink-0 accent-brand-700" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
           <span className="text-small">
-            If this loan is more than 30 days overdue, take the overdue amount from my WalletPro savings.
+            If this loan is more than 30 days overdue, take the overdue amount from my WalletPro wallet.
             <span className="block text-caption text-ink-3">Optional. Only used if you tick it.</span>
           </span>
         </label>

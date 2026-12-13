@@ -186,7 +186,7 @@ test('4.1 A payout left waiting (2.5 no longer fast-forwards: it would close the
   await expect(page.getByRole('link', { name: /Expiry demo/ }).getByText('Awaiting approvals')).toBeVisible();
 });
 
-test('4.2–4.3 +31 days: request Expired; +65 days: Grace overdue, penalties, savings offset', async () => {
+test('4.2–4.3 +31 days: request Expired; +65 days: Grace overdue, penalties, wallet offset', async () => {
   await advanceClock(page, '+31 days');
   await openGroup(page);
   await page.getByRole('tab', { name: /Requests/ }).click();
@@ -203,20 +203,19 @@ test('4.2–4.3 +31 days: request Expired; +65 days: Grace overdue, penalties, s
   const schedule = page.getByRole('table', { name: 'Repayment schedule' }).or(page.getByRole('list', { name: 'Repayment schedule' }));
   const overdueRow = schedule.locator('tbody tr, li').filter({ hasText: /overdue/i }).first();
   await expect(overdueRow.locator('[data-penalty]')).toContainText(/KES [\d,.]+/);
-  // …and the consented offset paid penalties → interest → principal from savings.
-  await expect(page.getByText(/From savings \(consented offset\) · penalties KES [\d,.]+ → interest KES [\d,.]+ → principal/).first()).toBeVisible();
+  // …and the consented offset paid penalties → interest → principal from the wallet.
+  await expect(page.getByText(/From your wallet \(consented offset\) · penalties KES [\d,.]+ → interest KES [\d,.]+ → principal/).first()).toBeVisible();
 });
 
 /**
- * No savings in the screen's own UI: nav, headings, tabs, the wallet card and its actions.
- * [API] Old notifications in the demo seed still mention Flexi Save; once Integrations reseeds
- * (SCRUM-104 AC1) this can check the whole page.
+ * No savings anywhere on the screen (SCRUM-104 AT1), with the wallet card and its actions present.
  */
 async function noSavingsUi(page: Page) {
   const savings = /savings|\bsave\b|% a year/i;
   for (const role of ['heading', 'tab', 'navigation'] as const) await expect(page.getByRole(role, { name: savings })).toHaveCount(0);
   await expect(page.getByRole('navigation').first()).not.toContainText(savings);
   await expect(page.getByRole('region', { name: 'My wallet' })).not.toContainText(savings);
+  await expect(page.getByText(savings)).toHaveCount(0); // anywhere on the page (AT1), now that the seed has no personal savings
   await expect(page.getByRole('button', { name: 'Add money' }).first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Withdraw' }).first()).toBeVisible();
 }

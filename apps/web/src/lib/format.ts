@@ -64,7 +64,7 @@ export const KIND_LABEL: Record<string, string> = {
   pot_transfer: 'Pot transfer',
   loan_disbursement: 'Loan disbursed',
   loan_repayment: 'Loan repayment',
-  savings_offset: 'Savings offset',
+  savings_offset: 'Wallet offset',
   interest_credit: 'Interest',
   reversal: 'Reversal',
   adjustment: 'Adjustment',

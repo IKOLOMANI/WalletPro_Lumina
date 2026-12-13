@@ -271,6 +271,7 @@ export function WithdrawSheet({ open, onClose }: { open: boolean; onClose: () =>
   const max = Math.min(available, limits?.maxWithdrawal ?? Infinity, leftToday ?? Infinity);
   const amountProblem =
     !amount || !Number.isFinite(value) || value <= 0 ? null
+    : method === 'mpesa' && cents % 100 !== 0 ? 'M-Pesa withdrawals must be whole shillings.'
     : cents < min ? `The minimum is ${money(min)}.`
     : cents > available ? `You have ${money(available)} in your wallet.`
     : limits && cents > limits.maxWithdrawal ? `The most you can withdraw at once is ${money(limits.maxWithdrawal)}.`
