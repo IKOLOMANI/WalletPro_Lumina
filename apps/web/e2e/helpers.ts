@@ -24,12 +24,11 @@ export const NAMES = {
 } as const;
 export type Persona = keyof typeof NAMES;
 
-/** Sign in through the real sign-in form (phone + PIN). */
+/** Sign in through the real sign-in form (phone + passcode). */
 export async function signIn(page: Page, who: Persona) {
   await page.goto('/signin');
-  await page.getByLabel('Phone number').fill(PHONES[who]);
-  await page.getByLabel('4-digit PIN').fill(PIN);
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.getByLabel('Phone number or email').fill(PHONES[who]);
+  await page.getByLabel('Passcode').fill(PIN); // submits on the 4th digit
   await expect(page).not.toHaveURL(/signin|welcome/);
 }
 

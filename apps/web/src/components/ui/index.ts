@@ -16,6 +16,7 @@ export { Sheet } from './Sheet';
 export { Tabs } from './Tabs';
 export { Avatar, GroupAvatar, Stat, SectionTitle, Progress } from './Display';
 export { HeroCard, HeroSkeleton, NeedsYouCard } from './Hero';
+export { SeatTrail, SeatDots, type SeatApproval } from './SeatTrail';
 
 /** @deprecated Use EmptyState. Kept so existing screens compile while they are migrated. */
 export { EmptyState as Empty } from './States';

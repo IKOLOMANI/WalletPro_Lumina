@@ -87,7 +87,7 @@ function ResetDemo() {
     try {
       await post('/api/demo/reset');
       qc.clear();
-      toast('Demo data reset. Sign in again (PIN 1357).', 'brand');
+      toast('Demo data reset. Sign in again (passcode 1357).', 'brand');
       nav('/signin');
     } catch (e: any) {
       toast(e.message, 'bad');
@@ -154,7 +154,7 @@ function ClockTools() {
  * item at the bottom of the desktop sidebar (system.md §4 Navigation).
  */
 /** `compact`: a 48 px icon button, for headers that are already full (group top bar). */
-export default function DemoPanel({ trigger, compact, open: controlled, onClose }: { trigger: 'header' | 'sidebar' | 'none'; compact?: boolean; open?: boolean; onClose?: () => void }) {
+export default function DemoPanel({ trigger, compact, open: controlled, onClose }: { trigger: 'header' | 'sidebar' | 'card' | 'none'; compact?: boolean; open?: boolean; onClose?: () => void }) {
   const [own, setOwn] = useState(false);
   // trigger="none": the sheet is opened from elsewhere (the group ⋮ menu) and controlled by props.
   const open = trigger === 'none' ? !!controlled : own;
@@ -163,7 +163,16 @@ export default function DemoPanel({ trigger, compact, open: controlled, onClose 
   const { data: me } = useMe();
   return (
     <>
-      {trigger === 'none' ? null : trigger === 'header' && compact ? (
+      {trigger === 'none' ? null : trigger === 'card' ? (
+        <section className="rounded-lg border-2 border-dashed border-brand-200 bg-brand-50 p-4">
+          <p className="flex items-center gap-2 font-bold text-brand-700"><FlaskConical className="h-5 w-5" aria-hidden /> Demo tools</p>
+          <div className="mt-3 grid grid-cols-3 gap-2">
+            {([['people', 'Switch person'], ['sms', 'SMS inbox'], ['clock', 'Clock']] as const).map(([t, label]) => (
+              <button key={t} type="button" onClick={() => { setTab(t); setOpen(true); }} className="min-h-12 rounded-md bg-surface px-2 text-small font-semibold text-ink shadow-e1 hover:bg-sunken">{label}</button>
+            ))}
+          </div>
+        </section>
+      ) : trigger === 'header' && compact ? (
         <button onClick={() => setOpen(true)} className="grid h-12 w-12 place-items-center rounded-full text-brand-700 hover:bg-brand-50" aria-label="Open demo tools">
           <FlaskConical className="h-6 w-6" strokeWidth={1.75} aria-hidden />
         </button>
@@ -189,7 +198,7 @@ export default function DemoPanel({ trigger, compact, open: controlled, onClose 
         <div className="mt-4">
           {tab === 'people' && (
             <>
-              <p className="mb-1 flex items-center gap-2 text-sm text-ink-2"><UserRound className="h-4 w-4" aria-hidden /> Every persona's PIN is 1357.</p>
+              <p className="mb-1 flex items-center gap-2 text-sm text-ink-2"><UserRound className="h-4 w-4" aria-hidden /> Every persona's passcode is 1357.</p>
               <PersonaList onDone={() => setOpen(false)} />
             </>
           )}

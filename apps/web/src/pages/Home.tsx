@@ -5,7 +5,7 @@ import { Link, NavLink } from 'react-router-dom';
 import DemoPanel from '@/components/DemoPanel';
 import { StkSheet, type Checkout } from '@/components/Mpesa';
 import { get, post } from '@/lib/api';
-import { dayLabel, greeting, kes, pct, SEAT_LABEL, time } from '@/lib/format';
+import { dayLabel, greeting, kes, maskPhonesIn, pct, SEAT_LABEL, time } from '@/lib/format';
 import { useClock, useHealth, useMe, useToast } from '@/lib/hooks';
 import { Avatar, Badge, Button, ButtonLink, Card, EmptyState, ErrorState, GroupAvatar, HeroCard, HeroSkeleton, ListIcon, ListItem, Money, NeedsYouCard, Skeleton, SkeletonList } from '@/components/ui';
 import { MoveSheet, type Account } from './Savings';
@@ -135,7 +135,7 @@ function Activity({ notes }: { notes: Note[] }) {
           <ul className="divide-y divide-line">
             {items.map((n) => (
               <li key={n.id}>
-                <ListItem to={n.link ?? '/notifications'} leading={noteIcon(n.kind)} title={n.title} meta={`${time(n.created_at)} · ${n.body}`} />
+                <ListItem to={n.link ?? '/notifications'} leading={noteIcon(n.kind)} title={n.title} meta={<span className="flex min-w-0 gap-1"><span className="truncate">{maskPhonesIn(n.body)}</span><span className="shrink-0">· {time(n.created_at)}</span></span>} />
               </li>
             ))}
           </ul>

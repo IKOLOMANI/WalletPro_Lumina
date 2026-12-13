@@ -20,3 +20,10 @@ body { @apply bg-canvas font-sans text-body text-ink antialiased; font-feature-s
     scroll-behavior: auto !important;
   }
 }
+
+/* PIN mismatch: a short shake (off with reduced motion via motion-safe:). */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
