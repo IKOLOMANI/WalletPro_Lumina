@@ -2,8 +2,8 @@ import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-quer
 import { ArrowDownLeft, ArrowLeft, ArrowUpRight, CalendarDays, Check, ChevronDown, Copy, Download, FileText, FlaskConical, HandCoins, LogOut, MoreVertical, Plus, Send, ShieldCheck, Smartphone, Target, UserPlus, Vote } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { get, post, put } from '@/lib/api';
-import { date, dateTime, dayLabel, kes, KIND_LABEL, pct, phone, SEAT_LABEL, time, timeLeft } from '@/lib/format';
+import { ApiError, get, post, put } from '@/lib/api';
+import { date, dateTime, dayLabel, formatAmountInput, kes, KIND_LABEL, maskedPhone, pct, phone, SEAT_LABEL, time, timeLeft } from '@/lib/format';
 import { useAction, useClock, useHealth, useMe, useToast } from '@/lib/hooks';
 import DemoPanel from '@/components/DemoPanel';
 import { StkSheet, type Checkout } from '@/components/Mpesa';
@@ -46,7 +46,12 @@ export default function GroupPage() {
   };
 
   if (isPending) return <GroupSkeleton />;
-  if (isError) return <Card><ErrorState title="We couldn't load this group" error={error} onRetry={() => refetch()} retrying={isFetching} /></Card>;
+  if (isError)
+    return (error as ApiError)?.status === 404 ? (
+      <Card><ErrorState title="This group isn't available" error="You may not be a member, or the link is out of date." /></Card>
+    ) : (
+      <Card><ErrorState title="We couldn't open this group" error={error} onRetry={() => refetch()} retrying={isFetching} /></Card>
+    );
   const g = data.group;
   const active = g.status === 'active';
   const isOfficial = !!data.mySeat;
@@ -127,6 +132,7 @@ export default function GroupPage() {
         title="Contribute with M-Pesa"
         caption={g.name}
         successText={(amount) => `${kes(amount)} added to ${g.name}`}
+        successNote="Every member gets an SMS."
         onRetry={() => { setCheckout(null); setSheet('contribute'); }}
       />
     </div>
@@ -430,7 +436,7 @@ function Requests({ groupId, canCreate, onNew }: { groupId: string; canCreate: b
   const qc = useQueryClient();
   // While a payout is with the partner ("Sending…"), poll until it completes or fails, then
   // refresh the wallet so the hold and balance change on screen without a reload.
-  const { data, isLoading } = useQuery<{ items: any[] }>({
+  const { data, isLoading, isError, error, refetch, isFetching } = useQuery<{ items: any[] }>({
     queryKey: ['outflows', groupId],
     queryFn: () => get(`/api/groups/${groupId}/outflows`),
     refetchInterval: (q) => (q.state.data?.items.some((r) => r.status === 'processing') ? 2000 : false),
@@ -444,7 +450,9 @@ function Requests({ groupId, canCreate, onNew }: { groupId: string; canCreate: b
   return (
     <div className="space-y-3">
       {canCreate && <Button variant="secondary" block onClick={onNew}><Plus className="h-5 w-5" aria-hidden /> New payout</Button>}
-      {isLoading ? <Card><SkeletonList rows={2} /></Card> : !data?.items.length ? (
+      {isLoading ? <Card><SkeletonList rows={2} /></Card> : isError ? (
+        <Card><ErrorState title="We couldn't check for requests" error={error} onRetry={() => refetch()} retrying={isFetching} home={false} /></Card>
+      ) : !data?.items.length ? (
         <Card><EmptyState icon={<Send />} title="No payout requests">Officials create them; all three must approve before money moves.</EmptyState></Card>
       ) : data.items.map((r) => <RequestCard key={r.id} r={r} />)}
     </div>
@@ -458,7 +466,7 @@ function Votes({ data }: { data: Summary }) {
   const { data: me } = useMe();
   const { now } = useClock();
   const [open, setOpen] = useState(false);
-  const { data: list, isLoading } = useQuery<{ items: any[] }>({ queryKey: ['proposals', data.group.id], queryFn: () => get(`/api/groups/${data.group.id}/proposals`) });
+  const { data: list, isLoading, isError, error, refetch, isFetching } = useQuery<{ items: any[] }>({ queryKey: ['proposals', data.group.id], queryFn: () => get(`/api/groups/${data.group.id}/proposals`) });
   const vote = async (pid: string, inFavour: boolean) => {
     try {
       const r = await post(`/api/proposals/${pid}/vote`, { inFavour });
@@ -476,7 +484,8 @@ function Votes({ data }: { data: Summary }) {
     <div className="space-y-3">
       <div className="flex justify-end"><Button variant="ghost" className="-mr-3" onClick={() => setOpen(true)}><Vote className="h-4 w-4" aria-hidden /> Propose a change</Button></div>
       {isLoading && <Card><SkeletonList rows={2} /></Card>}
-      {!isLoading && !list?.items.length && <Card><EmptyState icon={<Vote />} title="No votes yet">Loan requests and governance changes are decided here by member vote.</EmptyState></Card>}
+      {isError && <Card><ErrorState title="We couldn't check for votes" error={error} onRetry={() => refetch()} retrying={isFetching} home={false} /></Card>}
+      {!isLoading && !isError && !list?.items.length && <Card><EmptyState icon={<Vote />} title="No open votes">Loan requests and rule changes are decided here.</EmptyState></Card>}
       {list?.items.map((p) => {
         const t = p.tally ?? {};
         const isSubject = (p.kind !== 'replace_official' && p.subject_user_id === me?.user.id);
@@ -560,8 +569,17 @@ function Members({ data }: { data: Summary }) {
               <ListItem
                 leading={<Avatar name={m.full_name} />}
                 title={<>{m.full_name}{m.id === me?.user.id && <span className="font-normal text-ink-3"> (you)</span>}</>}
-                meta={`${phone(m.phone)} · joined ${date(m.joined_at)}`}
-                trailing={m.seat && m.seat_status === 'accepted' ? <Badge tone="brand">{SEAT_LABEL[m.seat]}</Badge> : m.seat && m.seat_status === 'nominated' ? <Badge tone="warn">Nominated</Badge> : undefined}
+                meta={
+                  <>
+                    {/* Below sm the role moves from the badge into the caption so names are not cut off at 360 px. */}
+                    {m.seat && (m.seat_status === 'accepted' || m.seat_status === 'nominated') && <span className="sm:hidden">{m.seat_status === 'accepted' ? SEAT_LABEL[m.seat] : 'Nominated'} · </span>}
+                    {maskedPhone(m.phone)}
+                    <span className="hidden sm:inline"> · joined {date(m.joined_at)}</span>
+                  </>
+                }
+                trailing={
+                  m.seat && m.seat_status === 'accepted' ? <span className="hidden sm:block"><Badge tone="brand">{SEAT_LABEL[m.seat]}</Badge></span> : m.seat && m.seat_status === 'nominated' ? <span className="hidden sm:block"><Badge tone="warn">Nominated</Badge></span> : undefined
+                }
               />
             </li>
           ))}
@@ -750,12 +768,12 @@ function Pots({ data, onContribute }: { data: Summary; onContribute: () => void 
 function ContributeSheet({ open, data, onClose, onCheckout }: { open: boolean; data: Summary; onClose: () => void; onCheckout: (c: Checkout) => void }) {
   const { data: me } = useMe();
   const agreed = data.group.contribution_amount / 100;
-  const [amount, setAmount] = useState(String(agreed));
+  const [amount, setAmount] = useState(formatAmountInput(String(agreed)));
   const [potId, setPotId] = useState('');
   const { busy, error, run, setError } = useAction();
   useEffect(() => {
     if (open) {
-      setAmount(String(agreed));
+      setAmount(formatAmountInput(String(agreed)));
       setError(null);
     }
   }, [open, agreed, setError]);
@@ -781,11 +799,11 @@ function ContributeSheet({ open, data, onClose, onCheckout }: { open: boolean; d
           </div>
         )}
         <Field label="Amount" error={error} hint={`Agreed contribution: ${kes(data.group.contribution_amount)} ${data.group.contribution_frequency === 'monthly' ? 'a month' : data.group.contribution_frequency}`}>
-          {(id, aria) => <Input {...aria} id={id} prefix="KES" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className="!text-2xl font-extrabold" required />}
+          {(id, aria) => <Input {...aria} id={id} prefix="KES" inputMode="decimal" value={amount} onChange={(e) => setAmount(formatAmountInput(e.target.value))} className="!text-2xl font-extrabold" required />}
         </Field>
         <div className="flex flex-wrap gap-2">
           {chips.map((c) => (
-            <button key={c} type="button" onClick={() => setAmount(String(c))} aria-pressed={value === c} className={cx('h-11 rounded-full px-4 text-small font-semibold shadow-e1', value === c ? 'bg-brand-800 text-white' : 'bg-surface text-ink-2')}>
+            <button key={c} type="button" onClick={() => setAmount(formatAmountInput(String(c)))} aria-pressed={value === c} className={cx('h-11 rounded-full px-4 text-small font-semibold shadow-e1', value === c ? 'bg-brand-800 text-white' : 'bg-surface text-ink-2')}>
               {kes(c * 100)}
             </button>
           ))}

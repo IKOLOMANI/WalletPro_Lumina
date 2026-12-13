@@ -52,7 +52,7 @@ export function ErrorState({
             </Button>
           )}
           {home && (
-            <ButtonLink to="/" variant="ghost">
+            <ButtonLink to="/" variant={onRetry ? 'ghost' : 'primary'}>
               Go home
             </ButtonLink>
           )}

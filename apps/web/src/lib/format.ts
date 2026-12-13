@@ -108,3 +108,17 @@ export function expiresIn(until: string | Date, now: Date = new Date()) {
   const text = h >= 48 ? `Expires in ${Math.floor(h / 24)} days` : h >= 1 ? `Expires in ${h} hour${h === 1 ? '' : 's'}` : `Expires in ${Math.max(1, Math.floor(ms / 60000))} min`;
   return { text, urgent: h < 12 };
 }
+
+/** Money input as the user types: "5000" → "5,000", keeps up to 2 decimals. Parse with Number(v.replace(/,/g, '')). */
+export function formatAmountInput(v: string) {
+  const clean = v.replace(/[^\d.]/g, '');
+  const [int = '', ...rest] = clean.split('.');
+  const dec = rest.join('').slice(0, 2);
+  const grouped = int.replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return clean.includes('.') ? `${grouped || '0'}.${dec}` : grouped;
+}
+
+/** Mask full or partly masked Kenyan numbers inside free text: "+254700***003" → "0700 ••• 003". */
+export function maskPhonesIn(text: string) {
+  return text.replace(/\+?254(\d{3})\*+(\d{3})/g, (_, a, b) => `0${a} ••• ${b}`);
+}

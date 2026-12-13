@@ -3,7 +3,7 @@ import { Bell, ChevronRight, Download, FileText, IdCard, LifeBuoy, LogOut, Shiel
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { get, post } from '@/lib/api';
-import { date, dayLabel, phone, time } from '@/lib/format';
+import { date, dayLabel, maskPhonesIn, phone, time } from '@/lib/format';
 import { useClock, useHealth, useMe, useToast } from '@/lib/hooks';
 import DemoPanel from '@/components/DemoPanel';
 import { Avatar, Badge, Button, ButtonAnchor, Card, EmptyState, ErrorState, ListIcon, ListItem, Sheet, SkeletonList, cx } from '@/components/ui';
@@ -33,7 +33,7 @@ export function NotificationsPage() {
       <p className="mt-1 text-small text-ink-2">Also sent to you by SMS.</p>
       <div className="mt-5">
         {isPending ? <Card><SkeletonList rows={4} /></Card> : isError ? (
-          <Card><ErrorState title="We couldn't load your notifications" error={error} onRetry={() => refetch()} retrying={isFetching} /></Card>
+          <Card><ErrorState title="We couldn't load notifications" error={error} onRetry={() => refetch()} retrying={isFetching} /></Card>
         ) : data.items.length ? (
           <Card className="pb-1">
             {days.map(([d, list]) => (
@@ -46,7 +46,7 @@ export function NotificationsPage() {
                         to={n.link ?? '/notifications'}
                         leading={<span className="relative"><ListIcon tone={n.read_at ? 'neutral' : 'group'}><Bell aria-hidden /></ListIcon>{!n.read_at && <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-gold-400 ring-2 ring-surface" aria-label="Unread" role="img" />}</span>}
                         title={n.title}
-                        meta={`${time(n.created_at)} · ${n.body}`}
+                        meta={<span className="flex min-w-0 gap-1"><span className="truncate">{maskPhonesIn(n.body)}</span><span className="shrink-0">· {time(n.created_at)}</span></span>}
                       />
                     </li>
                   ))}
@@ -55,7 +55,7 @@ export function NotificationsPage() {
             ))}
           </Card>
         ) : (
-          <Card><EmptyState icon={<Bell />} title="No notifications yet">Contributions, approvals and votes in your groups appear here.</EmptyState></Card>
+          <Card><EmptyState icon={<Bell />} title="You're up to date">We'll let you know when money moves or a decision needs you.</EmptyState></Card>
         )}
       </div>
     </div>
