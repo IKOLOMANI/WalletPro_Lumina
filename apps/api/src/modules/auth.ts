@@ -75,7 +75,7 @@ export default async function authRoutes(app: FastifyInstance) {
       `insert into otp_challenges (phone, code_hash, expires_at) values ($1,$2, app_now() + make_interval(mins => $3)) returning id, expires_at`,
       [phone, hmac(`${phone}:${code}`), config.otpTtlMinutes],
     );
-    await sms(pool, phone, `Your WalletPro verification code is ${code}. It expires in ${config.otpTtlMinutes} minutes. Never share it.`);
+    await sms(pool, phone, `Your WalletPro verification code is ${code}. It expires in ${config.otpTtlMinutes} minutes. Never share it.`, null, { ttlMinutes: config.otpTtlMinutes });
     return { challengeId: ch.id, expiresAt: ch.expires_at, resendInSeconds: RESEND_COOLDOWN_SECONDS };
   });
 

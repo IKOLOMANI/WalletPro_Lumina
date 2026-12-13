@@ -242,7 +242,7 @@ export default async function opsRoutes(app: FastifyInstance) {
   });
 
   app.get('/api/ops/messages', { config: ops }, async () => {
-    const items = await q(pool, `select channel, recipient, body, created_at from message_outbox order by created_at desc limit 100`);
+    const items = await q(pool, `select channel, recipient, body, created_at, status, provider, attempts, last_error, sent_at, delivered_at from message_outbox order by created_at desc limit 100`);
     return { items: items.map((m) => ({ ...m, recipient: m.channel === 'sms' ? maskPhone(m.recipient) : m.recipient, body: m.body.replace(/\b\d{6}\b/g, '******') })) };
   });
 
