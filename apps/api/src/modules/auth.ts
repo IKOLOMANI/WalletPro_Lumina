@@ -4,7 +4,9 @@ import { config } from '../config.js';
 import { maybe, one, pool, q, tx } from '../db.js';
 import { AppError, SESSION_COOKIE, bad, conflict, me, parse, readToken } from '../http.js';
 import { notify, sms } from '../notify.js';
-import { encryptPii, hashNationalId, hashPin, hmac, newToken, normalisePhone, otpCode, verifyPin } from '../security.js';
+import { decryptPii, encryptPii, hashNationalId, hashPin, hmac, newToken, normalisePhone, otpCode, verifyPin } from '../security.js';
+import { decodeImage, kycProvider, KycPartnerError, mapSmileResult, smileCallbackKey, smileConfig, smileJobStatus, verifySmileSignature, type KycOutcome } from '../kyc.js';
+import { timingSafeEqual } from 'node:crypto';
 
 const RESEND_COOLDOWN_SECONDS = 30;
 const PIN_LOCK_MINUTES = 30;
@@ -194,18 +196,39 @@ export default async function authRoutes(app: FastifyInstance) {
   app.post('/api/kyc/submit', { config: { policy: { auth: 'user' } } }, async (req) => {
     const u = me(req);
     const body = parse(z.object({ idDocument: z.string().min(10, 'Capture the front of your ID'), selfie: z.string().min(10, 'Take a selfie') }), req.body);
-    void body; // Images go to the KYC partner; this MVP's simulated partner doesn't store them.
-    const row = await one(pool, `select kyc_status, kyc_attempts, national_id_last4 from users where id = $1`, [u.id]);
-    if (row.kyc_status === 'verified') throw conflict('KYC_DONE', 'You are already verified.');
-    if (row.kyc_status === 'pending') throw conflict('KYC_PENDING', 'Your check is already in progress.');
-    if (row.kyc_status === 'in_review') throw conflict('KYC_IN_REVIEW', 'Your documents are with our review team. We will notify you within 1 business day.');
-    if (row.kyc_status === 'rejected') throw conflict('KYC_REJECTED', 'Your verification was declined. Contact support for help.');
-    const attempt = row.kyc_attempts + 1;
+    // Images go to the KYC partner only; WalletPro does not store them.
+    const provider = kycProvider(config.demoMode);
+    const images = provider ? { idDocument: decodeImage(body.idDocument), selfie: decodeImage(body.selfie) } : null;
+    if (images && (!images.idDocument || !images.selfie)) throw bad('VALIDATION', 'Photos must be JPEG or PNG images. Please retake them.');
     const partnerRef = `KYC-${newToken().slice(0, 12)}`;
-    await tx(u.id, async (c) => {
-      await q(c, `insert into kyc_checks (user_id, attempt, partner_ref) values ($1,$2,$3)`, [u.id, attempt, partnerRef]);
+    // The user row is locked while the status is checked and set to pending, so a double tap
+    // cannot start two (paid) partner jobs or skip an attempt number.
+    const { row, attempt } = await tx(u.id, async (c) => {
+      const row = await one(c, `select kyc_status, kyc_attempts, national_id_last4, national_id_enc, full_name, date_of_birth from users where id = $1 for update`, [u.id]);
+      if (row.kyc_status === 'verified') throw conflict('KYC_DONE', 'You are already verified.');
+      if (row.kyc_status === 'pending') throw conflict('KYC_PENDING', 'Your check is already in progress.');
+      if (row.kyc_status === 'in_review') throw conflict('KYC_IN_REVIEW', 'Your documents are with our review team. We will notify you within 1 business day.');
+      if (row.kyc_status === 'rejected') throw conflict('KYC_REJECTED', 'Your verification was declined. Contact support for help.');
+      const attempt = row.kyc_attempts + 1;
+      await q(c, `insert into kyc_checks (user_id, attempt, partner_ref, provider) values ($1,$2,$3,$4)`, [u.id, attempt, partnerRef, provider?.name ?? 'simulator']);
       await q(c, `update users set kyc_status = 'pending', kyc_attempts = $2 where id = $1`, [u.id, attempt]);
+      return { row, attempt };
     });
+    if (provider && images) {
+      // The check is committed first so a fast partner callback always finds it.
+      try {
+        const r = await provider.submit({
+          partnerRef, userId: u.id, idNumber: decryptPii(row.national_id_enc), fullName: row.full_name ?? '',
+          dateOfBirth: row.date_of_birth ? String(row.date_of_birth).slice(0, 10) : null, idDocument: images.idDocument, selfie: images.selfie!,
+        });
+        await q(pool, `update kyc_checks set provider_job_id = $2 where partner_ref = $1`, [partnerRef, r.providerJobId]);
+      } catch (e) {
+        app.log.warn(`[kyc] ${provider.name} did not accept ${partnerRef}: ${e instanceof KycPartnerError ? e.code : (e as Error).name}`);
+        await handleKycResult(partnerRef, 'error', 'Our verification partner could not take your photos. Please try again', null, { notify: false });
+        throw new AppError(502, 'KYC_UNAVAILABLE', 'Identity checks are unavailable right now. Your attempt was not counted. Please try again in a few minutes.');
+      }
+      return { status: 'pending', attempt, attemptsLeft: config.kycMaxAttempts - attempt };
+    }
     // Simulated partner: decides after a short delay and calls our webhook handler.
     // Demo rule: national IDs ending in 000 fail the liveness check, to show retries and review.
     const outcome = row.national_id_last4?.endsWith('000') ? 'failed' : 'passed';
@@ -222,14 +245,86 @@ export default async function authRoutes(app: FastifyInstance) {
     await handleKycResult(body.partnerRef, body.result, body.reason ?? null);
     return { ok: true };
   });
+
+  // Smile ID result callback. Its signature covers only the timestamp, so the URL also carries a
+  // secret key, and the decision is re-read from Smile ID's signed job_status before it is applied.
+  app.post('/api/kyc/smile-id/callback', { config: { policy: { auth: 'public' } } }, async (req, reply) => {
+    const cfg = smileConfig(process.env, config.demoMode);
+    if (!cfg) throw new AppError(404, 'NOT_FOUND', 'Not found');
+    const key = Buffer.from(String((req.query as any)?.key ?? ''));
+    const want = Buffer.from(smileCallbackKey());
+    const body: any = req.body ?? {};
+    if (key.length !== want.length || !timingSafeEqual(key, want) || !verifySmileSignature(cfg, body.timestamp, body.signature)) {
+      req.log.warn(`[kyc] rejected Smile ID callback from ${req.ip}`);
+      throw new AppError(401, 'BAD_SIGNATURE', 'Invalid signature');
+    }
+    const jobId = body.PartnerParams?.job_id;
+    const userId = body.PartnerParams?.user_id;
+    if (typeof jobId !== 'string' || typeof userId !== 'string') throw bad('BAD_CALLBACK', 'Missing PartnerParams');
+    const check = await maybe(pool, `select user_id, status from kyc_checks where partner_ref = $1 and provider = 'smile_id'`, [jobId]);
+    if (!check || check.user_id !== userId) throw new AppError(404, 'NOT_FOUND', 'Unknown job');
+    if (check.status !== 'pending') return { ok: true, duplicate: true };
+    const confirmed = await smileJobStatus(cfg, userId, jobId);
+    if (!confirmed.complete || !confirmed.result) return reply.status(202).send({ ok: true, pending: true }); // the poll job picks it up
+    const d = mapSmileResult(confirmed.result);
+    await handleKycResult(jobId, d.outcome, d.reason, d.resultCode);
+    return { ok: true, outcome: d.outcome };
+  });
 }
 
-export async function handleKycResult(partnerRef: string, result: 'passed' | 'failed', reason: string | null) {
+/** Job: ask Smile ID about checks whose callback never came (every 10 minutes per check). */
+export async function resolvePendingKyc(): Promise<{ checked: number; decided: number } | { skipped: string }> {
+  const cfg = smileConfig(process.env, config.demoMode);
+  if (!cfg) return { skipped: 'simulator' };
+  const rows = await q(
+    pool,
+    `update kyc_checks set last_polled_at = app_now()
+      where id in (select id from kyc_checks where status = 'pending' and provider = 'smile_id'
+                     and created_at < app_now() - interval '10 minutes'
+                     and (last_polled_at is null or last_polled_at < app_now() - interval '10 minutes')
+                   order by created_at limit 25 for update skip locked)
+      returning partner_ref, user_id`,
+  );
+  let decided = 0;
+  for (const r of rows) {
+    try {
+      const s = await smileJobStatus(cfg, r.user_id, r.partner_ref);
+      if (!s.complete || !s.result) continue;
+      const d = mapSmileResult(s.result);
+      await handleKycResult(r.partner_ref, d.outcome, d.reason, d.resultCode);
+      decided++;
+    } catch (e) {
+      console.warn(`[kyc] job_status for ${r.partner_ref} failed: ${e instanceof KycPartnerError ? e.code : (e as Error).name}`);
+    }
+  }
+  return { checked: rows.length, decided };
+}
+
+/**
+ * Apply a partner decision once (idempotent). passed -> verified; failed -> retry or, on the last
+ * attempt, manual review (BL-014); review -> manual review now; error -> the attempt is not counted.
+ */
+export async function handleKycResult(partnerRef: string, result: KycOutcome, reason: string | null, resultCode: string | null = null, opts: { notify?: boolean } = {}) {
   await tx(null, async (c) => {
     const check = await maybe(c, `select * from kyc_checks where partner_ref = $1 for update`, [partnerRef]);
     if (!check || check.status !== 'pending') return; // idempotent
-    await q(c, `update kyc_checks set status = $2, failure_reason = $3, decided_at = app_now() where id = $1`, [check.id, result, reason]);
-    if (result === 'passed') {
+    await q(c, `update kyc_checks set status = $2, failure_reason = $3, result_code = $4, decided_at = app_now() where id = $1`, [check.id, result, reason, resultCode]);
+    if (result === 'error') {
+      await q(
+        c,
+        `update users set kyc_attempts = greatest(kyc_attempts - 1, 0),
+                          kyc_status = case when kyc_attempts - 1 > 0 then 'failed' else 'not_started' end
+          where id = $1 and kyc_status = 'pending'`,
+        [check.user_id],
+      );
+      if (opts.notify !== false) {
+        await notify(c, [check.user_id], { kind: 'kyc', title: 'Verification not completed', body: `${reason ?? 'The check could not be completed'}. This attempt was not counted.`, link: '/verify' });
+      }
+    } else if (result === 'review') {
+      await q(c, `update users set kyc_status = 'in_review' where id = $1`, [check.user_id]);
+      await q(c, `insert into audit_log (action, entity_type, entity_id, details) values ('kyc_to_review','users',$1,$2)`, [check.user_id, { partnerRef, reason, resultCode }]);
+      await notify(c, [check.user_id], { kind: 'kyc', title: 'Verification under review', body: 'Our team will review your documents and notify you within 1 business day.', link: '/verify' });
+    } else if (result === 'passed') {
       await q(c, `update users set kyc_status = 'verified' where id = $1`, [check.user_id]);
       await q(c, `insert into audit_log (action, entity_type, entity_id, details) values ('kyc_verified','users',$1,$2)`, [check.user_id, { partnerRef }]);
       await notify(c, [check.user_id], { kind: 'kyc', title: 'Identity verified', body: 'You can now create or join groups and move money.', link: '/' });
