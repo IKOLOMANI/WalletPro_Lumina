@@ -303,6 +303,19 @@ test('6. Sign up live: OTP from the on-screen SMS inbox → profile → passcode
   await page.getByLabel('Confirm passcode').fill('1234');
   await page.getByRole('button', { name: 'Set passcode' }).click();
   await expect(page.getByText('Choose a harder passcode.', { exact: false })).toBeVisible();
+  // The birth year (born 1994) is refused too: first as typed on the profile step, then from
+  // /api/me after a reload, which is what someone resuming sign-up later would hit.
+  for (const reload of [false, true]) {
+    if (reload) {
+      await page.evaluate(() => sessionStorage.clear());
+      await page.reload();
+      await expect(page.getByRole('heading', { name: 'Create a passcode' })).toBeVisible();
+    }
+    await page.getByLabel('New passcode').fill('1994');
+    await page.getByLabel('Confirm passcode').fill('1994');
+    await page.getByRole('button', { name: 'Set passcode' }).click();
+    await expect(page.getByText('Choose a harder passcode.', { exact: false })).toBeVisible();
+  }
   await page.getByLabel('New passcode').fill('4826');
   await page.getByLabel('Confirm passcode').fill('4862');
   await page.getByRole('button', { name: 'Set passcode' }).click();
