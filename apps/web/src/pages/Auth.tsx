@@ -13,6 +13,16 @@ import { Button, ButtonLink, Card, ErrorState, Field, Input, cx } from '@/compon
 /** Names as on the national ID: letters (any script), spaces, apostrophes and hyphens; 2–40 characters. */
 const NAME_RE = /^[\p{L}][\p{L} '’-]{0,38}[\p{L}]$/u;
 
+/** The birth year typed on the profile step, so the passcode step can refuse it (spec S5). */
+const DOB_YEAR = 'walletpro.signup.birthYear';
+
+function birthYearOf(dob: string | null | undefined): string | null {
+  if (!dob) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(dob)) return dob.slice(0, 4);
+  const d = new Date(dob); // a timestamp: read the year in Nairobi, not UTC (1 Jan would slip a year)
+  return Number.isNaN(d.getTime()) ? null : new Intl.DateTimeFormat('en-GB', { year: 'numeric', timeZone: 'Africa/Nairobi' }).format(d);
+}
+
 const TRUST: [typeof Smartphone, string][] = [
   [Smartphone, 'Contribute with M-Pesa. Everyone sees it instantly.'],
   [ShieldCheck, 'No money leaves without all three officials.'],
@@ -354,6 +364,11 @@ export function ProfileStep() {
     const r = await run(() => post('/api/auth/profile', { fullName, firstName: f.firstName.trim(), surname: f.surname.trim(), otherNames: f.otherNames.trim() || undefined, nationalId: f.nationalId, dateOfBirth, email: f.email, consents }));
     if (r) {
       qc.removeQueries({ queryKey: ['me'] }); // fetch fresh onboarding step before routing
+      try {
+        sessionStorage.setItem(DOB_YEAR, dateOfBirth.slice(0, 4));
+      } catch {
+        /* private mode: the passcode step falls back to /api/me */
+      }
       nav(afterAuth(r.step, null));
     }
   };
@@ -397,12 +412,19 @@ export function PinStep() {
   const qc = useQueryClient();
   const [pin, setPin] = useState('');
   const [confirm, setConfirm] = useState('');
+  const { data: me } = useMe();
   const { busy, error, run, setError } = useAction();
   const [weak, setWeak] = useState<string | null>(null);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    // [API] Also reject the birth year once /api/me returns the date of birth.
-    const why = weakPasscode(pin);
+    // The birth year: as typed on the profile step, else from /api/me (e.g. after a restart).
+    let typed: string | null = null;
+    try {
+      typed = sessionStorage.getItem(DOB_YEAR);
+    } catch {
+      /* ignore */
+    }
+    const why = weakPasscode(pin, typed ?? birthYearOf(me?.user.date_of_birth));
     if (why) {
       setWeak(why);
       setConfirm('');
