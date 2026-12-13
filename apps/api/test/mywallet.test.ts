@@ -232,6 +232,16 @@ describe('SCRUM-104 withdraw', () => {
     assert.equal((await wallet(u)).held, 20000);
   });
 
+  test('two simultaneous retries with the same clientRef make one withdrawal and one hold', async () => {
+    const u = await funded(1000);
+    const body = { amount: 150, passcode: '2580', clientRef: 'double-tap' };
+    const [a, b] = await Promise.all([call(u, 'POST', '/api/wallet/withdraw', body), call(u, 'POST', '/api/wallet/withdraw', body)]);
+    assert.deepEqual([a.status, b.status], [200, 200]);
+    assert.equal(a.body.withdrawal.id, b.body.withdrawal.id);
+    assert.equal([a.body.duplicate, b.body.duplicate].filter(Boolean).length, 1);
+    assert.equal((await wallet(u)).held, 15000);
+  });
+
   test('a member cannot read someone else\'s withdrawal', async () => {
     const u = await funded(500);
     const r = await ok(u, 'POST', '/api/wallet/withdraw', { amount: 100, passcode: '2580' });

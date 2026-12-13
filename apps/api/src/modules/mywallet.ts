@@ -133,8 +133,9 @@ export async function completeWithdrawal(ref: string, result: RailResult) {
       await evaluateMonitoring(c, txnId);
     } else {
       await closeReservation(c, w.reservation_id, 'released');
-      await q(c, `update wallet_withdrawals set status = 'failed', failure_reason = $2, completed_at = app_now() where id = $1`, [w.id, result.reason ?? 'The payment could not be completed']);
-      await notify(c, [w.user_id], { kind: 'withdrawal', title: 'Withdrawal failed: money returned', body: `${kes(Number(w.amount))} could not be sent: ${result.reason}. The money is back in your wallet.`, link: '/wallet' });
+      const reason = result.reason ?? 'The payment could not be completed';
+      await q(c, `update wallet_withdrawals set status = 'failed', failure_reason = $2, completed_at = app_now() where id = $1`, [w.id, reason]);
+      await notify(c, [w.user_id], { kind: 'withdrawal', title: 'Withdrawal failed: money returned', body: `${kes(Number(w.amount))} could not be sent: ${reason}. The money is back in your wallet.`, link: '/wallet' });
     }
     return withdrawalView(await one(c, `select * from wallet_withdrawals where id = $1`, [w.id]));
   });
@@ -267,9 +268,13 @@ export default async function myWalletRoutes(app: FastifyInstance) {
     }
     await checkPasscode(u.id, body.passcode);
 
-    const w = await tx(u.id, async (c) => {
+    let w: any = null;
+    try {
+      w = await tx(u.id, async (c) => {
       const walletId = await ensurePersonalWallet(c, u.id);
       await one(c, `select id from accounts where id = $1 for update`, [walletId]); // serialise this member's withdrawals
+      // Re-check under the lock: a concurrent retry with the same clientRef may have committed meanwhile.
+      if (body.clientRef && (await maybe(c, `select 1 from wallet_withdrawals where user_id = $1 and client_ref = $2`, [u.id, body.clientRef]))) return null;
       const used = await withdrawnToday(c, u.id);
       if (used + body.amount > lim.maxWithdrawalPerDay) {
         throw conflict('DAILY_LIMIT', `You can withdraw up to ${kes(lim.maxWithdrawalPerDay)} a day. ${kes(Math.max(0, lim.maxWithdrawalPerDay - used))} is left today.`);
@@ -284,7 +289,16 @@ export default async function myWalletRoutes(app: FastifyInstance) {
          values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) returning *`,
         [ref, u.id, walletId, body.amount, body.method, body.method === 'mpesa' ? u.phone : body.bank!.accountNumber, body.bank?.bankCode ?? null, body.bank?.accountName ?? null, body.clientRef ?? null, reservationId],
       );
-    });
+      });
+    } catch (e: any) {
+      // unique(user_id, client_ref) lost a race: the whole tx rolled back, so no hold was left behind.
+      if (!(e?.code === '23505' && body.clientRef)) throw e;
+    }
+    if (!w) {
+      const prior = await maybe(pool, `select * from wallet_withdrawals where user_id = $1 and client_ref = $2`, [u.id, body.clientRef]);
+      if (prior) return { withdrawal: withdrawalView(prior), message: 'This withdrawal was already requested.', duplicate: true };
+      throw conflict('DUPLICATE_REQUEST', 'This withdrawal is already being processed. Please check your wallet.');
+    }
     dispatchWithdrawal(w); // after commit: the rail only ever sees a held, recorded withdrawal
     const view = withdrawalView(w);
     return { withdrawal: view, message: `${kes(body.amount)} is on its way to ${view.destination}.` };
