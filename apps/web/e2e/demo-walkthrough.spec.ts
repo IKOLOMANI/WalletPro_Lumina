@@ -207,21 +207,7 @@ test('4.2–4.3 +31 days: request Expired; +65 days: Grace overdue, penalties, s
   await expect(page.getByText(/From savings \(consented offset\) · penalties KES [\d,.]+ → interest KES [\d,.]+ → principal/).first()).toBeVisible();
 });
 
-test('4.4 Wanjiku: Flexi Save statement for last month shows gross, 15% tax, net', async () => {
-  await switchTo(page, 'wanjiku');
-  await openMoney(page, 'Savings');
-  await expectAccessible(page, 'Savings');
-  const flexi = page.locator('div.p-4', { hasText: 'Flexi Save' }).first();
-  await flexi.getByRole('link', { name: 'Statement' }).click();
-  await expect(page.getByRole('heading', { name: /statement/i })).toBeVisible();
-  // Month chip → month sheet → the previous month (second in the list).
-  await page.getByRole('button', { name: /^Month:/ }).click();
-  await page.getByRole('dialog', { name: 'Statement month' }).locator('li button').nth(1).click();
-  await expect(page.getByText('Gross')).toBeVisible();
-  await expect(page.getByText('Tax (15%)')).toBeVisible();
-  await expect(page.getByText('Net credited')).toBeVisible();
-  await expectAccessible(page, 'Statement');
-});
+// 4.4 (Flexi Save statement) removed: no personal savings for members (SCRUM-104, owner decision 13 Dec).
 
 test('5. Operations console as David: overview, KYC review, STR, reconciliation, audit log', async () => {
   await switchTo(page, 'david');

@@ -442,6 +442,13 @@ export async function overdueAndOffset(): Promise<{ flagged: number; offsets: nu
       const t = await loanTotals(c, l.id);
       if (t.arrears <= 0) return;
       const sources = await q(c, `select s.account_id, p.name from savings_accounts s join savings_products p on p.id = s.product_id where s.user_id = $1`, [l.borrower_id]);
+      // SCRUM-104: members have no personal savings, so a consented offset may draw on My wallet,
+      // but only where the owner has switched this on (platform setting, off by default).
+      const fromWallet = await maybe(c, `select value from platform_settings where key = 'loan_offset_from_wallet'`);
+      if (fromWallet?.value === true) {
+        const w = await maybe(c, `select id from accounts where owner_user_id = $1 and kind = 'personal_wallet'`, [l.borrower_id]);
+        if (w) sources.push({ account_id: w.id, name: 'your wallet' });
+      }
       let need = t.arrears;
       for (const s of sources) {
         if (need <= 0) break;
@@ -451,7 +458,7 @@ export async function overdueAndOffset(): Promise<{ flagged: number; offsets: nu
         const txnId = await post(c, {
           kind: 'savings_offset',
           key: `offset:${l.id}:${s.account_id}:${await today(c)}`,
-          description: `Savings offset for overdue loan (consented at application)`,
+          description: s.name === 'your wallet' ? `Wallet offset for overdue loan (consented at application)` : `Savings offset for overdue loan (consented at application)`,
           groupId: l.group_id,
           userId: l.borrower_id,
           lines: [

@@ -13,7 +13,7 @@ import { kes, post, reverse, systemAccount } from './ledger.js';
 import { notify, notifyGroup } from './notify.js';
 import { newToken } from './security.js';
 
-export type StkPurpose = 'group_contribution' | 'savings_deposit' | 'loan_repayment';
+export type StkPurpose = 'group_contribution' | 'savings_deposit' | 'loan_repayment' | 'wallet_deposit';
 
 type CreditHandler = (c: pg.PoolClient, stk: any, receipt: string) => Promise<string>; // returns ledger txn id
 const creditHandlers: Partial<Record<StkPurpose, CreditHandler>> = {};
@@ -175,6 +175,24 @@ export async function completePayout(partnerRef: string, ok: boolean, reason: st
     }
     const fresh = await one(c, `select * from payouts where id = $1`, [p.id]);
     for (const fn of payoutDone) await fn(c, fresh, ok);
+  });
+}
+
+/**
+ * SCRUM-104: B2C send for a wallet withdrawal. Unlike startPayout, nothing is posted here: the
+ * wallet holds the funds with a reservation and posts the debit only when the result is a success.
+ * Simulated: answers after PAYOUT_SIM_DELAY_MS; numbers ending in 999 fail. The simulator also
+ * plays Safaricom's statement line for reconciliation.
+ */
+export function sendMpesaWithdrawal(
+  w: { ref: string; amount: number; phone: string },
+  done: (r: { ok: boolean; receipt: string | null; reason: string | null }) => Promise<unknown>,
+) {
+  const fail = w.phone.endsWith('999');
+  const receipt = mpesaReceipt();
+  after(Number(process.env.PAYOUT_SIM_DELAY_MS ?? 3000), async () => {
+    if (!fail) await q(pool, `insert into partner_statement_lines (channel, receipt, amount) values ('mpesa_b2c',$1,$2) on conflict (receipt) do nothing`, [receipt, -w.amount]);
+    await done(fail ? { ok: false, receipt: null, reason: 'Recipient number is not registered for M-Pesa' } : { ok: true, receipt, reason: null });
   });
 }
 

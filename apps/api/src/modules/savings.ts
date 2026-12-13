@@ -3,7 +3,7 @@ import type pg from 'pg';
 import { z } from 'zod';
 import { maybe, one, pool, q, today, tx } from '../db.js';
 import { availability, ensurePersonalWallet, kes, post, systemAccount } from '../ledger.js';
-import { bad, conflict, me, notFound, parse } from '../http.js';
+import { AppError, bad, conflict, me, notFound, parse } from '../http.js';
 import { kesAmount } from '../money.js';
 import { initiateStk, onPayoutResult, onStkSuccess, startPayout } from '../mpesa.js';
 import { evaluateMonitoring } from '../monitoring.js';
@@ -69,6 +69,16 @@ async function accountView(c: pg.PoolClient | pg.Pool, sa: any, day: string) {
   };
 }
 
+/**
+ * Owner decision 13 Dec (SCRUM-104): no individual savings for members; a member's own money is
+ * My wallet. Savings stay for groups (next phase), behind the member_savings_enabled setting.
+ */
+export async function memberSavingsEnabled(c: pg.PoolClient | pg.Pool): Promise<boolean> {
+  const r = await maybe(c, `select value from platform_settings where key = 'member_savings_enabled'`);
+  return r?.value === true;
+}
+const savingsOff = () => new AppError(403, 'SAVINGS_UNAVAILABLE', 'Personal savings are not available. Use My wallet to keep and move your money.');
+
 export default async function savingsRoutes(app: FastifyInstance) {
   const kyc = { policy: { auth: 'user', kyc: true } as const };
 
@@ -82,7 +92,7 @@ export default async function savingsRoutes(app: FastifyInstance) {
     );
     const accounts = [];
     for (const r of rows) accounts.push(await accountView(pool, r, day));
-    const products = await q(pool, `select id, name, description, min_balance, lock_days from savings_products where active order by name`);
+    const products = (await memberSavingsEnabled(pool)) ? await q(pool, `select id, name, description, min_balance, lock_days from savings_products where active order by name`) : [];
     for (const p of products) p.annual_rate_bps = await rateOn(pool, p.id, day);
     const wallet = await maybe(pool, `select id, balance from accounts where owner_user_id = $1 and kind = 'personal_wallet'`, [u.id]);
     return { accounts, products, wallet: { balance: wallet?.balance ?? 0 } };
@@ -91,6 +101,7 @@ export default async function savingsRoutes(app: FastifyInstance) {
   app.post('/api/savings/open', { config: kyc }, async (req) => {
     const u = me(req);
     const { productId } = parse(z.object({ productId: z.string().uuid() }), req.body);
+    if (!(await memberSavingsEnabled(pool))) throw savingsOff();
     return tx(u.id, async (c) => {
       const p = await maybe(c, `select * from savings_products where id = $1 and active`, [productId]);
       if (!p) throw notFound('Product not found');
@@ -105,6 +116,7 @@ export default async function savingsRoutes(app: FastifyInstance) {
   app.post('/api/savings/:id/deposit', { config: kyc }, async (req) => {
     const u = me(req);
     const { amount } = parse(z.object({ amount: kesAmount(10, 500_000) }), req.body);
+    if (!(await memberSavingsEnabled(pool))) throw savingsOff();
     return tx(u.id, async (c) => {
       const sa = await maybe(c, `select * from savings_accounts where id = $1 and user_id = $2`, [(req.params as any).id, u.id]);
       if (!sa) throw notFound('Savings account not found');
@@ -138,30 +150,7 @@ export default async function savingsRoutes(app: FastifyInstance) {
     });
   });
 
-  // Personal wallet (money received from groups and loans) -> own M-Pesa.
-  app.post('/api/wallet/withdraw', { config: kyc }, async (req) => {
-    const u = me(req);
-    const { amount } = parse(z.object({ amount: kesAmount(10, 500_000) }), req.body);
-    return tx(u.id, async (c) => {
-      const acct = await ensurePersonalWallet(c, u.id);
-      const bal = await availability(c, acct);
-      if (amount > bal.available) throw conflict('INSUFFICIENT_FUNDS', `You can withdraw up to ${kes(bal.available)}.`);
-      await startPayout(c, { requestId: null, channel: 'mpesa_b2c', amount, destination: u.phone, fromAccountId: acct, groupId: null, userId: u.id, description: 'Wallet withdrawal to M-Pesa', kind: 'payout' });
-      return { ok: true, message: `${kes(amount)} is on its way to ${u.phone}.` };
-    });
-  });
-
-  app.get('/api/wallet/transactions', { config: { policy: { auth: 'user' } } }, async (req) => {
-    const u = me(req);
-    const items = await q(
-      pool,
-      `select t.id, t.kind, t.description, t.external_ref, t.created_at, e.amount, a.kind as account_kind, a.name as account_name, t.reverses_id
-         from ledger_entries e join ledger_transactions t on t.id = e.transaction_id join accounts a on a.id = e.account_id
-        where a.owner_user_id = $1 order by e.id desc limit 100`,
-      [u.id],
-    );
-    return { items };
-  });
+  // The personal wallet's withdraw and history routes moved to modules/mywallet.ts (SCRUM-104).
 
   // BL-053: monthly statement with interest and withholding tax.
   app.get('/api/savings/:id/statement', { config: { policy: { auth: 'user' } } }, async (req) => {
