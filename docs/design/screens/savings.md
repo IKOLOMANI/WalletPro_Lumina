@@ -1,3 +1,5 @@
+> **SUPERSEDED for members (owner decision 13 Dec 2026, SCRUM-104):** there are no personal savings. Members have **My wallet** instead; see [wallet.md](wallet.md). Savings come back only for **groups**, in the group-wallet phase. Kept for reference.
+
 # Money (savings, wallet, loans) and statement
 
 **Goal:** "my own money" in one place: how much I've saved, what it earns, and the cash that groups and loans sent me.

@@ -3,6 +3,15 @@
 Built on [`../system.md`](../system.md) (tokens and components). Owner decisions locked in (9 Dec 2026): indigo + gold, 4-item nav with **Money** (Savings + Loans), group Loans and Pots in the group menu, Plus Jakarta Sans. Each spec has: goal, layout (mobile ≤ 767 px, desktop ≥ 1024 px),
 content order, copy, states and **acceptance checks** that the engineer and QA can verify at 360×800, 390×844 and 1366×860.
 
+## My wallet: owner decision 13 Dec 2026 (SCRUM-104, top priority)
+
+| Flow | Spec | Mock-up |
+|---|---|---|
+| Wallet card component | `../system.md` → Wallet card | `../mockups/wallet-home.html`, board 7 frame 1 |
+| Home with the wallet card (no savings) | [home.md](home.md) (Phase 1 box) | `../mockups/wallet-home.html` |
+| Wallet tab, Add money (M-Pesa, Bank), Withdraw (M-Pesa, Bank) | [wallet.md](wallet.md) | `../mockups/wallet-tab.html`, `../mockups/journey-7-wallet.html` |
+| Personal savings | [savings.md](savings.md) | **superseded for members** |
+
 ## Owner requirements, 12 Dec 2026 (PR #31)
 
 | Flow | Spec | Status |
