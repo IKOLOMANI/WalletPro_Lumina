@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowDownLeft, Bell, CalendarClock, ChevronRight, Clock, Hand, IdCard, Mail, Plus, ShieldCheck, Users, Vote } from 'lucide-react';
+import { ArrowDownLeft, Bell, CalendarClock, ChevronRight, Clock, Hand, IdCard, Mail, Plus, Users, Vote } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import DemoPanel from '@/components/DemoPanel';
@@ -7,7 +7,7 @@ import { get, post } from '@/lib/api';
 import { dayLabel, greeting, kes, maskPhonesIn, SEAT_LABEL, time } from '@/lib/format';
 import { useClock, useHealth, useMe, useToast } from '@/lib/hooks';
 import { Avatar, Badge, Button, ButtonLink, Card, EmptyState, ErrorState, GroupAvatar, ListIcon, ListItem, Money, NeedsYouCard, Skeleton, SkeletonList } from '@/components/ui';
-import { WithdrawSheet } from '@/components/WalletSheets';
+import { AddMoneySheet, WithdrawSheet } from '@/components/WalletSheets';
 import { WalletHero } from '@/components/WalletCard';
 
 export type GroupRow = { id: string; name: string; purpose: string; status: string; balance: number; my_seat: string | null; member_count: number; awaiting_me: number };
@@ -188,21 +188,8 @@ export default function Home() {
 
       <div className="grid gap-5 lg:grid-cols-[1.15fr_1fr] lg:gap-8">
         <div className="min-w-0 space-y-5">
-          {/* Hero: my wallet as a card (SCRUM-104), or the verify prompt for an unverified user */}
-          {kyc && kyc !== 'verified' ? (
-            <Card className="border border-gold-300 bg-gold-50 p-5">
-              <div className="flex items-start gap-4">
-                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-gold-400 text-brand-950"><ShieldCheck className="h-6 w-6" aria-hidden /></span>
-                <div>
-                  <p className="text-heading">{kyc === 'in_review' ? 'Your identity is being reviewed' : 'Verify your identity'}</p>
-                  <p className="mt-1 text-small text-ink-2">{kyc === 'in_review' ? 'We will let you know within 1 business day.' : 'Needed before you can join a group or move money.'}</p>
-                </div>
-              </div>
-              {kyc !== 'in_review' && <ButtonLink to="/verify" block className="mt-4">Verify now</ButtonLink>}
-            </Card>
-          ) : (
-            <WalletHero onAdd={() => setSheet('add')} onWithdraw={() => setSheet('withdraw')} />
-          )}
+          {/* Hero: my wallet as a card (SCRUM-104). Unverified: the card shows, its actions wait for KYC. */}
+          <WalletHero onAdd={() => setSheet('add')} onWithdraw={() => setSheet('withdraw')} />
 
           <NeedsYou approvals={approvals.data?.items ?? []} loans={loans.data?.items ?? []} kyc={kyc} />
 
@@ -257,7 +244,7 @@ export default function Home() {
         </section>
       </div>
 
-      {/* [API] The Add money sheet follows Integrations' contract. */}
+      <AddMoneySheet open={sheet === 'add'} onClose={() => setSheet(null)} />
       <WithdrawSheet open={sheet === 'withdraw'} onClose={() => setSheet(null)} />
     </div>
   );

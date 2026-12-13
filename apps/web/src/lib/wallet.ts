@@ -7,24 +7,29 @@ import { ApiError, get } from './api';
  * comes from the personal wallet that /api/savings already reports.
  */
 export type Wallet = {
+  id?: string;
   balance: number; // cents
-  available: number; // cents, balance minus money held for withdrawals in progress
-  held: number;
-  number: string | null; // the wallet number (also the bank pay-in reference)
+  held: number; // cents held for withdrawals in progress
+  available: number; // cents
+  number: string | null; // 10-digit wallet number, also the bank pay-in reference
+  masked: string | null; // "•••• 8216"
   holder: string | null;
-  limits?: { min?: number; maxPerTxn?: number; maxPerDay?: number };
 };
+export type WalletLimits = { minWithdrawal: number; maxWithdrawal: number; maxWithdrawalPerDay: number; withdrawnToday: number };
+export type Withdrawal = { id: string; ref: string; method: 'mpesa' | 'bank'; destination: string; amount: number; status: 'processing' | 'succeeded' | 'failed'; receipt: string | null; failureReason: string | null; createdAt: string; completedAt: string | null };
+export type WalletData = Wallet & { limits: WalletLimits | null; pending: Withdrawal[] };
 
-async function fetchWallet(): Promise<Wallet> {
+/** Contract: docs/api/my-wallet.md (Integrations, SCRUM-104). */
+async function fetchWallet(): Promise<WalletData> {
   try {
-    const w = await get<Partial<Wallet> & { wallet_number?: string; holder_name?: string }>('/api/wallet');
-    const balance = w.balance ?? 0;
-    const available = w.available ?? balance;
-    return { balance, available, held: w.held ?? balance - available, number: w.number ?? w.wallet_number ?? null, holder: w.holder ?? w.holder_name ?? null, limits: w.limits };
+    const r = await get<{ wallet: { id: string; number: string; maskedNumber: string; holderName: string; balance: number; held: number; available: number }; limits: WalletLimits; pending: Withdrawal[] }>('/api/wallet');
+    const w = r.wallet;
+    return { id: w.id, balance: w.balance, held: w.held, available: w.available, number: w.number, masked: w.maskedNumber, holder: w.holderName, limits: r.limits ?? null, pending: r.pending ?? [] };
   } catch (e) {
+    // [API] Until GET /api/wallet is deployed, read the personal wallet balance from /api/savings.
     if (!(e instanceof ApiError) || e.status !== 404) throw e;
     const s = await get<{ wallet: { balance: number } }>('/api/savings');
-    return { balance: s.wallet.balance, available: s.wallet.balance, held: 0, number: null, holder: null };
+    return { balance: s.wallet.balance, held: 0, available: s.wallet.balance, number: null, masked: null, holder: null, limits: null, pending: [] };
   }
 }
 
@@ -32,11 +37,4 @@ export function useWallet() {
   return useQuery({ queryKey: ['wallet'], queryFn: fetchWallet });
 }
 
-/** "4821…" → "•••• 4821". */
-export function maskedWalletNumber(n: string | null | undefined) {
-  if (!n) return null;
-  const digits = n.replace(/\D/g, '');
-  return `•••• ${digits.slice(-4)}`;
-}
-
-export type WalletTxn = { id?: string; description: string; amount: number; kind: string; account_kind?: string; account_name: string; created_at: string; external_ref?: string | null };
+export type WalletTxn = { cursor?: string; id?: string; kind: string; description: string; external_ref?: string | null; created_at: string; amount: number; direction?: 'in' | 'out'; account_kind?: string; account_name?: string; reverses_id?: string | null };

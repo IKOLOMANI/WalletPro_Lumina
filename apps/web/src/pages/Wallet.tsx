@@ -7,7 +7,7 @@ import { dayLabel, KIND_LABEL, time } from '@/lib/format';
 import { useClock } from '@/lib/hooks';
 import { type WalletTxn } from '@/lib/wallet';
 import { WalletHero } from '@/components/WalletCard';
-import { WithdrawSheet } from '@/components/WalletSheets';
+import { AddMoneySheet, WithdrawSheet } from '@/components/WalletSheets';
 import { Card, EmptyState, ErrorState, ListIcon, ListItem, Money, SkeletonList, Tabs, cx } from '@/components/ui';
 import { LoansPage } from './Loans';
 
@@ -52,7 +52,7 @@ function MyWallet() {
     <div className="space-y-6 lg:grid lg:grid-cols-[minmax(0,460px)_1fr] lg:items-start lg:gap-10 lg:space-y-0">
       <WalletHero onAdd={() => setSheet('add')} onWithdraw={() => setSheet('withdraw')} />
       <History />
-      {/* [API] The Add money sheet (M-Pesa / bank) follows Integrations' contract. */}
+      <AddMoneySheet open={sheet === 'add'} onClose={() => setSheet(null)} />
       <WithdrawSheet open={sheet === 'withdraw'} onClose={() => setSheet(null)} />
     </div>
   );
