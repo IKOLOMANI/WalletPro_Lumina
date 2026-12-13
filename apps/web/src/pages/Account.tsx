@@ -128,7 +128,7 @@ export function ProfilePage() {
         <h1 className="mt-3 text-title">{u.full_name}</h1>
         <p className="mt-1 flex flex-wrap items-center justify-center gap-x-2 text-small text-ink-3">
           {phone(u.phone)}
-          {verified ? <span className="inline-flex items-center gap-1 font-semibold text-pos-700"><ShieldCheck className="h-4 w-4" aria-hidden />Verified</span> : <Badge tone="warn">{u.kyc_status.replace('_', ' ')}</Badge>}
+          {verified ? <span className="inline-flex items-center gap-1 font-semibold text-pos-700"><ShieldCheck className="h-4 w-4" aria-hidden />Verified</span> : <Badge tone={KYC_CHIP[u.kyc_status]?.[1] ?? 'warn'}>{KYC_CHIP[u.kyc_status]?.[0] ?? 'Identity not verified'}</Badge>}
         </p>
       </div>
 
@@ -157,6 +157,15 @@ export function ProfilePage() {
     </div>
   );
 }
+
+/** KYC status as members read it (never the API enum). */
+const KYC_CHIP: Record<string, [string, 'warn' | 'bad']> = {
+  not_started: ['Identity not verified', 'warn'],
+  pending: ['ID check in progress', 'warn'],
+  in_review: ['ID check in progress', 'warn'],
+  failed: ['Verification declined', 'bad'],
+  rejected: ['Verification declined', 'bad'],
+};
 
 /** Profile → Security: email status and biometrics (passkeys) on this device. */
 function SecurityCard({ email, emailVerified }: { email: string | null; emailVerified: boolean }) {
