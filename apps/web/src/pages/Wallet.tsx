@@ -49,7 +49,7 @@ function monthName(key: string) {
 function MyWallet() {
   const [sheet, setSheet] = useState<'add' | 'withdraw' | null>(null);
   return (
-    <div className="space-y-6 lg:grid lg:grid-cols-[460px_1fr] lg:items-start lg:gap-8 lg:space-y-0">
+    <div className="space-y-6 lg:grid lg:grid-cols-[minmax(0,460px)_1fr] lg:items-start lg:gap-10 lg:space-y-0">
       <WalletHero onAdd={() => setSheet('add')} onWithdraw={() => setSheet('withdraw')} />
       <History />
       {/* [API] The Add money sheet (M-Pesa / bank) follows Integrations' contract. */}
