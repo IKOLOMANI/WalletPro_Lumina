@@ -293,3 +293,28 @@ describe('C6 activation', () => {
     assert.equal(r.body.error.code, 'GROUP_FORMING');
   });
 });
+
+describe('demo data', () => {
+  test('Jamii Investment Club is electing its Chair: Brian is the founder with no seat and can vote', async () => {
+    const { seed } = await import('../src/seed.js');
+    await seed();
+    const login = await call(null, 'POST', '/api/auth/login', { identifier: '0700000004', passcode: '1357' });
+    assert.equal(login.status, 200);
+    const brian: TestUser = { id: '', phone: '+254700000004', name: 'Brian', cookie: String(login.headers['set-cookie']).split(';')[0] };
+    const jamii = (await ok(brian, 'GET', '/api/groups')).groups.find((x: any) => x.name === 'Jamii Investment Club');
+    const v = await view(brian, jamii.id);
+    assert.equal(v.formation.stage, 'electing_chair');
+    assert.equal(v.mySeat, null);
+    assert.equal(v.members.find((m: any) => m.founder).full_name, 'Brian Mwangi');
+    const e = v.formation.chairElection;
+    assert.equal(e.phase, 'voting');
+    assert.deepEqual(e.candidates.map((c: any) => c.full_name).sort(), ['Grace Njeri', 'Otieno Ochieng']);
+    assert.equal(e.tally.cast, 1);
+    const grace = e.candidates.find((c: any) => c.full_name === 'Grace Njeri');
+    const after = (await ok(brian, 'POST', `/api/elections/${e.proposalId}/vote`, { candidateId: grace.id })).election;
+    assert.equal(after.tally.cast, 2);
+    // Umoja keeps its officials (existing groups are not migrated).
+    const umoja = (await ok(brian, 'GET', '/api/groups')).groups.find((x: any) => x.name === 'Umoja Women Chama');
+    assert.equal((await view(brian, umoja.id)).formation.stage, 'active');
+  });
+});
