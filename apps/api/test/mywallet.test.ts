@@ -242,6 +242,16 @@ describe('SCRUM-104 withdraw', () => {
     assert.equal((await wallet(u)).held, 15000);
   });
 
+  test('no withdrawal for 24 hours after a passcode reset, and nothing is held', async () => {
+    const u = await funded(1000);
+    await q(pool, `update users set passcode_reset_at = app_now() where id = $1`, [u.id]);
+    const r = await call(u, 'POST', '/api/wallet/withdraw', { amount: 100, passcode: '2580' });
+    assert.deepEqual([r.status, r.body.error.code], [403, 'WITHDRAWAL_HOLD']);
+    assert.equal((await wallet(u)).held, 0);
+    await advance(25);
+    assert.equal((await call(u, 'POST', '/api/wallet/withdraw', { amount: 100, passcode: '2580' })).status, 200);
+  });
+
   test('a member cannot read someone else\'s withdrawal', async () => {
     const u = await funded(500);
     const r = await ok(u, 'POST', '/api/wallet/withdraw', { amount: 100, passcode: '2580' });

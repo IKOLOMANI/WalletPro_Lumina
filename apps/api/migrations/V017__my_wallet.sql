@@ -1,4 +1,4 @@
--- V016: My wallet (SCRUM-104). A member's own money is their personal_wallet account, loaded
+-- V017: My wallet (SCRUM-104). A member's own money is their personal_wallet account, loaded
 -- from M-Pesa or a bank and withdrawn to M-Pesa or a bank. No individual savings for members.
 
 -- New ledger kinds for wallet loads and withdrawals.

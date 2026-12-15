@@ -16,7 +16,7 @@ import { config } from '../config.js';
 import { maybe, one, pool, q, tx } from '../db.js';
 import { AppError, bad, conflict, me, notFound, parse } from '../http.js';
 import { birthYearOf, weakPasscode } from '../passcode.js';
-import { encryptPii, hashNationalId, hashPin, hmac, newToken, normalisePhone, otpCode, verifyPin } from '../security.js';
+import { encryptPii, hashNationalId, hashPin, hmac, newToken, normalisePhone, otpCode, safeEqual, verifyPin } from '../security.js';
 import { sms } from '../notify.js';
 import { startSession, steps } from './auth.js';
 
@@ -117,7 +117,7 @@ async function completeEmailVerification(v: any) {
 async function checkEmailCode(v: any, code: string) {
   if (v.expired) throw bad('EMAIL_CODE_EXPIRED', 'This code has expired. Request a new one.');
   if (v.attempts >= EMAIL_MAX_ATTEMPTS) throw bad('EMAIL_CODE_LOCKED', 'Too many wrong attempts. Request a new code.');
-  if (codeHash(v.user_id, v.email, code) !== v.code_hash) {
+  if (!safeEqual(codeHash(v.user_id, v.email, code), v.code_hash)) {
     await q(pool, `update email_verifications set attempts = attempts + 1 where id = $1`, [v.id]);
     const left = EMAIL_MAX_ATTEMPTS - v.attempts - 1;
     throw bad('EMAIL_CODE_WRONG', left > 0 ? `That code is not right. ${left} attempt${left === 1 ? '' : 's'} left.` : 'Too many wrong attempts. Request a new code.', { attemptsLeft: Math.max(left, 0) });
@@ -304,6 +304,13 @@ export default async function identityRoutes(app: FastifyInstance) {
     const channel = identifier.includes('@') ? 'email' : 'sms';
     if (channel === 'sms' && !normalisePhone(identifier)) throw bad('VALIDATION', 'Enter a Kenyan mobile number or an email address');
     const idHash = identifierHash(identifier);
+    // At most `passcode_reset_daily_cap` codes a day per phone/email (5 codes x 5 guesses = 25
+    // guesses a day against a 6-digit code), counted whether or not the account exists.
+    const cap = Number((await one(pool, `select value from platform_settings where key = 'passcode_reset_daily_cap'`)).value);
+    const today = await one(pool, `select count(*)::int as n, min(created_at) + interval '24 hours' as free_at from passcode_resets where identifier_hash = $1 and created_at > app_now() - interval '24 hours'`, [idHash]);
+    if (today.n >= cap) {
+      throw new AppError(429, 'RESET_LIMIT', 'Too many reset codes today. Try again tomorrow or contact support.', { retryAt: today.free_at });
+    }
     await cooldown(pool, 'passcode_resets', 'identifier_hash', idHash);
     const user = await findByIdentifier(pool, identifier);
     const target = user?.pin_hash && user.status === 'active' ? user : null;
@@ -318,6 +325,10 @@ export default async function identityRoutes(app: FastifyInstance) {
       const text = `Your WalletPro passcode reset code is ${code}. It expires in ${RESET_TTL_MINUTES} minutes. If you did not ask for it, ignore this and keep your passcode.`;
       if (channel === 'sms') await sms(pool, target.phone, text, target.id);
       else await q(pool, `insert into message_outbox (user_id, channel, recipient, body) values ($1,'email',$2,$3)`, [target.id, target.email, text]);
+      if (today.n + 1 >= cap) {
+        // The last code for today: warn the member on their phone, wherever the codes went.
+        await sms(pool, target.phone, `WalletPro: ${cap} passcode reset codes were requested for your account today, so resets are paused for 24 hours. If this wasn't you, your passcode is still safe; contact support.`, target.id);
+      }
     }
     return { challengeId: r.id, channel, expiresAt: r.expires_at, resendInSeconds: RESEND_SECONDS };
   });
@@ -328,7 +339,7 @@ export default async function identityRoutes(app: FastifyInstance) {
     if (!r || r.verified_at || r.consumed_at) throw bad('RESET_CODE_INVALID', 'This code is no longer valid. Request a new one.');
     if (r.expired) throw bad('RESET_CODE_EXPIRED', 'This code has expired. Request a new one.');
     if (r.attempts >= RESET_MAX_ATTEMPTS) throw bad('RESET_CODE_LOCKED', 'Too many wrong attempts. Request a new code.');
-    if (!r.user_id || hmac(`reset:${r.user_id}:${body.code}`) !== r.code_hash) {
+    if (!r.user_id || !safeEqual(hmac(`reset:${r.user_id}:${body.code}`), r.code_hash)) {
       await q(pool, `update passcode_resets set attempts = attempts + 1 where id = $1`, [r.id]);
       const left = RESET_MAX_ATTEMPTS - r.attempts - 1;
       throw bad('RESET_CODE_WRONG', left > 0 ? `That code is not right. ${left} attempt${left === 1 ? '' : 's'} left.` : 'Too many wrong attempts. Request a new code.', { attemptsLeft: Math.max(left, 0) });
@@ -354,10 +365,13 @@ export default async function identityRoutes(app: FastifyInstance) {
     await tx(r.user_id, async (c) => {
       const taken = await q(c, `update passcode_resets set consumed_at = app_now() where id = $1 and consumed_at is null returning id`, [r.id]);
       if (!taken.length) throw bad('RESET_EXPIRED', 'This reset has expired. Start again.');
-      await q(c, `update users set pin_hash = $2, pin_failed_attempts = 0, pin_locked_until = null where id = $1`, [r.user_id, await hashPin(body.pin)]);
+      await q(c, `update users set pin_hash = $2, pin_failed_attempts = 0, pin_locked_until = null, passcode_reset_at = app_now() where id = $1`, [r.user_id, await hashPin(body.pin)]);
       // Anyone signed in with the old passcode is signed out. Passkeys stay registered.
       await q(c, `update sessions set revoked_at = app_now() where user_id = $1 and revoked_at is null`, [r.user_id]);
       await q(c, `insert into audit_log (actor_id, action, entity_type, entity_id, details) values ($1,'passcode_reset','users',$2,'{}')`, [r.user_id, r.user_id]);
+      const holdHours = Number((await one(c, `select value from platform_settings where key = 'passcode_reset_withdrawal_hold_hours'`)).value);
+      const phone = (await one(c, `select phone from users where id = $1`, [r.user_id])).phone;
+      await sms(c, phone, `WalletPro: your passcode was reset. For your safety, withdrawals are paused for ${holdHours} hours. If this wasn't you, contact support now.`, r.user_id);
     });
     return { ok: true };
   });

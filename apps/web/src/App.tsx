@@ -14,6 +14,9 @@ const SignUp = lazyPage(() => import('./pages/Auth'), 'SignUp');
 const SignIn = lazyPage(() => import('./pages/Auth'), 'SignIn');
 const ProfileStep = lazyPage(() => import('./pages/Auth'), 'ProfileStep');
 const PinStep = lazyPage(() => import('./pages/Auth'), 'PinStep');
+const EmailStep = lazyPage(() => import('./pages/Auth'), 'EmailStep');
+const BiometricsStep = lazyPage(() => import('./pages/Auth'), 'BiometricsStep');
+const DoneStep = lazyPage(() => import('./pages/Auth'), 'DoneStep');
 const Verify = lazyPage(() => import('./pages/Verify'), 'default');
 const Home = lazyPage(() => import('./pages/Home'), 'default');
 const GroupsPage = lazyPage(() => import('./pages/Groups'), 'GroupsPage');
@@ -109,6 +112,9 @@ export default function App() {
         <Route path="/signin" element={<SignIn />} />
         <Route path="/onboarding/profile" element={<ProfileStep />} />
         <Route path="/onboarding/pin" element={<PinStep />} />
+        <Route path="/onboarding/email" element={<EmailStep />} />
+        <Route path="/onboarding/biometrics" element={<BiometricsStep />} />
+        <Route path="/onboarding/done" element={<DoneStep />} />
         <Route path="/" element={<Protected><Home /></Protected>} />
         <Route path="/verify" element={<Protected><Verify /></Protected>} />
         <Route path="/groups" element={<Protected><GroupsPage /></Protected>} />
