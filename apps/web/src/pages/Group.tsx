@@ -213,7 +213,7 @@ function GroupMenu({ open, data, canInvite, onClose, onPick }: { open: boolean; 
     { key: 'loans', label: 'Group loans', meta: 'Loans, loan rules and applying', icon: <HandCoins aria-hidden /> },
     { key: 'pots', label: 'Savings pots', meta: `${data.pots.length} pot${data.pots.length === 1 ? '' : 's'}`, icon: <Target aria-hidden /> },
     ...(canInvite ? [{ key: 'invite' as const, label: 'Invite members', meta: 'By phone or share link', icon: <UserPlus aria-hidden /> }] : []),
-    { key: 'leave', label: 'Leave group', meta: 'Your savings stay yours', icon: <LogOut aria-hidden />, tone: 'out' },
+    { key: 'leave', label: 'Leave group', meta: 'Your wallet stays yours', icon: <LogOut aria-hidden />, tone: 'out' },
   ];
   return (
     <Sheet open={open} onClose={onClose} title="Group menu" caption={data.group.name}>
@@ -244,7 +244,7 @@ function LeaveSheet({ open, data, onClose }: { open: boolean; data: Summary; onC
   };
   return (
     <Sheet open={open} onClose={onClose} title="Leave group" caption={data.group.name}>
-      <p className="text-small text-ink-2">Your personal savings stay yours. Any unpaid loan from this group stays on record and must still be repaid.{data.mySeat && ' Your official seat will become vacant and payouts will pause until it is filled.'}</p>
+      <p className="text-small text-ink-2">Your wallet stays yours. Any unpaid loan from this group stays on record and must still be repaid.{data.mySeat && ' Your official seat will become vacant and payouts will pause until it is filled.'}</p>
       <div className="mt-5 grid grid-cols-2 gap-3">
         <Button variant="secondary" onClick={onClose}>Cancel</Button>
         <Button variant="danger" onClick={leave}><LogOut className="h-5 w-5" aria-hidden /> Leave</Button>

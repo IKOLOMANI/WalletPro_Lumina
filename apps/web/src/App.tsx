@@ -25,13 +25,13 @@ const JoinPage = lazyPage(() => import('./pages/Groups'), 'JoinPage');
 const GroupPage = lazyPage(() => import('./pages/Group'), 'default');
 const ApprovalsPage = lazyPage(() => import('./pages/Approvals'), 'ApprovalsPage');
 const RequestPage = lazyPage(() => import('./pages/Approvals'), 'RequestPage');
-const StatementPage = lazyPage(() => import('./pages/Savings'), 'StatementPage');
 const LoanPage = lazyPage(() => import('./pages/Loans'), 'LoanPage');
 const BorrowPage = lazyPage(() => import('./pages/Loans'), 'BorrowPage');
+const LoansPage = lazyPage(() => import('./pages/Loans'), 'LoansPage');
 const NotificationsPage = lazyPage(() => import('./pages/Account'), 'NotificationsPage');
 const ProfilePage = lazyPage(() => import('./pages/Account'), 'ProfilePage');
 const OpsPage = lazyPage(() => import('./pages/Ops'), 'default');
-const MoneyPage = lazyPage(() => import('./pages/Money'), 'default');
+const WalletPage = lazyPage(() => import('./pages/Wallet'), 'default');
 
 /** Content-shaped placeholder while a screen's code loads: a title and a card of rows, no spinner. */
 function RouteSkeleton() {
@@ -76,6 +76,12 @@ function OpsOnly({ children }: { children: React.ReactNode }) {
 function GroupTabRedirect() {
   const { id, tab } = useParams();
   return <Navigate to={`/groups/${id}?tab=${tab}`} replace />;
+}
+
+/** /money?tab=loans → /loans; anything else → /wallet. */
+function MoneyRedirect() {
+  const { search } = useLocation();
+  return <Navigate to={new URLSearchParams(search).get('tab') === 'loans' ? '/loans' : '/wallet'} replace />;
 }
 
 export default function App() {
@@ -125,10 +131,12 @@ export default function App() {
         <Route path="/groups/:id/:tab" element={<GroupTabRedirect />} />
         <Route path="/approvals" element={<Protected><ApprovalsPage /></Protected>} />
         <Route path="/requests/:id" element={<Protected><RequestPage /></Protected>} />
-        <Route path="/money" element={<Protected><MoneyPage /></Protected>} />
-        <Route path="/savings" element={<Navigate to="/money" replace />} />
-        <Route path="/savings/:id/statement" element={<Protected><StatementPage /></Protected>} />
-        <Route path="/loans" element={<Navigate to="/money?tab=loans" replace />} />
+        <Route path="/wallet" element={<Protected><WalletPage /></Protected>} />
+        {/* Money became Wallet, and personal savings are gone (SCRUM-104): old links land on the wallet. */}
+        <Route path="/money" element={<MoneyRedirect />} />
+        <Route path="/savings" element={<Navigate to="/wallet" replace />} />
+        <Route path="/savings/*" element={<Navigate to="/wallet" replace />} />
+        <Route path="/loans" element={<Protected><LoansPage /></Protected>} />
         <Route path="/loans/:id" element={<Protected><LoanPage /></Protected>} />
         <Route path="/notifications" element={<Protected><NotificationsPage /></Protected>} />
         <Route path="/profile" element={<Protected><ProfilePage /></Protected>} />

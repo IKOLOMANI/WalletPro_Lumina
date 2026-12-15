@@ -14,7 +14,7 @@ const mainPages: Loader<unknown>[] = [
   () => import('../pages/Groups'),
   () => import('../pages/Approvals'),
   () => import('../pages/Loans'),
-  () => import('../pages/Savings'),
+  () => import('../pages/Wallet'),
   () => import('../pages/Account'),
 ];
 

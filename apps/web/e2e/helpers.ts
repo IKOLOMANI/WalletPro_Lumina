@@ -66,11 +66,22 @@ export async function closeSheet(page: Page) {
   await expect(page.getByRole('dialog')).toHaveCount(0);
 }
 
-/** Bottom nav / sidebar → Money, then its Savings or Loans tab (Savings and Loans live in Money). */
-export async function openMoney(page: Page, tab: 'Savings' | 'Loans') {
-  await page.getByRole('link', { name: 'Money', exact: true }).first().click();
-  await page.getByRole('tab', { name: tab }).click();
-  await expect(page.getByRole('tab', { name: tab })).toHaveAttribute('aria-selected', 'true');
+/** Bottom nav / sidebar → Wallet (SCRUM-104: Money became Wallet). */
+export async function openWallet(page: Page) {
+  await page.getByRole('link', { name: 'Wallet', exact: true }).first().click();
+  await expect(page.getByRole('heading', { name: 'Wallet', exact: true })).toBeVisible();
+}
+
+/** Wallet → Wallet details → Loans: loans stay one tap from the Wallet tab (wallet.md WL7). */
+export async function openLoans(page: Page) {
+  await openWallet(page);
+  await page.getByRole('link', { name: /^Loans/ }).click();
+  await expect(page.getByRole('heading', { name: 'Loans', exact: true })).toBeVisible();
+}
+
+/** The wallet balance GET /api/wallet reports (cents). */
+export async function walletBalance(page: Page): Promise<number> {
+  return (await (await page.request.get('/api/wallet')).json()).wallet.balance;
 }
 
 export async function openGroup(page: Page, name = 'Umoja Women Chama') {

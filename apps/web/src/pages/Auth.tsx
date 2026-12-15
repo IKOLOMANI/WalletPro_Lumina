@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Check, ChevronDown, Clock, Fingerprint, Lock, ScanFace, ShieldCheck, Smartphone, TrendingUp } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, Clock, Fingerprint, Lock, ScanFace, ShieldCheck, Smartphone, Wallet } from 'lucide-react';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError, get, post } from '@/lib/api';
@@ -24,7 +24,7 @@ function birthYearOf(dob: string | null | undefined): string | null {
 const TRUST: [typeof Smartphone, string][] = [
   [Smartphone, 'Contribute with M-Pesa. Everyone sees it instantly.'],
   [ShieldCheck, 'No money leaves without all three officials.'],
-  [TrendingUp, 'Your savings earn interest and stay yours.'],
+  [Wallet, 'Your own wallet: add money and withdraw by M-Pesa or bank.'],
 ];
 
 function TrustPoints() {
