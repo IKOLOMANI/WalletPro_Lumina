@@ -141,8 +141,14 @@ function CopyRow({ label, value, reference }: { label: string; value: string; re
 function BankDeposit() {
   const toast = useToast();
   const { data: health } = useHealth();
-  const details = useQuery<BankDetails>({ queryKey: ['wallet-bank-details'], queryFn: () => get('/api/wallet/deposits/bank') });
+  const details = useQuery<BankDetails>({ queryKey: ['wallet-bank-details'], queryFn: () => get('/api/wallet/deposits/bank'), retry: false });
   if (details.isPending) return <p className="py-6 text-center text-small text-ink-2" role="status">Loading bank details…</p>;
+  if (details.error instanceof ApiError && details.error.code === 'bank_deposits_unavailable')
+    return (
+      <p className="rounded-md bg-surface-2 px-4 py-6 text-center text-small text-ink-2" role="status">
+        Bank deposits aren't available yet. Add money with M-Pesa for now.
+      </p>
+    );
   if (details.isError)
     return (
       <div className="py-4 text-center" role="alert">

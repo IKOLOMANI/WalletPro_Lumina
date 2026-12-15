@@ -53,11 +53,18 @@ Response:
 
 ### `GET /api/wallet/deposits/bank`
 ```json
-{ "bankName": "Equity Bank Kenya", "accountName": "WalletPro Lumina Ltd – Client Funds", "accountNumber": "0180290000000",
-  "branch": "Upper Hill", "swift": "EQBLKENA", "reference": "7000048216",
+{ "bankName": "Example Bank", "accountName": "Example Client Funds", "accountNumber": "1234567890",
+  "branch": null, "swift": null, "reference": "7000048216",
   "note": "Use your wallet number as the reference. Money usually arrives within 1 working day." }
 ```
-The values are placeholders set by `BANK_PAYIN_*` config until a bank partner is signed. `reference` is the member's wallet number.
+There are **no built-in real bank details**; the partner bank is not chosen yet. The values come only from config:
+`BANK_PAYIN_BANK_NAME`, `BANK_PAYIN_ACCOUNT_NAME` and `BANK_PAYIN_ACCOUNT_NUMBER` (all three required), plus optional
+`BANK_PAYIN_BRANCH` and `BANK_PAYIN_SWIFT` (`null` when unset). `reference` is the member's wallet number.
+
+- **Not configured, demo mode off:** `503` with code `bank_deposits_unavailable` ("Bank deposits aren't available yet. Add
+  money with M-Pesa for now."). The bank credit callback refuses with the same error and credits nothing. The server logs a
+  warning at startup. The web Bank tab shows the message.
+- **Demo mode, nothing configured:** obviously fake details ("Demo Bank (not real)", account number `DEMO-000-000`).
 
 ### Demo: `POST /api/demo/bank/credit` (DEMO_MODE only, signed-in user)
 Request: `{ "amount": 2000 }`. Simulates an incoming bank transfer to the caller's wallet.

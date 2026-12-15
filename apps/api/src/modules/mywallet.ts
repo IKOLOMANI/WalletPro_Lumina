@@ -16,7 +16,7 @@ import { AppError, bad, conflict, me, notFound, parse } from '../http.js';
 import { availability, closeReservation, ensurePersonalWallet, kes, post, reserve, systemAccount } from '../ledger.js';
 import { kesAmount } from '../money.js';
 import { initiateStk, onStkSuccess, sendMpesaWithdrawal } from '../mpesa.js';
-import { bankPayInDetails, checkBankCallbackKey, handleBankCredit, sendBankTransfer, simulateBankCredit, type RailResult } from '../bank.js';
+import { bankDepositsUnavailable, bankPayInConfig, bankPayInDetails, checkBankCallbackKey, handleBankCredit, sendBankTransfer, simulateBankCredit, type RailResult } from '../bank.js';
 import { assertNoWithdrawalHold } from '../holds.js';
 import { evaluateMonitoring } from '../monitoring.js';
 import { notify } from '../notify.js';
@@ -220,6 +220,7 @@ export default async function myWalletRoutes(app: FastifyInstance) {
   // Bank partner webhook (keyed URL, idempotent on the bank's transaction reference).
   app.post('/api/bank/credits/callback', { config: { policy: { auth: 'public' } } }, async (req) => {
     if (!checkBankCallbackKey((req.query as any)?.key)) throw new AppError(401, 'BAD_KEY', 'Invalid callback key');
+    if (!bankPayInConfig()) throw bankDepositsUnavailable(); // no pay-in account configured: credit nothing
     const b = parse(
       z.object({ transactionRef: z.string().min(4).max(64), reference: z.string().min(4).max(40), amount: kesAmount(1, 10_000_000), payerName: z.string().max(120).optional(), paidAt: z.string().optional() }),
       req.body,
