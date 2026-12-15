@@ -5,7 +5,7 @@ import { maybe, one, pool, q, tx } from '../db.js';
 import { bad, conflict, forbidden, me, notFound, parse } from '../http.js';
 import { closeReservation, ensurePersonalWallet, kes, post, reserve } from '../ledger.js';
 import { SEATS, kesAmount, type Seat } from '../money.js';
-import { onPayoutResult, startPayout } from '../mpesa.js';
+import { mpesaConfig, onPayoutResult, startPayout } from '../mpesa.js';
 import { evaluateMonitoring } from '../monitoring.js';
 import { notify, notifyGroup, officialIds } from '../notify.js';
 import { maskPhone, normalisePhone } from '../security.js';
@@ -202,6 +202,8 @@ export default async function outflowRoutes(app: FastifyInstance) {
       if (body.kind === 'payout_mpesa') {
         recipientPhone = body.recipientPhone ? normalisePhone(body.recipientPhone) : null;
         if (!recipientPhone) throw bad('VALIDATION', 'Enter the M-Pesa number to pay');
+        // Real M-Pesa moves whole shillings only; catch it now rather than at the third approval.
+        if (mpesaConfig()?.b2c && body.amount % 100 !== 0) throw bad('WHOLE_SHILLINGS', 'M-Pesa payouts are in whole shillings. Use an amount without cents.');
       }
       if (body.kind === 'payout_bank' && !body.bank) throw bad('VALIDATION', 'Enter the bank details');
       if (body.kind === 'member_transfer') {
