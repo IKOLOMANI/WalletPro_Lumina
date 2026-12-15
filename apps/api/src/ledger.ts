@@ -93,7 +93,8 @@ export async function ensurePersonalWallet(c: pg.PoolClient, userId: string): Pr
   const existing = await maybe(c, `select id from accounts where owner_user_id = $1 and kind = 'personal_wallet'`, [userId]);
   if (existing) return existing.id;
   const name = (await one(c, `select full_name from users where id = $1`, [userId])).full_name ?? 'Member';
-  return (await one(c, `insert into accounts (kind, name, owner_user_id) values ('personal_wallet', $1, $2) returning id`, [`${name} wallet`, userId])).id;
+  // SCRUM-104: every wallet gets a stable number (also the bank pay-in reference).
+  return (await one(c, `insert into accounts (kind, name, owner_user_id, wallet_number) values ('personal_wallet', $1, $2, next_wallet_number()) returning id`, [`${name} wallet`, userId])).id;
 }
 
 export const kes =(cents: number) => `KES ${(cents / 100).toLocaleString('en-KE', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
