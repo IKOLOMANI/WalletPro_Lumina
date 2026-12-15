@@ -446,7 +446,7 @@ export async function overdueAndOffset(): Promise<{ flagged: number; offsets: nu
       // but only where the owner has switched this on (platform setting, off by default).
       const fromWallet = await maybe(c, `select value from platform_settings where key = 'loan_offset_from_wallet'`);
       if (fromWallet?.value === true) {
-        const w = await maybe(c, `select id from accounts where owner_user_id = $1 and kind = 'personal_wallet'`, [l.borrower_id]);
+        const w = await maybe(c, `select account_id as id from user_wallets where user_id = $1 and is_main`, [l.borrower_id]);
         if (w) sources.push({ account_id: w.id, name: 'your wallet' });
       }
       let need = t.arrears;
