@@ -17,6 +17,7 @@ import { availability, closeReservation, ensurePersonalWallet, kes, post, reserv
 import { kesAmount } from '../money.js';
 import { initiateStk, onStkSuccess, sendMpesaWithdrawal } from '../mpesa.js';
 import { bankPayInDetails, checkBankCallbackKey, handleBankCredit, sendBankTransfer, simulateBankCredit, type RailResult } from '../bank.js';
+import { assertNoWithdrawalHold } from '../holds.js';
 import { evaluateMonitoring } from '../monitoring.js';
 import { notify } from '../notify.js';
 import { maskPhone, newToken, normalisePhone, verifyPin } from '../security.js';
@@ -240,6 +241,7 @@ export default async function myWalletRoutes(app: FastifyInstance) {
   // AT5/AT6: withdraw to own M-Pesa or to a bank account. Passcode, limits, then a hold.
   app.post('/api/wallet/withdraw', { config: kyc }, async (req) => {
     const u = me(req);
+    await assertNoWithdrawalHold(pool, u.id); // first: a paused account gets the hold message whatever else is wrong
     const lim = withdrawalLimits();
     const body = parse(
       z.object({
@@ -271,6 +273,7 @@ export default async function myWalletRoutes(app: FastifyInstance) {
     let w: any = null;
     try {
       w = await tx(u.id, async (c) => {
+      await assertNoWithdrawalHold(c, u.id); // 24 h pause after a passcode reset (before any hold is taken)
       const walletId = await ensurePersonalWallet(c, u.id);
       await one(c, `select id from accounts where id = $1 for update`, [walletId]); // serialise this member's withdrawals
       // Re-check under the lock: a concurrent retry with the same clientRef may have committed meanwhile.

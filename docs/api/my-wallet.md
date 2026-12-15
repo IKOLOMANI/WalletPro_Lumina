@@ -3,6 +3,8 @@
 A member's own money is **My wallet** (the existing `personal_wallet` ledger account). It is loaded
 from M-Pesa or a bank and withdrawn to M-Pesa or a bank. There are no individual savings for members.
 
+Withdrawals are paused for 24 hours after a passcode reset (`403 WITHDRAWAL_HOLD`).
+
 Conventions:
 - **Amounts:** every amount in a response is **integer cents** (`50000` = KES 500). Request amounts are **KES** numbers with at most 2 decimals, as elsewhere in the API.
 - **Auth:** every route needs a signed-in user. Money actions (deposits, withdrawals) also need KYC `verified`; without it they return 403 `KYC_REQUIRED`.
