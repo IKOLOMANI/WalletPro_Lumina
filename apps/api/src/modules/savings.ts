@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import type pg from 'pg';
 import { z } from 'zod';
+import { assertNoWithdrawalHold } from '../holds.js';
 import { maybe, one, pool, q, today, tx } from '../db.js';
 import { availability, ensurePersonalWallet, kes, post, systemAccount } from '../ledger.js';
 import { bad, conflict, me, notFound, parse } from '../http.js';
@@ -118,6 +119,7 @@ export default async function savingsRoutes(app: FastifyInstance) {
     const u = me(req);
     const { amount } = parse(z.object({ amount: kesAmount(10, 500_000) }), req.body);
     return tx(u.id, async (c) => {
+      await assertNoWithdrawalHold(c, u.id);
       const sa = await maybe(
         c,
         `select s.*, p.name, p.min_balance, s.locked_until > app_now() as locked from savings_accounts s join savings_products p on p.id = s.product_id where s.id = $1 and s.user_id = $2`,
@@ -143,6 +145,7 @@ export default async function savingsRoutes(app: FastifyInstance) {
     const u = me(req);
     const { amount } = parse(z.object({ amount: kesAmount(10, 500_000) }), req.body);
     return tx(u.id, async (c) => {
+      await assertNoWithdrawalHold(c, u.id);
       const acct = await ensurePersonalWallet(c, u.id);
       const bal = await availability(c, acct);
       if (amount > bal.available) throw conflict('INSUFFICIENT_FUNDS', `You can withdraw up to ${kes(bal.available)}.`);

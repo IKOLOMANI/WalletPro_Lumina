@@ -4,7 +4,7 @@ import { config } from '../config.js';
 import { maybe, one, pool, q, tx } from '../db.js';
 import { AppError, SESSION_COOKIE, bad, conflict, me, parse, readToken } from '../http.js';
 import { notify, sms } from '../notify.js';
-import { encryptPii, hashNationalId, hashPin, hmac, newToken, normalisePhone, otpCode, verifyPin } from '../security.js';
+import { encryptPii, hashNationalId, hashPin, hmac, newToken, normalisePhone, otpCode, safeEqual, verifyPin } from '../security.js';
 import { consentsSchema, emailSchema, findByIdentifier, identifierHash, nameSchema, startEmailVerification } from './identity.js';
 import { birthYearOf, weakPasscode } from '../passcode.js';
 
@@ -117,7 +117,7 @@ export default async function authRoutes(app: FastifyInstance) {
     if (!ch || ch.consumed_at) throw bad('OTP_INVALID', 'This code is no longer valid. Request a new one.');
     if (ch.expired) throw bad('OTP_EXPIRED', 'This code has expired. Request a new one.');
     if (ch.attempts >= config.otpMaxAttempts) throw bad('OTP_LOCKED', 'Too many wrong attempts. Request a new code.');
-    if (hmac(`${ch.phone}:${body.code}`) !== ch.code_hash) {
+    if (!safeEqual(hmac(`${ch.phone}:${body.code}`), ch.code_hash)) {
       await q(pool, `update otp_challenges set attempts = attempts + 1 where id = $1`, [ch.id]);
       const left = config.otpMaxAttempts - ch.attempts - 1;
       throw bad('OTP_WRONG', left > 0 ? `That code is not right. ${left} attempt${left === 1 ? '' : 's'} left.` : 'Too many wrong attempts. Request a new code.');
@@ -324,7 +324,7 @@ export default async function authRoutes(app: FastifyInstance) {
   // Partner webhook. Real partners sign the body; the shared secret comes from the secret store (BL-006).
   app.post('/api/kyc/webhook', { config: { policy: { auth: 'public' } } }, async (req) => {
     const body = parse(z.object({ partnerRef: z.string(), result: z.enum(['passed', 'failed']), reason: z.string().nullish(), signature: z.string() }), req.body);
-    if (body.signature !== hmac(`${body.partnerRef}:${body.result}`)) throw new AppError(401, 'BAD_SIGNATURE', 'Invalid signature');
+    if (!safeEqual(body.signature, hmac(`${body.partnerRef}:${body.result}`))) throw new AppError(401, 'BAD_SIGNATURE', 'Invalid signature');
     await handleKycResult(body.partnerRef, body.result, body.reason ?? null);
     return { ok: true };
   });
