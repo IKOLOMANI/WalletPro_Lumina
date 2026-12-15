@@ -8,6 +8,7 @@ import { SEATS, kesAmount, type Seat } from '../money.js';
 import { notify, notifyGroup, sms } from '../notify.js';
 import { closeIfDecided, onProposalDecided, tally } from '../proposals.js';
 import { maskPhone, newToken, normalisePhone } from '../security.js';
+import { MIN_MEMBERS_FOR_ELECTION, chairDeclined, electionView, latestElection } from './elections.js';
 
 const SEAT_LABEL: Record<Seat, string> = { chairperson: 'Chairperson', treasurer: 'Treasurer', secretary: 'Secretary' };
 
@@ -79,17 +80,83 @@ export async function groupSummary(c: pg.PoolClient | pg.Pool, groupId: string, 
     group: {
       id: g.id, name: g.name, purpose: g.purpose, status: g.status, contribution_amount: g.contribution_amount,
       contribution_frequency: g.contribution_frequency, per_txn_limit: g.per_txn_limit, created_at: g.created_at, activated_at: g.activated_at,
-      created_by: g.created_by,
+      created_by: g.created_by, due_day: g.due_day,
     },
     wallet: { ...bal, loans_outstanding: loansOut.outstanding },
-    members: members.map((m) => ({ ...m, phone: m.id === userId ? m.phone : maskPhone(m.phone) })),
+    members: members.map((m) => ({ ...m, founder: m.id === g.created_by, phone: m.id === userId ? m.phone : maskPhone(m.phone) })),
     seats,
     pots,
     pending,
     loanRules: rules,
     mySeat: await seatOf(c, groupId, userId),
     allSeatsFilled: seats.every((s) => s.status === 'accepted'),
+    formation: await formation(c, g, seats, members.length, userId),
   };
+}
+
+/**
+ * Where a forming group is (create-group.md stepper):
+ * inviting → electing_chair → choosing_officials → active.
+ */
+async function formation(c: pg.PoolClient | pg.Pool, g: any, seats: any[], memberCount: number, userId: string) {
+  const chair = seats.find((s) => s.seat === 'chairperson');
+  const election = await latestElection(c, g.id);
+  let stage: 'inviting' | 'electing_chair' | 'choosing_officials' | 'active';
+  if (g.status === 'active') stage = 'active';
+  else if (chair?.status === 'accepted') stage = 'choosing_officials';
+  else if (chair?.status === 'nominated' || election?.status === 'open') stage = 'electing_chair';
+  else stage = 'inviting';
+  const founderDays = Number((await maybe(c, `select value from platform_settings where key = 'chair_election_founder_days'`))?.value ?? 7);
+  const oldEnough = (await one(c, `select app_now() - $1::timestamptz >= make_interval(days => $2) as ok`, [g.created_at, founderDays])).ok;
+  return {
+    stage,
+    founderId: g.created_by,
+    minMembersForElection: MIN_MEMBERS_FOR_ELECTION,
+    membersNeeded: Math.max(0, MIN_MEMBERS_FOR_ELECTION - memberCount),
+    canStartElection: stage === 'inviting' && chair?.status === 'vacant' && memberCount >= MIN_MEMBERS_FOR_ELECTION && (g.created_by === userId || oldEnough),
+    chairElection: election && (election.status === 'open' || stage !== 'active') ? await electionView(c, election, userId) : null,
+  };
+}
+
+/** Scheduler step: Treasurer/Secretary (and elected Chair) offers left unanswered expire. */
+export async function expireNominations(): Promise<number> {
+  const hours = Number((await one(pool, `select value from platform_settings where key = 'official_nomination_hours'`)).value);
+  const due = await q(
+    pool,
+    `select s.group_id, s.seat, s.user_id from official_seats s join groups g on g.id = s.group_id
+      where s.status = 'nominated' and s.nominated_at < app_now() - make_interval(hours => $1) and g.status = 'pending_officials'`,
+    [hours],
+  );
+  for (const d of due) {
+    await tx(null, async (c) => {
+      const seat = await maybe(c, `select * from official_seats where group_id = $1 and seat = $2 and user_id = $3 and status = 'nominated' for update`, [d.group_id, d.seat, d.user_id]);
+      if (!seat) return;
+      await vacateDeclined(c, d.group_id, d.seat, d.user_id, 'No reply in time');
+    });
+  }
+  return due.length;
+}
+
+/** A nominee declined or let the offer lapse: free the seat and tell whoever needs to act next. */
+async function vacateDeclined(c: pg.PoolClient, groupId: string, seat: Seat, userId: string, reason: string | null) {
+  const g = await one(c, `select name from groups where id = $1`, [groupId]);
+  const who = (await one(c, `select full_name from users where id = $1`, [userId])).full_name;
+  await q(
+    c,
+    `update official_seats set user_id = null, status = 'vacant', nominated_at = null, nominated_by = null,
+            last_declined_by = $3, last_declined_at = app_now(), last_decline_reason = $4
+      where group_id = $1 and seat = $2`,
+    [groupId, seat, userId, reason],
+  );
+  if (seat === 'chairperson') {
+    const next = await chairDeclined(c, groupId, userId);
+    if (!next) await notifyGroup(c, groupId, { kind: 'election', title: 'Chair seat still open', body: `${who} declined the Chairperson seat of ${g.name}. Start a new chair election from the group screen.`, link: `/groups/${groupId}` });
+    return;
+  }
+  const chair = await maybe(c, `select user_id from official_seats where group_id = $1 and seat = 'chairperson' and status = 'accepted'`, [groupId]);
+  if (chair) {
+    await notify(c, [chair.user_id], { kind: 'nomination', title: 'Nomination declined', body: `${who} declined the ${SEAT_LABEL[seat]} seat${reason ? `: "${reason}"` : ''}. Nominate someone else.`, link: `/groups/${groupId}` });
+  }
 }
 
 async function inviteTtlDays(c: pg.PoolClient | pg.Pool): Promise<number> {
@@ -108,14 +175,18 @@ export default async function groupRoutes(app: FastifyInstance) {
         purpose: z.string().trim().min(3, 'Say what the group is for').max(300),
         contributionAmount: kesAmount(10, 1_000_000),
         contributionFrequency: z.enum(['weekly', 'monthly']),
+        // Day of the month (monthly) or ISO weekday 1 = Monday ... 7 = Sunday (weekly).
+        dueDay: z.number().int().min(1).max(31).optional(),
       }),
       req.body,
     );
+    if (body.dueDay && body.contributionFrequency === 'weekly' && body.dueDay > 7) throw bad('VALIDATION', 'For weekly groups the due day is a weekday from 1 (Monday) to 7 (Sunday).');
+    // The creator is the founder: a member with no seat. Members elect the Chair (create-group.md).
     const id = await tx(u.id, async (c) => {
       const g = await one(
         c,
-        `insert into groups (name, purpose, contribution_amount, contribution_frequency, created_by) values ($1,$2,$3,$4,$5) returning id`,
-        [body.name, body.purpose, body.contributionAmount, body.contributionFrequency, u.id],
+        `insert into groups (name, purpose, contribution_amount, contribution_frequency, created_by, due_day) values ($1,$2,$3,$4,$5,$6) returning id`,
+        [body.name, body.purpose, body.contributionAmount, body.contributionFrequency, u.id, body.dueDay ?? null],
       );
       const acct = await one(c, `insert into accounts (kind, name, owner_group_id) values ('group_wallet', $1, $2) returning id`, [`${body.name} wallet`, g.id]);
       await q(c, `update groups set wallet_account_id = $2 where id = $1`, [g.id, acct.id]);
@@ -277,15 +348,17 @@ export default async function groupRoutes(app: FastifyInstance) {
     return tx(u.id, async (c) => {
       const g = await requireMember(c, groupId, u.id);
       if (g.status !== 'pending_officials') throw conflict('USE_PROPOSAL', 'This group is active. Replace officials with a member vote.');
-      if (g.created_by !== u.id) throw forbidden('Only the person who created the group can nominate the first officials.');
+      if (body.seat === 'chairperson') throw conflict('CHAIR_IS_ELECTED', 'Members elect the Chairperson. Start a chair election instead.');
+      if ((await seatOf(c, groupId, u.id)) !== 'chairperson') throw forbidden('Only the Chairperson can nominate the Treasurer and Secretary.');
       const nominee = await maybe(c, `select u.full_name from group_members m join users u on u.id = m.user_id where m.group_id = $1 and m.user_id = $2 and m.status = 'active'`, [groupId, body.userId]);
       if (!nominee) throw bad('NOT_MEMBER', 'Officials must be members of the group.');
       const seat = await one(c, `select * from official_seats where group_id = $1 and seat = $2 for update`, [groupId, body.seat]);
       if (seat.status === 'accepted') throw conflict('SEAT_TAKEN', `${SEAT_LABEL[body.seat]} has already accepted.`);
       const other = await maybe(c, `select seat from official_seats where group_id = $1 and user_id = $2 and seat <> $3`, [groupId, body.userId, body.seat]);
       if (other) throw conflict('ONE_SEAT_EACH', `${nominee.full_name} already holds or is nominated for ${SEAT_LABEL[other.seat as Seat]}.`);
-      await q(c, `update official_seats set user_id = $3, status = 'nominated', nominated_at = app_now(), accepted_at = null where group_id = $1 and seat = $2`, [groupId, body.seat, body.userId]);
-      await notify(c, [body.userId], { kind: 'nomination', title: `Nominated as ${SEAT_LABEL[body.seat]}`, body: `You were nominated as ${SEAT_LABEL[body.seat]} of ${g.name}. Open the group to accept or decline.`, link: `/groups/${groupId}` });
+      await q(c, `update official_seats set user_id = $3, status = 'nominated', nominated_at = app_now(), nominated_by = $4, accepted_at = null where group_id = $1 and seat = $2`, [groupId, body.seat, body.userId, u.id]);
+      const duty = body.seat === 'treasurer' ? 'The Treasurer approves every payout with the Chair and Secretary.' : 'The Secretary approves every payout with the Chair and Treasurer.';
+      await notify(c, [body.userId], { kind: 'nomination', title: `Nominated as ${SEAT_LABEL[body.seat]}`, body: `${u.full_name} (Chairperson) nominated you as ${SEAT_LABEL[body.seat]} of ${g.name}. ${duty} Open the group to accept or decline.`, link: `/groups/${groupId}` });
       return { ok: true };
     });
   });
@@ -293,14 +366,13 @@ export default async function groupRoutes(app: FastifyInstance) {
   app.post('/api/groups/:id/officials/respond', { config: kyc }, async (req) => {
     const u = me(req);
     const groupId = (req.params as any).id;
-    const body = parse(z.object({ seat: z.enum(SEATS), accept: z.boolean() }), req.body);
+    const body = parse(z.object({ seat: z.enum(SEATS), accept: z.boolean(), reason: z.string().trim().max(200).optional() }), req.body);
     return tx(u.id, async (c) => {
       const g = await requireMember(c, groupId, u.id);
       const seat = await one(c, `select * from official_seats where group_id = $1 and seat = $2 for update`, [groupId, body.seat]);
       if (seat.user_id !== u.id || seat.status !== 'nominated') throw conflict('NOT_NOMINATED', 'You do not have a pending nomination for this seat.');
       if (!body.accept) {
-        await q(c, `update official_seats set user_id = null, status = 'vacant', nominated_at = null where group_id = $1 and seat = $2`, [groupId, body.seat]);
-        await notify(c, [g.created_by], { kind: 'nomination', title: 'Nomination declined', body: `${u.full_name} declined the ${SEAT_LABEL[body.seat]} seat.`, link: `/groups/${groupId}` });
+        await vacateDeclined(c, groupId, body.seat, u.id, body.reason || null);
         return { status: g.status };
       }
       await q(c, `update official_seats set status = 'accepted', accepted_at = app_now() where group_id = $1 and seat = $2`, [groupId, body.seat]);
@@ -312,6 +384,22 @@ export default async function groupRoutes(app: FastifyInstance) {
         await notifyGroup(c, groupId, { kind: 'group_active', title: `${g.name} is active`, body: 'All three officials have accepted. Contributions and payouts are now open.', link: `/groups/${groupId}` });
       }
       return { status };
+    });
+  });
+
+  // The Chair withdraws a Treasurer or Secretary nomination that hasn't been answered.
+  app.post('/api/groups/:id/officials/withdraw', { config: kyc }, async (req) => {
+    const u = me(req);
+    const groupId = (req.params as any).id;
+    const body = parse(z.object({ seat: z.enum(['treasurer', 'secretary']) }), req.body);
+    return tx(u.id, async (c) => {
+      const g = await requireMember(c, groupId, u.id);
+      if ((await seatOf(c, groupId, u.id)) !== 'chairperson') throw forbidden('Only the Chairperson can withdraw a nomination.');
+      const seat = await one(c, `select * from official_seats where group_id = $1 and seat = $2 for update`, [groupId, body.seat]);
+      if (seat.status !== 'nominated') throw conflict('NOT_NOMINATED', 'There is no pending nomination for this seat.');
+      await q(c, `update official_seats set user_id = null, status = 'vacant', nominated_at = null, nominated_by = null where group_id = $1 and seat = $2`, [groupId, body.seat]);
+      await notify(c, [seat.user_id], { kind: 'nomination', title: 'Nomination withdrawn', body: `The Chairperson withdrew your nomination as ${SEAT_LABEL[body.seat as Seat]} of ${g.name}.`, link: `/groups/${groupId}` });
+      return { ok: true };
     });
   });
 
@@ -362,6 +450,7 @@ export default async function groupRoutes(app: FastifyInstance) {
         subject = body.subjectUserId;
         text = `Remove ${m.full_name} from the group`;
       } else {
+        if (g.status === 'pending_officials') throw conflict('GROUP_FORMING', 'This group is still choosing its officials. Use the chair election and nominations instead.');
         const m = await maybe(c, `select u.full_name from group_members m join users u on u.id = m.user_id where m.group_id = $1 and m.user_id = $2 and m.status = 'active'`, [groupId, body.replacementUserId]);
         if (!m) throw bad('NOT_MEMBER', 'The replacement must be an active member.');
         const holds = await maybe(c, `select seat from official_seats where group_id = $1 and user_id = $2 and seat <> $3`, [groupId, body.replacementUserId, body.seat]);
@@ -401,7 +490,10 @@ export default async function groupRoutes(app: FastifyInstance) {
       [groupId, u.id],
     );
     const items = [];
-    for (const p of rows) items.push({ ...p, tally: p.status === 'open' ? await tally(pool, p, false) : p.result });
+    for (const p of rows) {
+      if (p.kind === 'elect_chair') items.push({ ...p, my_vote: undefined, tally: null, election: await electionView(pool, p, u.id) });
+      else items.push({ ...p, tally: p.status === 'open' ? await tally(pool, p, false) : p.result });
+    }
     return { items };
   });
 
@@ -412,6 +504,7 @@ export default async function groupRoutes(app: FastifyInstance) {
       const p = await maybe(c, `select *, closes_at <= app_now() as closed from proposals where id = $1`, [(req.params as any).id]);
       if (!p) throw notFound('Vote not found');
       await requireMember(c, p.group_id, u.id);
+      if (p.kind === 'elect_chair') throw conflict('USE_BALLOT', 'Vote for a candidate on the chair election ballot.');
       if (p.status !== 'open' || p.closed) throw conflict('VOTE_CLOSED', 'This vote has closed.');
       if (p.kind !== 'replace_official' && p.subject_user_id === u.id) throw forbidden('You cannot vote on a proposal about yourself.');
       const l = p.loan_id ? await one(c, `select borrower_id from loans where id = $1`, [p.loan_id]) : null;

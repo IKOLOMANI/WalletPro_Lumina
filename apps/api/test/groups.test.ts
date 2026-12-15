@@ -6,32 +6,7 @@ before(async () => { await setup(); });
 after(async () => { await teardown(); await pool.end(); });
 
 describe('BL-020..024 groups', () => {
-  test('a new group starts in Pending Officials and becomes Active only when all three seats accept', async () => {
-    const chair = await user();
-    const t = await user();
-    const s = await user();
-    const { id } = await ok(chair, 'POST', '/api/groups', { name: 'Upendo', purpose: 'Saving', contributionAmount: 500, contributionFrequency: 'weekly' });
-    assert.equal((await ok(chair, 'GET', `/api/groups/${id}`)).group.status, 'pending_officials');
-    for (const m of [t, s]) {
-      const inv = await ok(chair, 'POST', `/api/groups/${id}/invitations`, { phone: m.phone });
-      await ok(m, 'POST', '/api/invitations/respond', { invitationId: inv.invitation.id, accept: true });
-    }
-    await ok(chair, 'POST', `/api/groups/${id}/officials/nominate`, { seat: 'chairperson', userId: chair.id });
-    await ok(chair, 'POST', `/api/groups/${id}/officials/respond`, { seat: 'chairperson', accept: true });
-    await ok(chair, 'POST', `/api/groups/${id}/officials/nominate`, { seat: 'treasurer', userId: t.id });
-    await ok(t, 'POST', `/api/groups/${id}/officials/respond`, { seat: 'treasurer', accept: true });
-    await ok(chair, 'POST', `/api/groups/${id}/officials/nominate`, { seat: 'secretary', userId: s.id });
-    assert.equal((await ok(chair, 'GET', `/api/groups/${id}`)).group.status, 'pending_officials');
-    const r = await ok(s, 'POST', `/api/groups/${id}/officials/respond`, { seat: 'secretary', accept: true });
-    assert.equal(r.status, 'active');
-  });
-
-  test('one person cannot hold two seats', async () => {
-    const chair = await user();
-    const { id } = await ok(chair, 'POST', '/api/groups', { name: 'Solo', purpose: 'Saving', contributionAmount: 500, contributionFrequency: 'weekly' });
-    await ok(chair, 'POST', `/api/groups/${id}/officials/nominate`, { seat: 'chairperson', userId: chair.id });
-    assert.equal((await call(chair, 'POST', `/api/groups/${id}/officials/nominate`, { seat: 'treasurer', userId: chair.id })).status, 409);
-  });
+  // Forming a group (founder, chair election, nominations, activation): see governance.test.ts.
 
   test('BL-021 invitations expire after 7 days and can be revoked', async () => {
     const chair = await user();

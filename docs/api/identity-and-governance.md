@@ -83,27 +83,75 @@ Demo rules for the simulated ID register: IDs ending **999** don't match, IDs en
 
 ## B. Forming a group
 
-1. `POST /api/groups` *(as before)*. The creator becomes a **member, not an official**. All three seats start vacant; status is `pending_officials`.
-2. Members join by invitation *(unchanged)*. A chair election needs **at least 3 active members**.
-3. **Elect the chair:** any member calls `POST /api/groups/:id/proposals` `{ "kind": "elect_chair", "candidateUserId": "<member id>" }`. A member may stand themselves.
-   - Members vote with `POST /api/proposals/:id/vote` `{ inFavour }` *(unchanged)*, and the candidate may vote too.
-   - Rules as for other votes: 50% quorum, simple majority, closes early once the outcome is certain, otherwise after 72 hours.
-   - Only one chair election can be open at a time (`409 OPEN_PROPOSAL`).
-   - Other errors: `CHAIR_FILLED`, `NEED_MEMBERS` (fewer than 3), `NOT_MEMBER`, `GROUP_ACTIVE`.
-4. If the vote passes, the candidate's chair seat becomes `nominated`. They accept or decline with `POST /api/groups/:id/officials/respond` `{ "seat": "chairperson", "accept": true }`. Declining reopens the election.
-5. **The chair nominates the Secretary and Treasurer:** `POST /api/groups/:id/officials/nominate` `{ seat: "secretary" | "treasurer", userId }`.
-   - Errors:
-     - `FORBIDDEN` (403): the caller isn't the accepted chair.
-     - `CHAIR_IS_ELECTED`: the call nominated `chairperson`.
-     - `ONE_SEAT_EACH`, `SEAT_TAKEN`.
-   - The nominee accepts or declines with `officials/respond`. A declined seat goes back to vacant and the chair nominates again.
-6. When all three seats are `accepted`, the group becomes `active` and everyone is notified *(unchanged)*.
+Matches `docs/design/screens/create-group.md`. Stages: **inviting → electing_chair → choosing_officials → active**.
+Rules the owner hasn't decided yet are platform settings, with the design's suggested defaults:
 
-`GET /api/groups/:id` adds `formation`:
+| Setting | Default |
+|---|---|
+| `chair_nomination_hours` (nomination window) | 24 |
+| `chair_election_founder_days` (then any member may start) | 7 |
+| `chair_election_change_vote` | true |
+| `chair_election_runoff_hours` (tie) | 24 |
+| `official_nomination_hours` (Treasurer/Secretary offers expire) | 72 |
+
+Voting window and quorum: `vote_ttl_hours` (72) and the proposal's `quorum_bps` (50%), as for other votes.
+
+### 1. Create and invite
+`POST /api/groups` `{ name, purpose, contributionAmount, contributionFrequency, dueDay? }`.
+- `dueDay` is the day of the month (monthly) or 1 = Monday … 7 = Sunday (weekly).
+- The creator is the **founder**: a member with no seat and no official powers (`members[].founder: true`).
+- Invitations are unchanged.
+
+### 2. Elect the Chair (proposal kind `elect_chair`)
+- **Start:** `POST /api/groups/:id/elections/chair` → `{ election }`.
+  - Who can start: the founder, or any member once the group is `chair_election_founder_days` old.
+  - Needs ≥ 3 active members.
+  - Errors: `NEED_MEMBERS` (the message says how many more), `CHAIR_FILLED`, `OPEN_PROPOSAL`, `GROUP_ACTIVE`, `403`.
+- **Current election:** `GET /api/groups/:id/elections/chair` → `{ election | null }`. It's also in `GET /api/groups/:id` → `formation.chairElection`, and in Votes (`GET /api/groups/:id/proposals`, item `kind: "elect_chair"` with `election`).
+- **Stand or nominate** (nominating phase): `POST /api/elections/:id/candidates` `{ userId }`. Your own id = standing (on the ballot at once); someone else's id = a nomination they must accept: `POST /api/elections/:id/candidates/respond` `{ accept }`. Errors: `NOMINATIONS_CLOSED`, `ALREADY_NOMINATED`, `NOT_NOMINATED`, `NOT_MEMBER`.
+- **When the nomination window closes:** with no accepted candidates it reopens and members are notified; otherwise voting opens and unanswered nominations lapse.
+- **Vote** (voting phase): `POST /api/elections/:id/vote` `{ candidateId }`.
+  - One ballot per member per round; candidates and the founder vote too.
+  - A member may change their vote until it closes (setting).
+  - With a single candidate, `candidateId: null` means **No**.
+  - Errors: `NOT_VOTING_YET`, `NOT_A_CANDIDATE`, `ALREADY_VOTED` (when changes are off), `VOTE_CLOSED`. The generic `/api/proposals/:id/vote` answers `USE_BALLOT`.
+  - Confirm with the passcode on the screen, as for approvals.
+- **Result:** it closes at the deadline, or as soon as everyone has voted.
+  - The most votes wins if quorum was met.
+  - **Tie:** one runoff between the tied candidates (round 2, everyone votes again, `chair_election_runoff_hours`). A second tie fails with `result.reason: "tie"`.
+  - **No quorum:** `reason: "no_quorum"`. **Single candidate voted down:** `"rejected"`. After a failure the founder can start again.
+  - **Winner:** the chair seat becomes `nominated`, and everyone is told "X was elected Chairperson of G (n of m votes)". The winner accepts or declines with `POST /api/groups/:id/officials/respond` `{ seat: "chairperson", accept }`. If they decline, the runner-up (with ≥ 1 vote) is offered the seat; if there is none, the seat reopens for a new election.
+
+`election` object:
 ```json
-{ "stage": "electing_chair" | "chair_accepting" | "nominating_officials" | "active",
-  "chairElection": { "proposalId": "...", "candidate": { "id": "...", "full_name": "..." },
-                     "tally": { "eligible": 4, "yes": 2, "no": 0, "cast": 2 }, "closesAt": "...", "myVote": true | false | null } | null,
-  "minMembersForElection": 3 }
+{ "proposalId": "…", "status": "open | passed | failed", "phase": "nominating | voting", "round": 1,
+  "nominationsCloseAt": "…", "closesAt": "… (voting only)",
+  "candidates": [{ "id": "…", "full_name": "Grace Njeri", "standing": true, "nominated_by_name": null, "votes": 1 }],
+  "tally": { "eligible": 3, "cast": 1, "quorumNeeded": 2, "no": 0 },
+  "myVote": "<candidate id> | \"no\" | null", "myPendingNomination": { "nominatedBy": "Brian Mwangi" } | null,
+  "result": { "winner": "…", "reason": "…", "ranking": [{ "id", "votes" }] } | null }
 ```
-`GET /api/groups/:id/proposals` lists chair elections with `kind: "elect_chair"`, `seat: "chairperson"` and the candidate in `replacement_user_id` / `replacement_name`.
+**Secret ballot:** counts and turnout only. No response ever says who voted for whom, other than your own `myVote`.
+
+### 3. Treasurer and Secretary
+- Only the accepted **Chair** may nominate: `POST /api/groups/:id/officials/nominate` `{ seat: "treasurer" | "secretary", userId }`.
+  - Errors: `403` for anyone else (including the founder), `CHAIR_IS_ELECTED` for the chairperson seat, `ONE_SEAT_EACH`, `SEAT_TAKEN`.
+- The nominee is told "Wanjiku (Chairperson) nominated you as Treasurer of Umoja… The Treasurer approves every payout with the Chair and Secretary."
+- Accept or decline: `POST /api/groups/:id/officials/respond` `{ seat, accept, reason? }`. A decline frees the seat and tells the Chair (with the reason).
+- Withdraw: `POST /api/groups/:id/officials/withdraw` `{ seat }` (Chair only).
+- Unanswered offers expire after `official_nomination_hours`, and the Chair is told.
+- When all three seats are accepted the group becomes `active` and everyone is notified *(unchanged)*. Until then contributions and payouts answer `GROUP_NOT_ACTIVE`.
+- While forming, `replace_official` proposals answer `GROUP_FORMING`. Later changes of officials use the existing member vote.
+
+### `GET /api/groups/:id`
+- Adds `group.due_day` and `members[].founder`.
+- Adds `formation`:
+```json
+{ "stage": "inviting | electing_chair | choosing_officials | active", "founderId": "…",
+  "minMembersForElection": 3, "membersNeeded": 0, "canStartElection": true, "chairElection": { … } | null }
+```
+- `group.status` keeps its values (`pending_officials` / `active`); use `formation.stage` for the stepper.
+
+### Existing groups and demo data
+- Existing groups keep their officials (no migration).
+- In the demo, **Jamii Investment Club** is mid-election: Brian is the founder, Grace and Otieno are standing, and Otieno has voted. Umoja Women Chama is active as before.
