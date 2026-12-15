@@ -45,11 +45,12 @@ Demo rules for the simulated ID register: IDs ending **999** don't match, IDs en
 - Email not verified yet, **with the right passcode**: `403 EMAIL_NOT_VERIFIED`, `details: { email, codeSent }`, a new code is emailed, no session. Verify with `{ email, code }`, then sign in again. A wrong passcode here gets the normal `BAD_CREDENTIALS`.
 
 ### Forgot passcode (signin.md B)
-1. `POST /api/auth/passcode/reset/request` `{ identifier }` → `{ challengeId, channel: "sms" | "email", expiresAt, resendInSeconds }`. The same answer whether or not the account exists; only real accounts get a code. Resend after 30 s (`429`).
+1. `POST /api/auth/passcode/reset/request` `{ identifier }` → `{ challengeId, channel: "sms" | "email", expiresAt, resendInSeconds }`. The same answer whether or not the account exists; only real accounts get a code. Resend after 30 s (`429`). At most **5 codes a day** per phone/email (`429 RESET_LIMIT`, `details.retryAt`); the fifth also warns the member by SMS.
 2. `POST /api/auth/passcode/reset/verify` `{ challengeId, code }` → `{ resetToken }`. Errors: `RESET_CODE_WRONG` (`details.attemptsLeft`), `RESET_CODE_EXPIRED` (10 min), `RESET_CODE_LOCKED`, `RESET_CODE_INVALID`.
 3. `POST /api/auth/passcode/reset/complete` `{ resetToken, pin }` → `{ ok }`.
    - `WEAK_PASSCODE` or `RESET_EXPIRED` on error.
    - On success it clears the lock and signs out every session; passkeys stay registered.
+   - It also pauses **withdrawals for 24 hours** (`403 WITHDRAWAL_HOLD`, `details.holdUntil`) on `POST /api/wallet/withdraw` and `POST /api/savings/:id/withdraw`, and texts the member. Show the hold time on those screens.
 
 ### Profile → Security
 - `POST /api/me/passcode` `{ currentPin, pin }` → `{ ok }`.

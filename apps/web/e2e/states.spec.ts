@@ -84,7 +84,7 @@ for (const [tab, api, title, empty] of [
 
 // Sign-in (spec I1–I3): one "Phone number or email" field, passcode auto-submits on the 4th digit,
 // and an unknown account gets exactly the wrong-passcode message.
-test('Sign in: unknown account reads like a wrong passcode; email is accepted by the field', async ({ page }) => {
+test('Sign in: unknown phone or email reads like a wrong passcode', async ({ page }) => {
   await page.goto('/signin');
   const id = page.getByLabel('Phone number or email');
   await id.fill('0799999990');
@@ -96,10 +96,16 @@ test('Sign in: unknown account reads like a wrong passcode; email is accepted by
 
   await id.fill('wanjiku@example.com');
   await expect(id).toHaveValue('wanjiku@example.com');
-  // [API] Until login takes { identifier }, an @ shows a "use your phone" hint under the field and nothing is sent.
-  await expect(page.getByText("Signing in with email isn't switched on yet. Use your phone number for now.")).toBeVisible();
   await page.getByLabel('Passcode').fill('4826');
-  await expect(page.getByText("That passcode isn't right.", { exact: false })).toHaveCount(0);
+  await expect(page.getByText("That passcode isn't right.", { exact: false })).toBeVisible(); // same text for an unknown email (I3)
   await expect(page).toHaveURL(/signin/);
   await expectAccessible(page, 'Sign in error');
+});
+
+// I1: a verified email signs in with the passcode (Wanjiku's seeded address is verified).
+test('Sign in with a verified email and passcode', async ({ page }) => {
+  await page.goto('/signin');
+  await page.getByLabel('Phone number or email').fill('wanjiku@example.com');
+  await page.getByLabel('Passcode').fill('1357');
+  await expect(page).not.toHaveURL(/signin|welcome/);
 });
