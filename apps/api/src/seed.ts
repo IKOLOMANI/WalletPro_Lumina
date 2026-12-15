@@ -126,19 +126,22 @@ export async function seed() {
     await q(c, `insert into election_candidates (proposal_id, user_id, nominated_by, status, responded_at) values ($1,$2,$2,'accepted',app_now()), ($1,$3,$4,'accepted',app_now())`, [el.id, ids.grace, ids.otieno, ids.brian]);
     await q(c, `insert into election_ballots (proposal_id, round, voter_id, candidate_id) values ($1, 1, $2, $3)`, [el.id, ids.otieno, ids.grace]);
 
-    // Wanjiku's personal savings.
-    const acct = await one(c, `insert into accounts (kind, name, owner_user_id) values ('savings','Wanjiku Kamau: Flexi Save',$1) returning id`, [ids.wanjiku]);
-    await q(c, `insert into savings_accounts (user_id, product_id, account_id) values ($1,$2,$3)`, [ids.wanjiku, flexi.id, acct.id]);
-    const receipt = mpesaReceipt();
-    await q(c, `insert into partner_statement_lines (channel, receipt, amount) values ('mpesa_c2b',$1,2000000)`, [receipt]);
-    await post(c, { kind: 'savings_deposit', key: `seed:${receipt}`, description: 'Deposit to Flexi Save', userId: ids.wanjiku, externalRef: receipt, lines: [{ accountId: await systemAccount(c, 'MPESA_FLOAT'), amount: -2000000 }, { accountId: acct.id, amount: 2000000 }] });
-
-    // Grace saves too (and consented to a savings offset on her loan), so overdue offset can be shown.
-    const gAcct = await one(c, `insert into accounts (kind, name, owner_user_id) values ('savings','Grace Njeri: Flexi Save',$1) returning id`, [ids.grace]);
-    await q(c, `insert into savings_accounts (user_id, product_id, account_id) values ($1,$2,$3)`, [ids.grace, flexi.id, gAcct.id]);
-    const gReceipt = mpesaReceipt();
-    await q(c, `insert into partner_statement_lines (channel, receipt, amount) values ('mpesa_c2b',$1,500000)`, [gReceipt]);
-    await post(c, { kind: 'savings_deposit', key: `seed:${gReceipt}`, description: 'Deposit to Flexi Save', userId: ids.grace, externalRef: gReceipt, lines: [{ accountId: await systemAccount(c, 'MPESA_FLOAT'), amount: -500000 }, { accountId: gAcct.id, amount: 500000 }] });
+    // SCRUM-104: members keep their own money in My wallet (no personal savings). Seed each
+    // member persona with M-Pesa top-ups, played on the partner statement for reconciliation.
+    const walletTopUps: [keyof typeof ids & string, number][] = [['wanjiku', 2_000_000], ['otieno', 800_000], ['amina', 650_000], ['brian', 300_000]];
+    for (const [k, amount] of walletTopUps) {
+      const wid = await ensurePersonalWallet(c, ids[k]);
+      const wr = mpesaReceipt();
+      await q(c, `insert into partner_statement_lines (channel, receipt, amount) values ('mpesa_c2b',$1,$2)`, [wr, amount]);
+      await post(c, { kind: 'wallet_deposit', key: `seed:${wr}`, description: 'Added from M-Pesa', userId: ids[k], externalRef: wr, lines: [{ accountId: await systemAccount(c, 'MPESA_FLOAT'), amount: -amount }, { accountId: wid, amount }] });
+    }
+    // Grace took KES 7,000 of her loan out to M-Pesa to buy stock, leaving KES 3,000 in her wallet,
+    // so the consented offset in DEMO §4.3 covers only part of her arrears and the loan stays overdue.
+    const gb = mpesaReceipt();
+    await q(c, `insert into partner_statement_lines (channel, receipt, amount) values ('mpesa_b2c',$1,$2)`, [gb, -700_000]);
+    await post(c, { kind: 'wallet_withdrawal', key: `seed:${gb}`, description: 'Withdrawn to M-Pesa', userId: ids.grace, externalRef: gb, lines: [{ accountId: gw, amount: -700_000 }, { accountId: await systemAccount(c, 'MPESA_FLOAT'), amount: 700_000 }] });
+    // Demo only: Grace consented to an offset on her loan; with no savings it draws on her wallet.
+    await q(c, `update platform_settings set value = 'true' where key = 'loan_offset_from_wallet'`);
 
     await q(c, `insert into notifications (user_id, kind, title, body, link) select id, 'welcome', 'Welcome to WalletPro Lumina', 'This is demo data. Sign in as any persona from the demo panel.', '/' from users`);
   });

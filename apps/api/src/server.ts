@@ -14,6 +14,7 @@ import electionRoutes from './modules/elections.js';
 import walletRoutes from './modules/wallet.js';
 import outflowRoutes from './modules/outflows.js';
 import savingsRoutes from './modules/savings.js';
+import myWalletRoutes from './modules/mywallet.js';
 import loanRoutes from './modules/loans.js';
 import opsRoutes from './modules/ops.js';
 import demoRoutes from './modules/demo.js';
@@ -34,6 +35,7 @@ export async function buildServer(opts: { logger?: boolean } = {}) {
   await app.register(walletRoutes);
   await app.register(outflowRoutes);
   await app.register(savingsRoutes);
+  await app.register(myWalletRoutes);
   await app.register(loanRoutes);
   await app.register(opsRoutes);
   await app.register(demoRoutes);

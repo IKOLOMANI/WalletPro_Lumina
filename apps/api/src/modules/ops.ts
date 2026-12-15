@@ -55,7 +55,7 @@ export async function reconcile(): Promise<{ matched: number; exceptions: number
       c,
       `select t.external_ref, (select sum(e.amount) from ledger_entries e join accounts a on a.id = e.account_id where e.transaction_id = t.id and a.code in ('MPESA_FLOAT','BANK_FLOAT')) as float_move
          from ledger_transactions t
-        where t.external_ref is not null and t.kind in ('contribution','savings_deposit','loan_repayment','payout','savings_withdrawal')
+        where t.external_ref is not null and t.kind in ('contribution','savings_deposit','loan_repayment','payout','savings_withdrawal','wallet_deposit','wallet_withdrawal')
           and t.created_at < app_now() - interval '10 minutes'
           and not exists (select 1 from ledger_transactions r where r.reverses_id = t.id)
           and not exists (select 1 from payouts p where p.partner_ref = t.external_ref and p.status = 'processing')

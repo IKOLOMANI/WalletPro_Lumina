@@ -10,17 +10,18 @@ Open the demo link on a phone (or a laptop with the browser narrowed). Everythin
 
 | Persona | Role |
 |---|---|
-| Wanjiku Kamau | Chairperson, Umoja Women Chama; has savings |
+| Wanjiku Kamau | Chairperson, Umoja Women Chama; KES 20,000 in My wallet |
 | Otieno Ochieng | Treasurer, Umoja Women Chama |
 | Amina Hassan | Secretary, Umoja Women Chama |
 | Brian Mwangi | Member; has a loan request out for a vote; Founder of Jamii Investment Club, which is electing its Chair (Grace and Otieno are standing; Otieno has voted) |
-| Grace Njeri | Member; has an active loan and savings |
+| Grace Njeri | Member; has an active loan; KES 3,000 left in My wallet |
 | Faith Wambui (Ops) | Operations: KYC review, reconciliation, monitoring |
 | David Kiprop (Admin) | Admin + ops: products, rates, settings, reversals |
 | Peter Kariuki | Failed automatic KYC 3 times — waiting in the review queue |
 
 ## 1. The group (2 min) — sign in as **Wanjiku**
-1. Home: her groups, savings, and recent activity.
+1. Home: her groups, My wallet, and recent activity. (There are no personal savings: a member's own
+   money is **My wallet**, loaded from M-Pesa or a bank and withdrawn to M-Pesa or a bank.)
 2. Open **Umoja Women Chama**. Point out the wallet (balance, on hold, lent out) and that the
    **Activity** list is identical for every member.
 3. **Contribute** KES 5,000 → the simulated phone shows the M-Pesa prompt → enter any 4 digits →
@@ -49,8 +50,8 @@ Open the demo link on a phone (or a laptop with the browser narrowed). Everythin
 2. Demo → Clock & jobs → **+31 days**: the request on the **Requests** tab now shows **Expired**
    (the 72-hour approval window passed). Then **+65 days**.
 3. As **Grace**: her loan is flagged 30+ days overdue, penalties were added, and because she consented
-   at application, the arrears were taken from her savings (penalties → interest → principal).
-4. As **Wanjiku**: **Savings** → Flexi Save → **Statement**, pick last month: gross interest, 15% withholding tax, net credited.
+   at application, the arrears were taken from her wallet (penalties → interest → principal).
+   (Demo setting `loan_offset_from_wallet`; off by default until the owner decides.)
 
 ## 5. Operations console (2 min) — switch to **David**
 1. **Overview**: ledger balanced (every transaction sums to zero), funds, loans, open items.
