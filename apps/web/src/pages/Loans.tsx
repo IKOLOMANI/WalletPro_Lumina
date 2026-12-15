@@ -1,3 +1,4 @@
+import { LOAN_STATUS } from '@/lib/labels';
 import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, ArrowLeft, Check, CheckCircle2, ChevronRight, HandCoins, Minus, Plus, X, XCircle } from 'lucide-react';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
@@ -8,15 +9,6 @@ import { useAction, useClock, useMe, useRefresh } from '@/lib/hooks';
 import { StkSheet, type Checkout } from '@/components/Mpesa';
 import { Badge, Button, ButtonLink, Card, EmptyState, ErrorState, Field, GroupAvatar, HeroCard, Input, ListItem, Money, Progress, Sheet, Skeleton, SkeletonList, cx, type Tone } from '@/components/ui';
 
-const LOAN_STATUS: Record<string, { label: string; tone: Tone; help: string }> = {
-  voting: { label: 'Members voting', tone: 'warn', help: 'Members have 72 hours to vote. It needs at least half of them to vote, and more votes for than against.' },
-  vote_failed: { label: 'Vote did not pass', tone: 'bad', help: 'The members did not approve this loan.' },
-  awaiting_release: { label: 'Awaiting release', tone: 'warn', help: 'Members approved. All three officials must now release the money.' },
-  release_rejected: { label: 'Not released', tone: 'bad', help: 'An official rejected the release, or the money was no longer available.' },
-  release_expired: { label: 'Release expired', tone: 'bad', help: 'The officials did not all approve within 72 hours.' },
-  active: { label: 'Active', tone: 'brand', help: '' },
-  repaid: { label: 'Repaid', tone: 'good', help: 'Fully repaid. Well done!' },
-};
 
 type Instalment = { n: number; due_date: string; principal_due: number; interest_due: number; penalty_due: number; total_due: number; total_paid: number; past_due: boolean; status: string };
 type Totals = { principal: number; interest: number; penalty: number; arrears: number; next_due: string | null };

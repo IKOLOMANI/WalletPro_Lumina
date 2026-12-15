@@ -20,6 +20,14 @@ export async function verifyPin(pin: string, stored: string): Promise<boolean> {
   return key.length === expected.length && timingSafeEqual(key, expected);
 }
 
+/** Compare two hashes in constant time, so response timing doesn't leak how much of a code matched. */
+export function safeEqual(a: string | null | undefined, b: string | null | undefined): boolean {
+  if (typeof a !== 'string' || typeof b !== 'string') return false;
+  const x = Buffer.from(a);
+  const y = Buffer.from(b);
+  return x.length === y.length && timingSafeEqual(x, y);
+}
+
 /** Keyed hash for lookups (OTP codes, session tokens). */
 export function hmac(value: string, key: Buffer = config.keys.token): string {
   return createHmac('sha256', key).update(value).digest('hex');

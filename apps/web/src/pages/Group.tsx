@@ -9,6 +9,7 @@ import DemoPanel from '@/components/DemoPanel';
 import { StkSheet, type Checkout } from '@/components/Mpesa';
 import { Alert, Avatar, Badge, Button, ButtonAnchor, ButtonLink, Card, EmptyState, ErrorState, Field, GroupAvatar, HeroCard, HeroSkeleton, Input, ListIcon, ListItem, Money, Progress, SectionTitle, Select, Sheet, Skeleton, SkeletonList, Stat, Tabs, cx } from '@/components/ui';
 import { GroupStatus } from './Home';
+import { LOAN_STATUS } from '@/lib/labels';
 import { RequestCard } from './Approvals';
 
 type Summary = {
@@ -678,7 +679,7 @@ function GroupLoans({ data }: { data: Summary }) {
               </div>
               <div className="text-right">
                 <p className="font-semibold tabular">{kes(l.principal)}</p>
-                <div className="flex justify-end gap-1">{l.overdue_flag && <Badge tone="bad">30+ days overdue</Badge>}<Badge tone={statusTone[l.status]}>{l.status.replace('_', ' ')}</Badge></div>
+                <div className="flex justify-end gap-1">{l.overdue_flag && <Badge tone="bad">30+ days overdue</Badge>}<Badge tone={LOAN_STATUS[l.status]?.tone ?? statusTone[l.status]}>{LOAN_STATUS[l.status]?.label ?? 'Loan'}</Badge></div>
               </div>
             </Link>
           ))}

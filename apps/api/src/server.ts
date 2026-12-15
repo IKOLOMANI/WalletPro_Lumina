@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { config } from './config.js';
 import { installPolicy } from './http.js';
 import authRoutes from './modules/auth.js';
+import identityRoutes from './modules/identity.js';
 import meRoutes from './modules/me.js';
 import groupRoutes from './modules/groups.js';
 import walletRoutes from './modules/wallet.js';
@@ -25,6 +26,7 @@ export async function buildServer(opts: { logger?: boolean } = {}) {
   app.get('/api/health', { config: { policy: { auth: 'public' } } }, async () => ({ ok: true, demoMode: config.demoMode }));
 
   await app.register(authRoutes);
+  await app.register(identityRoutes);
   await app.register(meRoutes);
   await app.register(groupRoutes);
   await app.register(walletRoutes);
