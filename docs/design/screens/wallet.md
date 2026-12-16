@@ -10,7 +10,7 @@ Mobile, top to bottom:
 1. Title **Wallet**.
 2. **Wallet card** (shown / hidden / skeleton / error / unverified, as in `system.md`).
 3. **Add money** (primary) · **Withdraw** (secondary), 48 px.
-4. **On hold** line (only when there's a pending withdrawal): a gold chip "**KES 300 on hold** · withdrawal to M-Pesa in progress" → opens that transaction.
+4. **On hold** line (only when there's a pending withdrawal; the card's big number already shows the **available** amount, see `system.md` → Wallet card): a gold chip "**KES 300 on hold** · withdrawal to M-Pesa in progress" → opens that transaction.
 5. **Wallet details** (a card with two rows, 56 px each):
    - **Wallet number:** the full number grouped in 4s (`2048 1937 4821`) + **Copy** (toast "Wallet number copied"). Caption: "Use this as the reference when you add money from a bank."
    - **Loans:** "You owe **KES 10,352.91** · next KES 1,725.48 on 9 Jan" (or "No loans"), with a chevron to the Loans list (group loans now; peer loans later). **This is how Loans stay one tap away** from the Wallet tab.
