@@ -100,6 +100,21 @@ test('AT5: withdraw KES 300 to M-Pesa: held at once, then a receipt', async ({ p
   await expect.poll(async () => (await cents(page)).balance).toBe(before.balance - 30_000);
 });
 
+test('AT4b: with no bank account configured the Bank tab says deposits are not available', async ({ page }) => {
+  // The e2e server runs in demo mode (fake details), so play the production answer.
+  await page.route('**/api/wallet/deposits/bank', (route) =>
+    route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: { code: 'bank_deposits_unavailable', message: "Bank deposits aren't available yet. Add money with M-Pesa for now." } }) }),
+  );
+  await signIn(page, 'otieno');
+  await page.getByRole('button', { name: 'Add money' }).first().click();
+  const sheet = page.getByRole('dialog', { name: 'Add money' });
+  await sheet.getByRole('tab', { name: 'Bank' }).click();
+  await expect(sheet.getByText("Bank deposits aren't available yet. Add money with M-Pesa for now.")).toBeVisible();
+  await expect(sheet.getByText('Account number')).toHaveCount(0);
+  await expect(sheet.getByRole('button', { name: 'Simulate deposit' })).toHaveCount(0);
+  await expectAccessible(page, 'Add money bank unavailable');
+});
+
 test('AT5b: a failed bank withdrawal returns the money and shows the reason', async ({ page }) => {
   await signIn(page, 'otieno');
   const before = await cents(page);
@@ -133,4 +148,35 @@ test('AT6: over the balance and a wrong passcode are refused with clear messages
   await sheet.getByLabel('Passcode').fill('9246');
   await expect(sheet.getByText(/passcode/i).filter({ hasText: /isn't right|wrong|incorrect|tries/i }).first()).toBeVisible();
   expect((await cents(page)).available).toBe(w.available);
+});
+
+// Designer review of #39: demo pay-in details are labelled. (The "not available" state is AT4b.)
+test('Bank tab: demo pay-in details are labelled "don\'t send real money"', async ({ page }) => {
+  await signIn(page, 'otieno');
+  await page.getByRole('button', { name: 'Add money' }).first().click();
+  const sheet = page.getByRole('dialog', { name: 'Add money' });
+  await sheet.getByRole('tab', { name: 'Bank' }).click();
+  await expect(sheet.getByText("Demo details: don't send real money.")).toBeVisible();
+  await expect(sheet.getByText('Demo Bank')).toBeVisible(); // fake, never a real bank
+});
+
+test('Transactions: a bank deposit reads "Bank deposit" with the caption "Bank · time", not M-Pesa', async ({ page }) => {
+  await signIn(page, 'otieno');
+  const credit = await page.request.post('/api/demo/bank/credit', { data: { amount: 700 } });
+  expect(credit.ok()).toBeTruthy();
+  await page.goto('/wallet');
+  const row = page.getByRole('button', { name: /Bank deposit/ }).first();
+  await expect(row).toBeVisible();
+  await expect(row).toContainText(/Bank · \d{2}:\d{2}/);
+  await expect(row).not.toContainText('M-Pesa');
+
+  // A withdrawal row names its channel in the title and the caption, not just the word "Withdrawal".
+  const w = await page.request.post('/api/wallet/withdraw', { data: { amount: 100, passcode: PIN, method: 'mpesa', clientRef: `e2e-caption-${Date.now()}` } });
+  expect(w.ok()).toBeTruthy();
+  await expect.poll(async () => ((await (await page.request.get('/api/wallet/transactions')).json()).items as { kind: string }[]).some((t) => t.kind === 'wallet_withdrawal'), { timeout: 20_000 }).toBe(true);
+  await page.goto('/wallet');
+  const out = page.getByRole('button', { name: /Withdrawal to M-Pesa/ }).first();
+  await expect(out).toBeVisible();
+  await expect(out).toContainText(/M-Pesa · \d{2}:\d{2}/);
+  await expect(out).not.toContainText('Withdrawal ·');
 });

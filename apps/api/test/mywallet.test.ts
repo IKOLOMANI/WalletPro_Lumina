@@ -4,6 +4,7 @@ import type { FastifyInstance } from 'fastify';
 import { advance, call, ok, one, pool, q, setup, simulateCustomer, teardown, user, type TestUser } from './helpers.js';
 import { handleStkCallback, stkCallbackBody } from '../src/mpesa.js';
 import { BANK_CALLBACK_KEY } from '../src/bank.js';
+import { config } from '../src/config.js';
 import { completeWithdrawal } from '../src/modules/mywallet.js';
 import { seed } from '../src/seed.js';
 import { runJobs } from '../src/jobs.js';
@@ -92,6 +93,69 @@ describe('SCRUM-104 add money', () => {
     const d = await ok(u, 'GET', '/api/wallet/deposits/bank');
     assert.equal(d.reference, (await wallet(u)).number);
     for (const k of ['bankName', 'accountName', 'accountNumber', 'note']) assert.ok(d[k], k);
+  });
+
+  describe('bank pay-in details never default to a real bank', () => {
+    const KEYS = ['BANK_PAYIN_BANK_NAME', 'BANK_PAYIN_ACCOUNT_NAME', 'BANK_PAYIN_ACCOUNT_NUMBER', 'BANK_PAYIN_BRANCH', 'BANK_PAYIN_SWIFT'];
+    const saved: Record<string, string | undefined> = {};
+    let demo = true;
+    before(() => { demo = config.demoMode; for (const k of KEYS) { saved[k] = process.env[k]; delete process.env[k]; } });
+    after(() => { (config as any).demoMode = demo; for (const k of KEYS) { if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k]; } });
+    const cb = (number: string) => app.inject({ method: 'POST', url: `/api/bank/credits/callback?key=${BANK_CALLBACK_KEY()}`, payload: { transactionRef: `FT-${number}-${Math.random()}`, reference: number, amount: 100 } });
+
+    test('not configured and demo off: unavailable, the callback refuses, nothing is credited', async () => {
+      (config as any).demoMode = false;
+      const u = await user();
+      const n = (await wallet(u)).number;
+      const r = await call(u, 'GET', '/api/wallet/deposits/bank');
+      assert.deepEqual([r.status, r.body.error.code], [503, 'bank_deposits_unavailable']);
+      assert.match(r.body.error.message, /Add money with M-Pesa/);
+      const c = await cb(n);
+      assert.equal(c.statusCode, 503);
+      assert.equal(c.json().error.code, 'bank_deposits_unavailable');
+      assert.equal((await wallet(u)).balance, 0);
+      assert.equal(Number((await one(pool, `select count(*)::int as n from bank_credits where reference = $1`, [n])).n), 0);
+      // A partly set configuration is still "off".
+      process.env.BANK_PAYIN_BANK_NAME = 'Some Bank';
+      assert.equal((await call(u, 'GET', '/api/wallet/deposits/bank')).body.error.code, 'bank_deposits_unavailable');
+      delete process.env.BANK_PAYIN_BANK_NAME;
+      // The startup warning says so.
+      const { bankPayInWarning } = await import('../src/bank.js');
+      assert.match(bankPayInWarning()!, /Bank deposits are OFF/);
+    });
+
+    test('demo mode: obviously fake details', async () => {
+      (config as any).demoMode = true;
+      const u = await user();
+      const d = await ok(u, 'GET', '/api/wallet/deposits/bank');
+      assert.equal(d.bankName, 'Demo Bank (not real)');
+      assert.match(d.accountName, /not real/i);
+      assert.match(d.accountNumber, /^DEMO/);
+      assert.equal(d.reference, (await wallet(u)).number);
+      assert.equal((await cb(d.reference)).statusCode, 200);
+    });
+
+    test('configured: the env values are returned (any mode), with optional branch and SWIFT', async () => {
+      (config as any).demoMode = false;
+      process.env.BANK_PAYIN_BANK_NAME = 'Example Bank';
+      process.env.BANK_PAYIN_ACCOUNT_NAME = 'Example Client Funds';
+      process.env.BANK_PAYIN_ACCOUNT_NUMBER = '1234567890';
+      const u = await user();
+      let d = await ok(u, 'GET', '/api/wallet/deposits/bank');
+      assert.deepEqual([d.bankName, d.accountName, d.accountNumber, d.branch, d.swift], ['Example Bank', 'Example Client Funds', '1234567890', null, null]);
+      process.env.BANK_PAYIN_BRANCH = 'Main';
+      process.env.BANK_PAYIN_SWIFT = 'EXAMPLEXX';
+      d = await ok(u, 'GET', '/api/wallet/deposits/bank');
+      assert.deepEqual([d.branch, d.swift], ['Main', 'EXAMPLEXX']);
+      assert.equal((await cb(d.reference)).statusCode, 200);
+      assert.equal((await wallet(u)).balance, 10_000, 'the callback credits when configured');
+    });
+
+    test('no real bank details are left anywhere in the code or docs', async () => {
+      const { execSync } = await import('node:child_process');
+      const hits = execSync(`grep -rIl -e 0180290000000 -e EQBLKENA -e "Upper Hill" -e "Client Funds" ../../apps ../../docs ../../README.md --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=test-results || true`, { encoding: 'utf8', cwd: import.meta.dirname }).split('\n').filter((f) => f && !f.endsWith('mywallet.test.ts'));
+      assert.deepEqual(hits, []);
+    });
   });
 
   test('AT4: a simulated bank deposit of KES 2,000 credits once; the partner callback is keyed and idempotent', async () => {

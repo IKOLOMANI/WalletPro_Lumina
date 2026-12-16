@@ -486,10 +486,16 @@ export default async function identityRoutes(app: FastifyInstance) {
     const failed = new AppError(401, 'PASSKEY_FAILED', "We couldn't confirm it's you. Use your passcode.");
     const cred = await maybe(
       pool,
-      `select c.*, u.status from webauthn_credentials c join users u on u.id = c.user_id where c.credential_id = $1 and c.revoked_at is null`,
+      `select c.*, u.status, u.pin_locked_until, u.pin_locked_until > app_now() as locked
+         from webauthn_credentials c join users u on u.id = c.user_id where c.credential_id = $1 and c.revoked_at is null`,
       [body.response.id],
     );
     if (!cred || cred.status !== 'active' || (ch.user_id && ch.user_id !== cred.user_id)) throw failed;
+    // A passkey is no way around the passcode lockout: while sign-in is locked it is refused too,
+    // before the signature is even checked (signin.md; SCRUM-96 AT6).
+    if (cred.locked) {
+      throw new AppError(423, 'PIN_LOCKED', 'Too many tries. Sign-in is locked for a while, or reset your passcode.', { lockedUntil: cred.pin_locked_until });
+    }
     let result;
     try {
       result = await verifyAuthenticationResponse({

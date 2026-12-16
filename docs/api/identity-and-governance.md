@@ -70,6 +70,7 @@ Demo rules for the simulated ID register: IDs ending **999** don't match, IDs en
   1. `POST /api/auth/passkeys/login/options` `{ identifier? }` → `{ challengeId, options }`. Without an identifier, the device offers any passkey for this site.
   2. `startAuthentication({ optionsJSON: options })`.
   3. `POST /api/auth/passkeys/login/verify` `{ challengeId, response }` → `{ step, signupStep }` and the cookie.
+- **Lockout applies:** while passcode sign-in is locked, passkey sign-in answers `423 PIN_LOCKED` with `details.lockedUntil` too (no session). The sign-in screen should show that message instead of re-opening the device prompt.
 - **Errors:** `401 PASSKEY_FAILED` ("We couldn't confirm it's you. Use your passcode."), `CHALLENGE_EXPIRED` (5 min, single use), `503 PASSKEYS_NOT_CONFIGURED` (outside demo mode until `WEBAUTHN_RP_ID`/`WEBAUTHN_ORIGINS` are set).
 - The device must verify the user (face, fingerprint or device PIN).
 

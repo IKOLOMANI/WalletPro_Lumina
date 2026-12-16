@@ -120,6 +120,11 @@ export function installPolicy(app: FastifyInstance) {
       });
     }
     if (err?.validation) return reply.status(400).send({ error: { code: 'VALIDATION', message: err.message } });
+    // Malformed requests Fastify rejects itself (empty or invalid JSON body, wrong content type,
+    // body too large...) are the caller's mistake: answer with their 4xx, not a 500.
+    if (typeof err?.statusCode === 'number' && err.statusCode >= 400 && err.statusCode < 500) {
+      return reply.status(err.statusCode).send({ error: { code: err.statusCode === 413 ? 'TOO_LARGE' : 'BAD_REQUEST', message: err.statusCode === 413 ? 'That request is too large.' : 'We could not read that request. Check what you sent and try again.' } });
+    }
     // Database rules surface as friendly conflicts.
     if (err?.code === '23514' && String(err.constraint ?? '').startsWith('accounts')) {
       return reply.status(409).send({ error: { code: 'INSUFFICIENT_FUNDS', message: 'Not enough available balance.' } });
