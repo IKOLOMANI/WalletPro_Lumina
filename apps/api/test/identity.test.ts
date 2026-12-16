@@ -456,3 +456,45 @@ describe('forgot and change passcode (signin.md)', () => {
     assert.equal((await raw('POST', '/api/auth/login', { identifier: u.phone, passcode: '7392' })).status, 200);
   });
 });
+
+describe('a passkey cannot bypass the passcode lockout (SCRUM-96 AT6)', () => {
+  test('while sign-in is locked a passkey gets 423 PIN_LOCKED with lockedUntil, and works again once the lock ends', async () => {
+    const u = await user();
+    const auth = new SoftAuthenticator();
+    const o = await ok(u, 'POST', '/api/auth/passkeys/register/options');
+    await ok(u, 'POST', '/api/auth/passkeys/register/verify', { challengeId: o.challengeId, response: auth.register(o.options) });
+    const passkeyLogin = async (identifier?: string) => {
+      const lo = await raw('POST', '/api/auth/passkeys/login/options', identifier ? { identifier } : {});
+      return raw('POST', '/api/auth/passkeys/login/verify', { challengeId: lo.body.challengeId, response: auth.authenticate(lo.body.options) });
+    };
+
+    for (let i = 0; i < 5; i++) await raw('POST', '/api/auth/login', { identifier: u.phone, passcode: '9735' });
+    assert.equal((await raw('POST', '/api/auth/login', { identifier: u.phone, passcode: '2580' })).status, 423, 'the passcode is locked out');
+
+    for (const identifier of [undefined, u.phone]) {
+      const locked = await passkeyLogin(identifier);
+      assert.equal(locked.status, 423, 'the passkey must not get around the lock');
+      assert.equal(locked.body.error.code, 'PIN_LOCKED');
+      assert.ok(locked.body.error.details.lockedUntil);
+      assert.equal(locked.cookie, undefined, 'no session is started');
+    }
+
+    await advance(16 / 60);
+    const after = await passkeyLogin();
+    assert.equal(after.status, 200, JSON.stringify(after.body));
+    assert.ok(after.cookie);
+  });
+});
+
+describe('malformed requests are 400, not 500', () => {
+  test('an empty JSON body is a 400 with a clear message', async () => {
+    const res = await app.inject({ method: 'POST', url: '/api/auth/login', headers: { 'content-type': 'application/json' }, payload: '' });
+    assert.equal(res.statusCode, 400);
+    assert.equal(JSON.parse(res.body).error.code, 'BAD_REQUEST');
+  });
+
+  test('invalid JSON is a 400', async () => {
+    const res = await app.inject({ method: 'POST', url: '/api/auth/login', headers: { 'content-type': 'application/json' }, payload: '{not json' });
+    assert.equal(res.statusCode, 400);
+  });
+});
