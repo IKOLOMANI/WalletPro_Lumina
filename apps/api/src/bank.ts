@@ -7,6 +7,7 @@
  * `sendBankTransfer` and calls `handleBankCredit` from its webhook; nothing else changes.
  */
 import { timingSafeEqual } from 'node:crypto';
+import { config } from './config.js';
 import { maybe, pool, q, tx } from './db.js';
 import { AppError } from './http.js';
 import { kes, post, systemAccount } from './ledger.js';
@@ -14,15 +15,43 @@ import { evaluateMonitoring } from './monitoring.js';
 import { notify } from './notify.js';
 import { hmac, newToken } from './security.js';
 
-/** Where members send bank transfers. Placeholders until the client-funds account is opened. */
-export function bankPayInDetails(walletNumber: string) {
+export type BankPayIn = { bankName: string; accountName: string; accountNumber: string; branch: string | null; swift: string | null };
+
+/**
+ * Where members send bank transfers. There are NO built-in real-bank details: the partner bank
+ * is not chosen yet. Outside demo mode the details exist only when BANK_PAYIN_BANK_NAME,
+ * BANK_PAYIN_ACCOUNT_NAME and BANK_PAYIN_ACCOUNT_NUMBER are all set (BANK_PAYIN_BRANCH and
+ * BANK_PAYIN_SWIFT are optional). In demo mode, with nothing set, obviously fake details are used.
+ * Returns null when bank deposits are not available.
+ */
+export function bankPayInConfig(): BankPayIn | null {
   const env = process.env;
+  const clean = (v: string | undefined) => (v && v.trim() ? v.trim() : null);
+  const bankName = clean(env.BANK_PAYIN_BANK_NAME);
+  const accountName = clean(env.BANK_PAYIN_ACCOUNT_NAME);
+  const accountNumber = clean(env.BANK_PAYIN_ACCOUNT_NUMBER);
+  if (bankName && accountName && accountNumber) {
+    return { bankName, accountName, accountNumber, branch: clean(env.BANK_PAYIN_BRANCH), swift: clean(env.BANK_PAYIN_SWIFT) };
+  }
+  if (config.demoMode) {
+    return { bankName: 'Demo Bank (not real)', accountName: 'Demo account (not real, do not send money)', accountNumber: 'DEMO-000-000', branch: null, swift: null };
+  }
+  return null;
+}
+
+export const bankDepositsUnavailable = () =>
+  new AppError(503, 'bank_deposits_unavailable', "Bank deposits aren't available yet. Add money with M-Pesa for now.");
+
+/** For startup: say plainly that bank deposits are off, so nobody wonders why the Bank tab is empty. */
+export function bankPayInWarning(): string | null {
+  return bankPayInConfig() ? null : 'Bank deposits are OFF: set BANK_PAYIN_BANK_NAME, BANK_PAYIN_ACCOUNT_NAME and BANK_PAYIN_ACCOUNT_NUMBER once the partner bank account is open.';
+}
+
+export function bankPayInDetails(walletNumber: string) {
+  const d = bankPayInConfig();
+  if (!d) throw bankDepositsUnavailable();
   return {
-    bankName: env.BANK_PAYIN_BANK_NAME ?? 'Equity Bank Kenya',
-    accountName: env.BANK_PAYIN_ACCOUNT_NAME ?? 'WalletPro Lumina Ltd – Client Funds',
-    accountNumber: env.BANK_PAYIN_ACCOUNT_NUMBER ?? '0180290000000',
-    branch: env.BANK_PAYIN_BRANCH ?? 'Upper Hill',
-    swift: env.BANK_PAYIN_SWIFT ?? 'EQBLKENA',
+    ...d,
     reference: walletNumber,
     note: 'Use your wallet number as the reference. Money usually arrives within 1 working day.',
   };

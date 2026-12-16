@@ -64,6 +64,7 @@ In Render choose **New → Blueprint**, pick this repository and apply. Every pu
 | `DATABASE_URL` | PostgreSQL connection string |
 | `APP_SECRET` | Root secret for derived encryption and token keys (required in production) |
 | `DEMO_MODE` | `true` enables the seeded demo data and demo tools. Never set it on a real-money environment. |
+| `BANK_PAYIN_BANK_NAME`, `BANK_PAYIN_ACCOUNT_NAME`, `BANK_PAYIN_ACCOUNT_NUMBER` | Where members send bank transfers into their wallets. All three are required; `BANK_PAYIN_BRANCH` and `BANK_PAYIN_SWIFT` are optional. There are no defaults: until set, bank deposits are unavailable (demo mode shows obviously fake details). |
 | `METRICS_TOKEN` | Optional bearer token for `/metrics` |
 | `PII_ENC_KEYS` | Optional extra PII encryption keys, `"2:<base64 32 bytes>,..."`; the highest encrypts new data |
 | `PII_ENC_ACTIVE` | Optional: the key version that encrypts new data, for staged rollouts |
