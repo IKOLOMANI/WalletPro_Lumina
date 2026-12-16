@@ -44,9 +44,8 @@ function OnHold({ onOpen }: { onOpen: (w: Withdrawal) => void }) {
   return (
     <div className="space-y-2">
       {pending.map((w) => (
-        <button key={w.id} type="button" onClick={() => onOpen(w)} className="flex min-h-12 w-full items-center gap-2 rounded-full bg-gold-50 px-4 text-left text-small text-gold-800 ring-1 ring-gold-300 hover:bg-gold-100">
-          <strong className="shrink-0 tabular">{kes(w.amount)} on hold</strong>
-          <span className="min-w-0 flex-1 truncate">· withdrawal to {w.method === 'mpesa' ? 'M-Pesa' : 'bank'} in progress</span>
+        <button key={w.id} type="button" onClick={() => onOpen(w)} className="flex min-h-12 w-full items-center gap-2 rounded-lg bg-gold-50 px-4 py-2 text-left text-small text-gold-800 ring-1 ring-gold-300 hover:bg-gold-100">
+          <span className="min-w-0 flex-1"><strong className="tabular">{kes(w.amount)} on hold</strong> · withdrawal to {w.method === 'mpesa' ? 'M-Pesa' : 'bank'} in progress</span>
           <ChevronRight className="h-4 w-4 shrink-0" aria-hidden />
         </button>
       ))}
@@ -119,20 +118,26 @@ function WalletDetails() {
 
 type Dir = 'all' | 'in' | 'out';
 
-const TITLE: Record<string, (t: WalletTxn) => string> = {
-  mpesa_deposit: () => 'M-Pesa deposit',
-  wallet_deposit: () => 'M-Pesa deposit',
-  bank_deposit: () => 'Bank deposit',
-  withdrawal_mpesa: () => 'Withdrawal to M-Pesa',
-  withdrawal_bank: () => 'Withdrawal to bank',
-  wallet_withdrawal: (t) => (/bank/i.test(t.description) ? 'Withdrawal to bank' : 'Withdrawal to M-Pesa'),
-  loan_repayment: () => 'Loan repayment',
-  payout_refund: () => 'Money returned',
-  reversal: () => 'Money returned',
+/** The channel of a deposit or withdrawal. Both deposit kinds share `wallet_deposit`, so read it from the description. */
+function channelOf(t: WalletTxn): 'M-Pesa' | 'Bank' | null {
+  if (/bank/i.test(t.kind) || /bank/i.test(t.description)) return 'Bank';
+  if (/m-?pesa/i.test(t.kind) || /m-?pesa/i.test(t.description)) return 'M-Pesa';
+  return null;
+}
+const isDeposit = (t: WalletTxn) => /deposit/.test(t.kind);
+const isWithdrawal = (t: WalletTxn) => /withdrawal/.test(t.kind);
+
+const titleOf = (t: WalletTxn): string => {
+  const ch = channelOf(t);
+  if (isDeposit(t)) return ch === 'Bank' ? 'Bank deposit' : 'M-Pesa deposit';
+  if (isWithdrawal(t)) return ch === 'Bank' ? 'Withdrawal to bank' : 'Withdrawal to M-Pesa';
+  if (t.kind === 'loan_repayment') return 'Loan repayment';
+  if (t.kind === 'payout_refund' || t.kind === 'reversal') return 'Money returned';
+  return t.description;
 };
-const titleOf = (t: WalletTxn) => (TITLE[t.kind] ?? ((x: WalletTxn) => x.description))(t);
-const TYPE: Record<string, string> = { mpesa_deposit: 'M-Pesa', wallet_deposit: 'M-Pesa', bank_deposit: 'Bank', withdrawal_mpesa: 'Withdrawal', withdrawal_bank: 'Withdrawal', wallet_withdrawal: 'Withdrawal', payout: 'Payout', loan_disbursement: 'Loan', loan_repayment: 'Repayment', contribution: 'Contribution', payout_refund: 'Refund', reversal: 'Refund' };
-const typeOf = (t: WalletTxn) => TYPE[t.kind] ?? 'Transfer';
+/** The caption's first part: the channel for deposits and withdrawals ("M-Pesa · 20:47"), else the type. */
+const TYPE: Record<string, string> = { payout: 'Payout', loan_disbursement: 'Loan', loan_repayment: 'Repayment', contribution: 'Contribution', payout_refund: 'Refund', reversal: 'Refund' };
+const typeOf = (t: WalletTxn): string => ((isDeposit(t) || isWithdrawal(t)) && channelOf(t)) || TYPE[t.kind] || 'Transfer';
 const statusOf = (t: WalletTxn) => t.status ?? 'posted';
 
 function monthKey(d: Date) {
@@ -303,7 +308,7 @@ function TxnSheet({ txn, onClose }: { txn: WalletTxn | null; onClose: () => void
     <Sheet open onClose={onClose} title={titleOf(txn)} caption="My wallet">
       <p className="text-center"><Money cents={txn.amount} sign tone={st === 'pending' ? 'pending' : 'auto'} size="xl" /></p>
       <Card className="mt-4 divide-y divide-line px-4">
-        <DetailRow label="Type">{typeOf(txn)}</DetailRow>
+        <DetailRow label="Type">{isDeposit(txn) || isWithdrawal(txn) ? `${isDeposit(txn) ? 'Deposit' : 'Withdrawal'} · ${channelOf(txn) ?? 'Wallet'}` : typeOf(txn)}</DetailRow>
         <DetailRow label="Status">{st === 'pending' ? 'Pending' : st === 'failed_returned' ? 'Failed · money returned' : 'Completed'}</DetailRow>
         <DetailRow label="Date">{new Date(txn.created_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Nairobi' })}</DetailRow>
         {txn.external_ref && <DetailRow label={/bank/.test(txn.kind) ? 'Bank reference' : 'M-Pesa receipt'}>{txn.external_ref}</DetailRow>}
