@@ -18,6 +18,7 @@ import { notifyGroup } from '../notify.js';
 import { evaluateMonitoring } from '../monitoring.js';
 import { newToken } from '../security.js';
 import { requireMember } from './groups.js';
+import { afterContribution } from './paymentStatus.js';
 import { checkPasscode } from './mywallet.js';
 
 /** How many wallets a member may add on top of Main (config; TBC by the owner). */
@@ -126,6 +127,7 @@ export async function payGroupFromWallet(
     });
     await notifyGroup(c, groupId, { kind: 'contribution', title: `${kes(input.amount)} received`, body: `${payer.full_name} contributed ${kes(input.amount)} to ${g.name} from their WalletPro wallet.`, link: `/groups/${groupId}/activity`, dedupeKey: `contrib:${txnId}` });
     await evaluateMonitoring(c, txnId);
+    if (!pot) await afterContribution(c, groupId, userId, txnId, input.amount);
     return { ledgerTxnId: txnId, duplicate: false, fromWallet: { id: from, name: w.name } };
   });
 }

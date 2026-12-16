@@ -19,6 +19,7 @@ import { evaluateMonitoring } from '../monitoring.js';
 import { notify, notifyGroup } from '../notify.js';
 import { newToken, normalisePhone } from '../security.js';
 import { requireMember } from './groups.js';
+import { afterContribution } from './paymentStatus.js';
 import { checkPasscode } from './mywallet.js';
 
 /** Limits in cents (env values are KES). TBC by owner and legal; the defaults are deliberately modest. */
@@ -218,6 +219,7 @@ export default async function transfersRoutes(app: FastifyInstance) {
         await notifyGroup(c, body.toGroupId!, { kind: 'contribution', title: `${kes(body.amount)} received`, body: `${sender.full_name} paid ${kes(body.amount)} into ${target.group.name} from their WalletPro wallet. Ref ${ref}.`, link: `/groups/${body.toGroupId}/activity`, dedupeKey: `transfer-group:${t.id}` });
       }
       await evaluateMonitoring(c, txnId);
+      if (target.kind === 'group' && !target.pot) await afterContribution(c, body.toGroupId!, u.id, txnId, body.amount);
       const after = await availability(c, from);
       return {
         transfer: transferView(t, {

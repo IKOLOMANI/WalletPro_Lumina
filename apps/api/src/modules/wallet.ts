@@ -13,6 +13,7 @@ import { hmac, normalisePhone } from '../security.js';
 import { evaluateMonitoring } from '../monitoring.js';
 import { requireMember } from './groups.js';
 import { payGroupFromWallet } from './wallets.js';
+import { afterContribution } from './paymentStatus.js';
 
 export const CALLBACK_KEY = () => hmac('mpesa-callback').slice(0, 24);
 
@@ -35,6 +36,7 @@ onStkSuccess('group_contribution', async (c, stk, receipt) => {
   });
   await notifyGroup(c, g.id, { kind: 'contribution', title: `${kes(stk.amount)} received`, body: `${payer.full_name} contributed ${kes(stk.amount)} to ${g.name}. M-Pesa ref ${receipt}.`, link: `/groups/${g.id}/activity`, dedupeKey: `contrib:${receipt}` });
   await evaluateMonitoring(c, txnId);
+  if (!pot) await afterContribution(c, g.id, stk.user_id, txnId, stk.amount); // SCRUM-101: payer confirmation, "everyone paid"
   return txnId;
 });
 
