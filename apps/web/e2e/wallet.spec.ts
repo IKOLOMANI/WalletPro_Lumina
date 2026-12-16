@@ -150,36 +150,14 @@ test('AT6: over the balance and a wrong passcode are refused with clear messages
   expect((await cents(page)).available).toBe(w.available);
 });
 
-// Designer review of #39: never show pay-in details we can't stand behind.
-// The API's response is simulated in the browser, so these also pass before Integrations' fix ships.
-const bankTab = async (page: Page) => {
+// Designer review of #39: demo pay-in details are labelled. (The "not available" state is AT4b.)
+test('Bank tab: demo pay-in details are labelled "don\'t send real money"', async ({ page }) => {
+  await signIn(page, 'otieno');
   await page.getByRole('button', { name: 'Add money' }).first().click();
   const sheet = page.getByRole('dialog', { name: 'Add money' });
   await sheet.getByRole('tab', { name: 'Bank' }).click();
-  return sheet;
-};
-
-test('Bank tab: unconfigured pay-in details show "not available", with no details or Copy buttons', async ({ page }) => {
-  await signIn(page, 'otieno');
-  await page.route('**/api/wallet/deposits/bank', (r) => r.fulfill({ json: { available: false } }));
-  const sheet = await bankTab(page);
-  await expect(sheet.getByText("Bank deposits aren't available yet.")).toBeVisible();
-  await expect(sheet.getByText('Add money with M-Pesa for now.')).toBeVisible();
-  await expect(sheet.getByText('Required')).toHaveCount(0);
-  await expect(sheet.getByRole('button', { name: /^Copy/ })).toHaveCount(0);
-  await expect(sheet.getByRole('button', { name: 'Simulate deposit' })).toHaveCount(0);
-  await expectAccessible(page, 'Add money bank unavailable');
-});
-
-test('Bank tab: demo pay-in details are labelled "don\'t send real money"', async ({ page }) => {
-  await signIn(page, 'otieno');
-  await page.route('**/api/wallet/deposits/bank', (r) =>
-    r.fulfill({ json: { available: true, demo: true, bankName: 'Demo Bank', accountName: 'Demo Client Funds', accountNumber: 'DEMO 0000 0000', reference: '7000048236', note: '' } }),
-  );
-  const sheet = await bankTab(page);
   await expect(sheet.getByText("Demo details: don't send real money.")).toBeVisible();
-  await expect(sheet.getByText('Demo Bank')).toBeVisible();
-  await expect(sheet.getByText('DEMO 0000 0000')).toBeVisible();
+  await expect(sheet.getByText('Demo Bank')).toBeVisible(); // fake, never a real bank
 });
 
 test('Transactions: a bank deposit reads "Bank deposit" with the caption "Bank · time", not M-Pesa', async ({ page }) => {

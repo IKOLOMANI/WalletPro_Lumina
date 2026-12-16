@@ -106,12 +106,8 @@ function MpesaDeposit({ onCheckout }: { onCheckout: (c: Checkout) => void }) {
   );
 }
 
-/**
- * Pay-in details. `available: false` means the bank account isn't configured: show nothing to pay
- * to (never a guess). `demo: true` marks fake details that exist only in demo mode.
- * [API] Integrations' fix; an older response without these fields is treated as available, not demo.
- */
-type BankDetails = { available?: boolean; demo?: boolean; bankName: string; accountName: string; accountNumber: string; branch?: string; swift?: string; reference: string; note?: string };
+/** Pay-in details. When no account is configured the API answers 503 `bank_deposits_unavailable` instead (never a guessed account). */
+type BankDetails = { bankName: string; accountName: string; accountNumber: string; branch?: string | null; swift?: string | null; reference: string; note?: string };
 
 async function copyText(text: string) {
   try {
@@ -150,7 +146,7 @@ function BankDeposit() {
   if (details.isPending) return <p className="py-6 text-center text-small text-ink-2" role="status">Loading bank details…</p>;
   if (details.error instanceof ApiError && details.error.code === 'bank_deposits_unavailable')
     return (
-      <p className="rounded-md bg-surface-2 px-4 py-6 text-center text-small text-ink-2" role="status">
+      <p className="rounded-md bg-sunken px-4 py-6 text-center text-small text-ink-2" role="status">
         Bank deposits aren't available yet. Add money with M-Pesa for now.
       </p>
     );
@@ -162,20 +158,12 @@ function BankDeposit() {
       </div>
     );
   const d = details.data;
-  if (d.available === false || !d.accountNumber) {
-    return (
-      <div className="rounded-md bg-sunken p-4 text-center" role="status">
-        <p className="font-semibold">Bank deposits aren't available yet.</p>
-        <p className="mt-1 text-small text-ink-2">Add money with M-Pesa for now.</p>
-      </div>
-    );
-  }
   const ref = d.reference.replace(/(\d{4})(?=\d)/g, '$1 ');
   const all = [`Bank: ${d.bankName}${d.branch ? `, ${d.branch}` : ''}`, `Account name: ${d.accountName}`, `Account number: ${d.accountNumber}`, d.swift && `SWIFT: ${d.swift}`, `Reference: ${d.reference}`].filter(Boolean).join('\n');
   const canShare = typeof navigator !== 'undefined' && 'share' in navigator;
   return (
     <div className="space-y-4">
-      {d.demo && <p role="note" className="rounded-md bg-gold-50 p-3 text-small font-semibold text-gold-800 ring-1 ring-gold-300">Demo details: don't send real money.</p>}
+      {health?.demoMode && <p role="note" className="rounded-md bg-gold-50 p-3 text-small font-semibold text-gold-800 ring-1 ring-gold-300">Demo details: don't send real money.</p>}
       <p className="text-small font-semibold">Pay from your bank app, internet banking or a branch to:</p>
       <Card className="divide-y divide-line overflow-hidden">
         <CopyRow label="Bank" value={d.bankName + (d.branch ? `, ${d.branch}` : '')} />
