@@ -8,6 +8,7 @@ import { advanceElections } from './modules/elections.js';
 import { expireNominations } from './modules/groups.js';
 import { reencryptPii } from './keyRotation.js';
 import { sendPaymentStatusNotifications } from './modules/paymentStatus.js';
+import { expireP2pOffers, runP2pLoanJobs } from './modules/p2p.js';
 
 /** Close votes whose 72 hours are up (BL-026, BL-062). */
 async function closeDueProposals(): Promise<number> {
@@ -52,6 +53,8 @@ export async function runJobs(): Promise<Record<string, unknown>> {
     await step('applyPenalties', applyPenalties);
     await step('loanReminders', sendLoanReminders);
     await step('paymentStatus', sendPaymentStatusNotifications);
+    await step('p2pOffers', expireP2pOffers);
+    await step('p2pLoans', runP2pLoanJobs);
     await step('overdueAndOffset', overdueAndOffset);
     await step('reconcile', reconcile);
     await step('reencryptPii', () => reencryptPii());
