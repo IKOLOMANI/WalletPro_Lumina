@@ -74,6 +74,8 @@ export function WalletCard({ wallet, holder, label = 'My wallet', className }: {
       }
       return !h;
     });
+  // While a withdrawal is held the big number is what you can use now (SCRUM-104 AT5); the hold is named below it.
+  const shown = wallet.held > 0 ? wallet.available : wallet.balance;
   const name = (wallet.holder ?? holder ?? '').toUpperCase();
   return (
     <Surface label={label} className={className}>
@@ -81,11 +83,11 @@ export function WalletCard({ wallet, holder, label = 'My wallet', className }: {
       <Chip />
       <div className="flex items-end justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-caption text-brand-200">Balance</p>
+          <p className="text-caption text-brand-200">{wallet.held > 0 ? 'Available' : 'Balance'}</p>
           {hidden ? (
             <p className="text-[30px] font-extrabold leading-tight tracking-tight" aria-label="Balance hidden">KES ••••••</p>
           ) : (
-            <p className="truncate text-[30px] font-extrabold leading-tight tracking-tight tabular">{kes(wallet.balance, { decimals: wallet.balance % 100 !== 0 })}</p>
+            <p className="truncate text-[30px] font-extrabold leading-tight tracking-tight tabular">{kes(shown, { decimals: shown % 100 !== 0 })}</p>
           )}
           {!hidden && wallet.held > 0 && <p className="text-caption text-gold-300">{kes(wallet.held, { decimals: wallet.held % 100 !== 0 })} on hold</p>}
         </div>
