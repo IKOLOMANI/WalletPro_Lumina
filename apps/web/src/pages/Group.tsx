@@ -11,17 +11,19 @@ import { Alert, Avatar, Badge, Button, ButtonAnchor, ButtonLink, Card, EmptyStat
 import { GroupStatus } from './Home';
 import { LOAN_STATUS } from '@/lib/labels';
 import { RequestCard } from './Approvals';
+import { FormationCard, STAGE_LABEL, type Formation } from '@/components/Formation';
 
 type Summary = {
-  group: { id: string; name: string; purpose: string; status: string; contribution_amount: number; contribution_frequency: string; per_txn_limit: number; created_by: string };
+  group: { id: string; name: string; purpose: string; status: string; contribution_amount: number; contribution_frequency: string; per_txn_limit: number; created_by: string; due_day?: number | null };
   wallet: { balance: number; reserved: number; available: number; loans_outstanding: number };
-  members: { id: string; full_name: string; phone: string; seat: string | null; seat_status: string | null; joined_at: string }[];
+  members: { id: string; full_name: string; phone: string; seat: string | null; seat_status: string | null; joined_at: string; founder?: boolean }[];
   seats: { seat: string; status: string; user_id: string | null; full_name: string | null }[];
   pots: { id: string; name: string; target_amount: number; deadline: string; balance: number }[];
   pending: { requests: number; proposals: number };
   loanRules: { annual_rate_bps: number; method: string; max_term_months: number; penalty_monthly_bps: number };
   mySeat: string | null;
   allSeatsFilled: boolean;
+  formation: Formation;
 };
 
 type Tab = 'activity' | 'requests' | 'votes' | 'members' | 'loans' | 'pots';
@@ -35,8 +37,9 @@ export default function GroupPage() {
   // Loans and Pots moved from tabs to the group menu (group.md); old links open those panels.
   const tab: Tab = raw === 'requests' || raw === 'votes' || raw === 'members' ? raw : 'activity';
   const panel: MenuPanel = raw === 'loans' || raw === 'pots' ? raw : null;
+  const { data: me } = useMe();
   const { data, isPending, isError, error, refetch, isFetching } = useQuery<Summary, Error>({ queryKey: ['group', id], queryFn: () => get(`/api/groups/${id}`), retry: false });
-  const [sheet, setSheet] = useState<null | 'contribute' | 'payout' | 'invite' | 'menu'>(null);
+  const [sheet, setSheet] = useState<null | 'contribute' | 'payout' | 'invite' | 'menu'>(params.get('invite') === '1' ? 'invite' : null);
   const [menuPanel, setMenuPanel] = useState<MenuPanel>(null);
   const [demo, setDemo] = useState(false);
   const [checkout, setCheckout] = useState<Checkout | null>(null);
@@ -56,17 +59,17 @@ export default function GroupPage() {
   const g = data.group;
   const active = g.status === 'active';
   const isOfficial = !!data.mySeat;
-  const role = data.mySeat ? SEAT_LABEL[data.mySeat] : 'Member';
+  const iAmFounder = data.members.some((m) => m.founder && m.id === me?.user.id);
+  const role = data.mySeat && data.members.find((m) => m.id === me?.user.id)?.seat_status === 'accepted' ? SEAT_LABEL[data.mySeat] : iAmFounder ? 'Founder' : 'Member';
   const canInvite = !active || isOfficial;
 
   return (
     <div>
-      <GroupHeader name={g.name} caption={`${role} · ${data.members.length} members`} status={g.status} onMenu={() => setSheet('menu')} />
+      <GroupHeader name={g.name} caption={`${role} · ${data.members.length} ${data.members.length === 1 ? 'member' : 'members'}`} status={g.status} stage={active ? undefined : data.formation.stage} onMenu={() => setSheet('menu')} />
 
       <div className="grid gap-5 lg:grid-cols-[1fr_1.1fr] lg:gap-8">
         <div className="min-w-0 space-y-4">
-          <WalletHero data={data} />
-          {!active && <OfficialsSetup data={data} />}
+          {active ? <WalletHero data={data} /> : <FormationCard data={data} />}
           {active && !data.allSeatsFilled && <Alert tone="warn">An official seat is vacant. Payouts are paused until members vote someone in (Votes tab).</Alert>}
           {active && (
             <>
@@ -141,7 +144,7 @@ export default function GroupPage() {
 }
 
 /** Top bar: back, group name + "Role · N members", menu (group.md §1). Desktop: 56 px avatar + title. */
-function GroupHeader({ name, caption, status, onMenu }: { name: string; caption: string; status: string; onMenu: () => void }) {
+function GroupHeader({ name, caption, status, stage, onMenu }: { name: string; caption: string; status: string; stage?: Formation['stage']; onMenu: () => void }) {
   const nav = useNavigate();
   return (
     <header className="-mx-4 mb-4 flex items-center gap-1 px-2 pt-2 lg:mx-0 lg:mb-6 lg:gap-4 lg:px-0 lg:pt-8">
@@ -153,7 +156,7 @@ function GroupHeader({ name, caption, status, onMenu }: { name: string; caption:
         <h1 className="truncate text-heading lg:text-title">{name}</h1>
         <p className="flex items-center gap-2 text-caption text-ink-3 lg:text-small">
           {caption}
-          {status !== 'active' && <GroupStatus status={status} />}
+          {status !== 'active' && (stage ? <Badge tone="warn">{STAGE_LABEL[stage]}</Badge> : <GroupStatus status={status} />)}
         </p>
       </div>
       <button type="button" onClick={onMenu} className="grid h-12 w-12 shrink-0 place-items-center rounded-full text-ink hover:bg-sunken lg:bg-surface lg:shadow-e1" aria-label="Group menu">
@@ -250,58 +253,6 @@ function LeaveSheet({ open, data, onClose }: { open: boolean; data: Summary; onC
         <Button variant="danger" onClick={leave}><LogOut className="h-5 w-5" aria-hidden /> Leave</Button>
       </div>
     </Sheet>
-  );
-}
-
-function OfficialsSetup({ data }: { data: Summary }) {
-  const qc = useQueryClient();
-  const toast = useToast();
-  const { data: me } = useMe();
-  const [nominee, setNominee] = useState<Record<string, string>>({});
-  const isCreator = me?.user.id === data.group.created_by;
-  const act = async (fn: () => Promise<any>, msg: string) => {
-    try {
-      const r = await fn();
-      toast(r?.status === 'active' ? 'All three officials accepted. The group is now active!' : msg);
-      qc.invalidateQueries();
-    } catch (e: any) {
-      toast(e.message, 'bad');
-    }
-  };
-  return (
-    <Card className="mt-4 p-4">
-      <p className="font-semibold">Officials</p>
-      <p className="text-sm text-ink-2">The group becomes active once all three seats have accepted. Officials approve every payout together.</p>
-      <ul className="mt-3 space-y-2">
-        {data.seats.map((s) => (
-          <li key={s.seat} className="flex flex-wrap items-center gap-2 rounded-md bg-sunken p-3">
-            <span className="w-28 text-sm font-semibold">{SEAT_LABEL[s.seat]}</span>
-            {s.status === 'accepted' && <span className="flex-1 text-sm">{s.full_name} <Badge tone="good">Accepted</Badge></span>}
-            {s.status === 'nominated' && (
-              <span className="flex flex-1 flex-wrap items-center gap-2 text-sm">
-                {s.full_name} <Badge tone="warn">Awaiting reply</Badge>
-                {s.user_id === me?.user.id && (
-                  <span className="ml-auto flex gap-2">
-                    <Button size="sm" variant="secondary" onClick={() => act(() => post(`/api/groups/${data.group.id}/officials/respond`, { seat: s.seat, accept: false }), 'Nomination declined')}>Decline</Button>
-                    <Button size="sm" onClick={() => act(() => post(`/api/groups/${data.group.id}/officials/respond`, { seat: s.seat, accept: true }), `You are now ${SEAT_LABEL[s.seat]}`)}>Accept</Button>
-                  </span>
-                )}
-              </span>
-            )}
-            {s.status !== 'accepted' && isCreator && (
-              <span className="flex w-full gap-2 sm:w-auto sm:flex-1">
-                <Select aria-label={`Nominate ${SEAT_LABEL[s.seat]}`} size="sm" value={nominee[s.seat] ?? ''} onChange={(e) => setNominee({ ...nominee, [s.seat]: e.target.value })}>
-                  <option value="">{s.status === 'vacant' ? 'Choose a member…' : 'Nominate someone else…'}</option>
-                  {data.members.filter((m) => !data.seats.some((x) => x.user_id === m.id && x.seat !== s.seat)).map((m) => <option key={m.id} value={m.id}>{m.full_name}</option>)}
-                </Select>
-                <Button size="sm" disabled={!nominee[s.seat]} onClick={() => act(() => post(`/api/groups/${data.group.id}/officials/nominate`, { seat: s.seat, userId: nominee[s.seat] }), 'Nomination sent')}>Nominate</Button>
-              </span>
-            )}
-          </li>
-        ))}
-      </ul>
-      {data.members.length < 3 && <p className="mt-3 text-sm text-ink-2">You need at least three members. Use <strong>Invite</strong> to add people.</p>}
-    </Card>
   );
 }
 
@@ -480,6 +431,7 @@ function Votes({ data }: { data: Summary }) {
   const describe = (p: any) =>
     p.kind === 'loan' ? `Loan of ${kes(p.loan_principal)} to ${p.borrower_name} over ${p.loan_term} months — “${p.loan_purpose}”`
       : p.kind === 'remove_member' ? `Remove ${p.subject_name} from the group`
+      : p.kind === 'elect_chair' ? 'Chair election'
       : `Make ${p.replacement_name} the ${SEAT_LABEL[p.seat]}`;
   return (
     <div className="space-y-3">
@@ -488,6 +440,7 @@ function Votes({ data }: { data: Summary }) {
       {isError && <Card><ErrorState title="We couldn't check for votes" error={error} onRetry={() => refetch()} retrying={isFetching} home={false} /></Card>}
       {!isLoading && !isError && !list?.items.length && <Card><EmptyState icon={<Vote />} title="No open votes">Loan requests and rule changes are decided here.</EmptyState></Card>}
       {list?.items.map((p) => {
+        if (p.kind === 'elect_chair') return <ElectionRow key={p.id} p={p} groupActive={data.group.status === 'active'} />;
         const t = p.tally ?? {};
         const isSubject = (p.kind !== 'replace_official' && p.subject_user_id === me?.user.id);
         return (
@@ -509,6 +462,25 @@ function Votes({ data }: { data: Summary }) {
       })}
       <ProposalSheet open={open} onClose={() => setOpen(false)} data={data} />
     </div>
+  );
+}
+
+/** A chair election in the Votes list: the ballot itself lives in the setup card at the top of the group. */
+function ElectionRow({ p, groupActive }: { p: any; groupActive: boolean }) {
+  const open = p.status === 'open';
+  return (
+    <Card className="p-4">
+      <div className="flex items-start justify-between gap-2">
+        <p className="font-bold">Chair election{p.round > 1 ? ' (runoff)' : ''}</p>
+        {open ? <Badge tone="warn">{p.phase === 'voting' ? 'Voting' : 'Nominations'}</Badge> : <Badge tone={p.status === 'passed' ? 'good' : 'bad'}>{p.status === 'passed' ? 'Chair elected' : 'No Chair elected'}</Badge>}
+      </div>
+      <p className="mt-1 text-caption text-ink-3">Started by {p.created_by_name} · {dateTime(p.created_at)}</p>
+      {open && !groupActive && (
+        <Button variant="secondary" block className="mt-3" onClick={() => document.getElementById('formation')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+          <Vote className="h-4 w-4" aria-hidden /> {p.phase === 'voting' ? 'Go to the ballot' : 'Stand or nominate'}
+        </Button>
+      )}
+    </Card>
   );
 }
 
@@ -573,13 +545,13 @@ function Members({ data }: { data: Summary }) {
                 meta={
                   <>
                     {/* Below sm the role moves from the badge into the caption so names are not cut off at 360 px. */}
-                    {m.seat && (m.seat_status === 'accepted' || m.seat_status === 'nominated') && <span className="sm:hidden">{m.seat_status === 'accepted' ? SEAT_LABEL[m.seat] : 'Nominated'} · </span>}
+                    {m.seat && (m.seat_status === 'accepted' || m.seat_status === 'nominated') ? <span className="sm:hidden">{m.seat_status === 'accepted' ? SEAT_LABEL[m.seat] : 'Nominated'} · </span> : m.founder ? <span className="sm:hidden">Founder · </span> : null}
                     {maskedPhone(m.phone)}
                     <span className="hidden sm:inline"> · joined {date(m.joined_at)}</span>
                   </>
                 }
                 trailing={
-                  m.seat && m.seat_status === 'accepted' ? <span className="hidden sm:block"><Badge tone="brand">{SEAT_LABEL[m.seat]}</Badge></span> : m.seat && m.seat_status === 'nominated' ? <span className="hidden sm:block"><Badge tone="warn">Nominated</Badge></span> : undefined
+                  m.seat && m.seat_status === 'accepted' ? <span className="hidden sm:block"><Badge tone="brand">{SEAT_LABEL[m.seat]}</Badge></span> : m.seat && m.seat_status === 'nominated' ? <span className="hidden sm:block"><Badge tone="warn">Nominated</Badge></span> : m.founder ? <span className="hidden sm:block"><Badge>Founder</Badge></span> : undefined
                 }
               />
             </li>

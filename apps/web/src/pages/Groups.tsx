@@ -1,11 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Link2, Plus, Users } from 'lucide-react';
+import { ArrowLeft, Link2, Plus, Users, Vote } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { get, post } from '@/lib/api';
 import { date, kes } from '@/lib/format';
 import { useAction, useMe, useToast } from '@/lib/hooks';
-import { Alert, Button, ButtonLink, Card, EmptyState, ErrorState, Field, GroupAvatar, Input, Skeleton, SkeletonList, cx } from '@/components/ui';
+import { Alert, Button, ButtonLink, Card, EmptyState, ErrorState, Field, GroupAvatar, Input, Select, Skeleton, SkeletonList, cx } from '@/components/ui';
 import { GroupCard, InvitationCard, type GroupRow } from './Home';
 
 export function GroupsPage() {
@@ -53,26 +53,34 @@ export function GroupsPage() {
   );
 }
 
+/** 1 → "1st", 2 → "2nd", 11 → "11th", 22 → "22nd". */
+function ordinal(n: number) {
+  const v = n % 100;
+  const suffix = v >= 11 && v <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th';
+  return `${n}${suffix}`;
+}
+
 export function NewGroup() {
   const nav = useNavigate();
   const qc = useQueryClient();
   const { data: me } = useMe();
-  const [f, setF] = useState({ name: '', purpose: '', contributionAmount: '', contributionFrequency: 'monthly' });
+  const [f, setF] = useState({ name: '', purpose: '', contributionAmount: '', contributionFrequency: 'monthly', dueDay: '' });
   const { busy, error, run } = useAction();
   if (me && me.user.kyc_status !== 'verified') return <Navigate to="/verify" replace />;
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const r = await run(() => post('/api/groups', { ...f, contributionAmount: Number(f.contributionAmount.replace(/,/g, '')) }));
+    const { dueDay, ...rest } = f;
+    const r = await run(() => post('/api/groups', { ...rest, contributionAmount: Number(f.contributionAmount.replace(/,/g, '')), ...(dueDay ? { dueDay: Number(dueDay) } : {}) }));
     if (r) {
       qc.invalidateQueries();
-      nav(`/groups/${r.id}?tab=members`);
+      nav(`/groups/${r.id}?invite=1`); // next: invite members (the Invite sheet opens)
     }
   };
   return (
     <div className="mx-auto max-w-xl">
       <BackBar to="/groups" />
       <h1 className="text-title">Start a chama</h1>
-      <p className="mt-1 text-small text-ink-2">It starts as <strong className="text-ink">Pending officials</strong> and becomes active once a Chairperson, Treasurer and Secretary have all accepted.</p>
+      <p className="mt-1 text-small text-ink-2">You'll be the <strong className="text-ink">Founder</strong>: you invite members and start the election.</p>
       <form onSubmit={submit} className="mt-6 space-y-5">
         <Field label="Group name">{(id, aria) => <Input {...aria} id={id} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="e.g. Umoja Women Chama" required />}</Field>
         <Field label="What is it for?">{(id, aria) => <Input {...aria} id={id} value={f.purpose} onChange={(e) => setF({ ...f, purpose: e.target.value })} placeholder="Monthly savings and welfare" required />}</Field>
@@ -86,6 +94,20 @@ export function NewGroup() {
               </button>
             ))}
           </div>
+        </div>
+        <Field label={f.contributionFrequency === 'weekly' ? 'Due day' : 'Due day of the month'} hint="When each contribution is due. It drives who has paid.">
+          {(id, aria) => (
+            <Select {...aria} id={id} value={f.dueDay} onChange={(e) => setF({ ...f, dueDay: e.target.value })}>
+              <option value="">Choose later</option>
+              {f.contributionFrequency === 'weekly'
+                ? ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map((d, i) => <option key={d} value={i + 1}>{d}</option>)
+                : Array.from({ length: 28 }, (_, i) => <option key={i + 1} value={i + 1}>{ordinal(i + 1)}</option>)}
+            </Select>
+          )}
+        </Field>
+        <div className="flex items-start gap-3 rounded-md bg-brand-50 p-4 text-small text-brand-900">
+          <Vote className="mt-0.5 h-5 w-5 shrink-0 text-brand-600" aria-hidden />
+          <p><strong>Your members will vote for a Chairperson.</strong> The Chair then chooses a Treasurer and a Secretary. Money can move once all three have accepted.</p>
         </div>
         {error && <ErrorState title="We couldn't create the group" error={error} home={false} />}
         <Button type="submit" block size="lg" loading={busy}>Create group</Button>
