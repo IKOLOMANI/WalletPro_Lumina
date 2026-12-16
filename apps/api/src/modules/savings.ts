@@ -95,7 +95,7 @@ export default async function savingsRoutes(app: FastifyInstance) {
     for (const r of rows) accounts.push(await accountView(pool, r, day));
     const products = (await memberSavingsEnabled(pool)) ? await q(pool, `select id, name, description, min_balance, lock_days from savings_products where active order by name`) : [];
     for (const p of products) p.annual_rate_bps = await rateOn(pool, p.id, day);
-    const wallet = await maybe(pool, `select id, balance from accounts where owner_user_id = $1 and kind = 'personal_wallet'`, [u.id]);
+    const wallet = await maybe(pool, `select a.id, a.balance from user_wallets w join accounts a on a.id = w.account_id where w.user_id = $1 and w.is_main`, [u.id]);
     return { accounts, products, wallet: { balance: wallet?.balance ?? 0 } };
   });
 

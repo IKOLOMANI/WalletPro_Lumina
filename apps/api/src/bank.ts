@@ -83,7 +83,11 @@ export async function handleBankCredit(input: BankCredit): Promise<{ status: 'cr
 
     const wallet = await maybe(
       c,
-      `select a.id, a.owner_user_id from accounts a where a.kind = 'personal_wallet' and a.wallet_number = $1`,
+      // SCRUM-102: each wallet has its own number. A closed wallet's money goes to the owner's Main.
+      `select case when w.closed_at is null then a.id else m.account_id end as id, a.owner_user_id
+         from accounts a join user_wallets w on w.account_id = a.id
+         join user_wallets m on m.user_id = w.user_id and m.is_main
+        where a.kind = 'personal_wallet' and a.wallet_number = $1`,
       [input.reference.replace(/\s+/g, '')],
     );
     if (!wallet) {

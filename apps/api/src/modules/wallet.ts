@@ -12,6 +12,7 @@ import { notifyGroup } from '../notify.js';
 import { hmac, normalisePhone } from '../security.js';
 import { evaluateMonitoring } from '../monitoring.js';
 import { requireMember } from './groups.js';
+import { payGroupFromWallet } from './wallets.js';
 
 export const CALLBACK_KEY = () => hmac('mpesa-callback').slice(0, 24);
 
@@ -78,7 +79,24 @@ export default async function walletRoutes(app: FastifyInstance) {
   app.post('/api/groups/:id/contributions', { config: { policy: { auth: 'user', kyc: true } } }, async (req) => {
     const u = me(req);
     const groupId = (req.params as any).id;
-    const body = parse(z.object({ amount: kesAmount(10, 250_000), phone: z.string().optional(), potId: z.string().uuid().optional() }), req.body);
+    const body = parse(
+      z.object({
+        amount: kesAmount(10, 250_000),
+        phone: z.string().optional(),
+        potId: z.string().uuid().optional(),
+        // SCRUM-102 AC4: pay from one of my wallets instead of M-Pesa (default Main).
+        source: z.enum(['mpesa', 'wallet']).default('mpesa'),
+        walletId: z.string().uuid().optional(),
+        passcode: z.string().regex(/^\d{4}$/, 'Passcode must be 4 digits').optional(),
+        clientRef: z.string().trim().min(1).max(64).optional(),
+      }),
+      req.body,
+    );
+    if (body.source === 'wallet') {
+      if (!body.passcode) throw bad('VALIDATION', 'Enter your passcode');
+      const r = await payGroupFromWallet(u.id, groupId, { amount: body.amount, walletId: body.walletId, potId: body.potId, passcode: body.passcode, clientRef: body.clientRef });
+      return { ...r, message: r.duplicate ? 'This payment was already made.' : `${kes(body.amount)} paid from ${r.fromWallet?.name ?? 'your wallet'}.` };
+    }
     return tx(u.id, async (c) => {
       const g = await requireMember(c, groupId, u.id);
       if (g.status !== 'active') throw conflict('GROUP_NOT_ACTIVE', 'Contributions open once all three officials have accepted.');

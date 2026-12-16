@@ -13,7 +13,7 @@ import { z } from 'zod';
 import { config } from '../config.js';
 import { maybe, one, pool, q, tx } from '../db.js';
 import { AppError, bad, conflict, me, notFound, parse } from '../http.js';
-import { availability, closeReservation, ensurePersonalWallet, kes, post, reserve, systemAccount } from '../ledger.js';
+import { availability, closeReservation, ensurePersonalWallet, kes, post, reserve, resolveWallet, systemAccount } from '../ledger.js';
 import { kesAmount } from '../money.js';
 import { initiateStk, onStkSuccess, sendMpesaWithdrawal } from '../mpesa.js';
 import { bankDepositsUnavailable, bankPayInConfig, bankPayInDetails, checkBankCallbackKey, handleBankCredit, sendBankTransfer, simulateBankCredit, type RailResult } from '../bank.js';
@@ -36,7 +36,11 @@ export function withdrawalLimits() {
 
 // Wallet top-up confirmed by M-Pesa: credit the member's wallet (once; the stk row is locked).
 onStkSuccess('wallet_deposit', async (c, stk, receipt) => {
-  const walletId = await ensurePersonalWallet(c, stk.user_id);
+  // SCRUM-102: the wallet chosen at top-up, or Main (also if that wallet was closed meanwhile).
+  const chosen = stk.wallet_account_id
+    ? await maybe(c, `select account_id, name from user_wallets where account_id = $1 and user_id = $2 and closed_at is null`, [stk.wallet_account_id, stk.user_id])
+    : null;
+  const walletId = chosen?.account_id ?? (await ensurePersonalWallet(c, stk.user_id));
   const txnId = await post(c, {
     kind: 'wallet_deposit',
     key: `stk:${stk.checkout_request_id}`,
@@ -69,10 +73,16 @@ function withdrawalView(w: any) {
   };
 }
 
-async function walletRow(c: pg.PoolClient, userId: string) {
-  const id = await ensurePersonalWallet(c, userId);
-  return one(c, `select a.id, a.wallet_number, u.full_name from accounts a join users u on u.id = a.owner_user_id where a.id = $1`, [id]);
+async function walletRow(c: pg.PoolClient, userId: string, walletId?: string | null) {
+  const id = await resolveWallet(c, userId, walletId);
+  return one(
+    c,
+    `select a.id, a.wallet_number, u.full_name, w.name, w.is_main from accounts a join users u on u.id = a.owner_user_id join user_wallets w on w.account_id = a.id where a.id = $1`,
+    [id],
+  );
 }
+
+const walletQuery = z.object({ walletId: z.string().uuid().optional() });
 
 async function withdrawnToday(c: pg.PoolClient | pg.Pool, userId: string): Promise<number> {
   return Number(
@@ -174,13 +184,16 @@ export default async function myWalletRoutes(app: FastifyInstance) {
 
   app.get('/api/wallet', { config: user }, async (req) => {
     const u = me(req);
+    const { walletId } = parse(walletQuery, req.query);
     return tx(u.id, async (c) => {
-      const w = await walletRow(c, u.id);
+      const w = await walletRow(c, u.id, walletId);
       const bal = await availability(c, w.id);
-      const pending = await q(c, `select * from wallet_withdrawals where user_id = $1 and status = 'processing' order by created_at desc`, [u.id]);
+      const pending = await q(c, `select * from wallet_withdrawals where account_id = $1 and status = 'processing' order by created_at desc`, [w.id]);
       return {
         wallet: {
           id: w.id,
+          name: w.name,
+          isMain: w.is_main,
           number: w.wallet_number,
           maskedNumber: `•••• ${String(w.wallet_number).slice(-4)}`,
           holderName: w.full_name,
@@ -199,21 +212,23 @@ export default async function myWalletRoutes(app: FastifyInstance) {
   app.post('/api/wallet/deposits/mpesa', { config: kyc }, async (req) => {
     const u = me(req);
     const body = parse(
-      z.object({ amount: kesAmount(10, 250_000).refine((c) => c % 100 === 0, 'M-Pesa takes whole shillings'), phone: z.string().optional() }),
+      z.object({ amount: kesAmount(10, 250_000).refine((c) => c % 100 === 0, 'M-Pesa takes whole shillings'), phone: z.string().optional(), walletId: z.string().uuid().optional() }),
       req.body,
     );
     const phone = body.phone ? normalisePhone(body.phone) : u.phone;
     if (!phone) throw bad('VALIDATION', 'Enter a Kenyan M-Pesa number, e.g. 0712 345 678');
     return tx(u.id, async (c) => {
-      await ensurePersonalWallet(c, u.id);
+      const target = await resolveWallet(c, u.id, body.walletId);
       const checkout = await initiateStk(c, { userId: u.id, phone, amount: body.amount, purpose: 'wallet_deposit' });
+      await q(c, `update mpesa_stk_requests set wallet_account_id = $2 where checkout_request_id = $1`, [checkout.checkout_request_id, target]);
       return { checkout, message: `Check your phone ${phone} and enter your M-Pesa PIN to add ${kes(body.amount)}.` };
     });
   });
 
   app.get('/api/wallet/deposits/bank', { config: user }, async (req) => {
     const u = me(req);
-    const w = await tx(u.id, (c) => walletRow(c, u.id));
+    const { walletId } = parse(walletQuery, req.query);
+    const w = await tx(u.id, (c) => walletRow(c, u.id, walletId));
     return bankPayInDetails(w.wallet_number);
   });
 
@@ -233,8 +248,8 @@ export default async function myWalletRoutes(app: FastifyInstance) {
   app.post('/api/demo/bank/credit', { config: user }, async (req) => {
     if (!config.demoMode) throw notFound();
     const u = me(req);
-    const { amount } = parse(z.object({ amount: kesAmount(10, 1_000_000) }), req.body);
-    const w = await tx(u.id, (c) => walletRow(c, u.id));
+    const { amount, walletId } = parse(z.object({ amount: kesAmount(10, 1_000_000), walletId: z.string().uuid().optional() }), req.body);
+    const w = await tx(u.id, (c) => walletRow(c, u.id, walletId));
     const r = await simulateBankCredit(w.wallet_number, amount, w.full_name);
     return { status: r.status, transactionRef: r.transactionRef, amount };
   });
@@ -257,6 +272,7 @@ export default async function myWalletRoutes(app: FastifyInstance) {
           })
           .optional(),
         clientRef: z.string().trim().min(1).max(64).optional(),
+        walletId: z.string().uuid().optional(),
       }),
       req.body,
     );
@@ -275,8 +291,10 @@ export default async function myWalletRoutes(app: FastifyInstance) {
     try {
       w = await tx(u.id, async (c) => {
       await assertNoWithdrawalHold(c, u.id); // 24 h pause after a passcode reset (before any hold is taken)
-      const walletId = await ensurePersonalWallet(c, u.id);
-      await one(c, `select id from accounts where id = $1 for update`, [walletId]); // serialise this member's withdrawals
+      // One member's withdrawals run one at a time: the daily limit spans all their wallets.
+      await q(c, `select pg_advisory_xact_lock(hashtext($1))`, [`withdraw:${u.id}`]);
+      const walletId = await resolveWallet(c, u.id, body.walletId);
+      await one(c, `select id from accounts where id = $1 for update`, [walletId]);
       // Re-check under the lock: a concurrent retry with the same clientRef may have committed meanwhile.
       if (body.clientRef && (await maybe(c, `select 1 from wallet_withdrawals where user_id = $1 and client_ref = $2`, [u.id, body.clientRef]))) return null;
       const used = await withdrawnToday(c, u.id);
@@ -319,8 +337,8 @@ export default async function myWalletRoutes(app: FastifyInstance) {
 
   app.get('/api/wallet/transactions', { config: user }, async (req) => {
     const u = me(req);
-    const qy = parse(z.object({ direction: z.enum(['in', 'out']).optional(), month: month.optional(), before: z.coerce.number().int().positive().optional() }), req.query);
-    const walletId = await tx(u.id, (c) => ensurePersonalWallet(c, u.id));
+    const qy = parse(walletQuery.extend({ direction: z.enum(['in', 'out']).optional(), month: month.optional(), before: z.coerce.number().int().positive().optional() }), req.query);
+    const walletId = await tx(u.id, (c) => resolveWallet(c, u.id, qy.walletId));
     const items = await walletLines(walletId, { ...qy, limit: 25 });
     return { items, nextCursor: items.length === 25 ? items[items.length - 1].cursor : null };
   });
@@ -328,8 +346,8 @@ export default async function myWalletRoutes(app: FastifyInstance) {
   // Monthly statement: JSON for the screen, CSV/PDF to download.
   app.get('/api/wallet/statement', { config: user }, async (req, reply) => {
     const u = me(req);
-    const qy = parse(z.object({ month, format: z.enum(['json', 'csv', 'pdf']).default('json') }), req.query);
-    const w = await tx(u.id, (c) => walletRow(c, u.id));
+    const qy = parse(walletQuery.extend({ month, format: z.enum(['json', 'csv', 'pdf']).default('json') }), req.query);
+    const w = await tx(u.id, (c) => walletRow(c, u.id, qy.walletId));
     const opening = Number(
       (await one(
         pool,
@@ -342,7 +360,7 @@ export default async function myWalletRoutes(app: FastifyInstance) {
     const totalIn = lines.filter((l) => l.amount > 0).reduce((s, l) => s + Number(l.amount), 0);
     const totalOut = lines.filter((l) => l.amount < 0).reduce((s, l) => s - Number(l.amount), 0);
     const closing = opening + totalIn - totalOut;
-    const statement = { month: qy.month, walletNumber: `•••• ${String(w.wallet_number).slice(-4)}`, holderName: w.full_name, opening, closing, totalIn, totalOut, lines };
+    const statement = { month: qy.month, walletName: w.name, walletNumber: `•••• ${String(w.wallet_number).slice(-4)}`, holderName: w.full_name, opening, closing, totalIn, totalOut, lines };
     if (qy.format === 'json') return statement;
 
     const fmtDate = (d: Date) => new Date(d).toLocaleString('en-KE', { timeZone: 'Africa/Nairobi', dateStyle: 'medium', timeStyle: 'short' });
@@ -364,7 +382,7 @@ export default async function myWalletRoutes(app: FastifyInstance) {
     const doc = new PDFDocument({ size: 'A4', margin: 40 });
     reply.header('content-type', 'application/pdf');
     reply.header('content-disposition', `attachment; filename="${file}.pdf"`);
-    doc.fontSize(16).text('My wallet: statement');
+    doc.fontSize(16).text(`${w.is_main ? 'My wallet' : w.name}: statement`);
     doc.fontSize(9).fillColor('#555').text(`${w.full_name} · Wallet ${statement.walletNumber} · ${qy.month} · generated ${fmtDate(new Date())}`);
     doc.moveDown().fillColor('#000').fontSize(10);
     doc.text(`Opening balance: ${kes(opening)}   Money in: ${kes(totalIn)}   Money out: ${kes(totalOut)}   Closing balance: ${kes(closing)}`);
