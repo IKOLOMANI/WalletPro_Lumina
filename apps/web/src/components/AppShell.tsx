@@ -1,4 +1,4 @@
-import { Bell, CheckCircle2, Home, PiggyBank, Shield, Sun, Users } from 'lucide-react';
+import { Bell, CheckCircle2, Home, Shield, Sun, Users, Wallet as WalletIcon } from 'lucide-react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
@@ -38,12 +38,12 @@ const NAV = [
   { to: '/', label: 'Home', icon: Home, end: true },
   { to: '/groups', label: 'Groups', icon: Users },
   { to: '/approvals', label: 'Approvals', icon: CheckCircle2, badge: true },
-  { to: '/money', label: 'Money', icon: PiggyBank },
+  { to: '/wallet', label: 'Wallet', icon: WalletIcon },
 ] as const;
 
-/** Money covers the old Savings and Loans screens and their detail pages. */
+/** Wallet covers My wallet and Loans, and their detail pages. */
 function isActive(to: string, pathname: string) {
-  if (to === '/money') return /^\/(money|savings|loans)(\/|$)/.test(pathname);
+  if (to === '/wallet') return /^\/(wallet|money|savings|loans)(\/|$)/.test(pathname);
   if (to === '/') return pathname === '/';
   return pathname === to || pathname.startsWith(`${to}/`);
 }
@@ -58,7 +58,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const isOps = me?.user.roles.some((r) => r === 'ops' || r === 'admin');
   // Screens rebuilt to their spec bring their own header and use the two-column 1152 px layout.
   const ownHeader = pathname === '/' || (/^\/groups\/[^/]+$/.test(pathname) && pathname !== '/groups/new');
-  const wide = ownHeader || pathname.startsWith('/ops') || pathname === '/approvals' || pathname.startsWith('/requests/');
+  const wide = ownHeader || pathname.startsWith('/ops') || pathname === '/approvals' || pathname === '/wallet' || pathname.startsWith('/requests/');
   const unread = me?.unreadNotifications ?? 0;
 
   return (

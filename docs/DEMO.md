@@ -13,7 +13,7 @@ Open the demo link on a phone (or a laptop with the browser narrowed). Everythin
 | Wanjiku Kamau | Chairperson, Umoja Women Chama; KES 20,000 in My wallet |
 | Otieno Ochieng | Treasurer, Umoja Women Chama |
 | Amina Hassan | Secretary, Umoja Women Chama |
-| Brian Mwangi | Member; has a loan request out for a vote; Chair of Jamii Investment Club (pending officials) |
+| Brian Mwangi | Member; has a loan request out for a vote; Founder of Jamii Investment Club, which is electing its Chair (Grace and Otieno are standing; Otieno has voted) |
 | Grace Njeri | Member; has an active loan; KES 3,000 left in My wallet |
 | Faith Wambui (Ops) | Operations: KYC review, reconciliation, monitoring |
 | David Kiprop (Admin) | Admin + ops: products, rates, settings, reversals |
