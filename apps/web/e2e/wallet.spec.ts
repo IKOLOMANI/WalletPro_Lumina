@@ -100,6 +100,21 @@ test('AT5: withdraw KES 300 to M-Pesa: held at once, then a receipt', async ({ p
   await expect.poll(async () => (await cents(page)).balance).toBe(before.balance - 30_000);
 });
 
+test('AT4b: with no bank account configured the Bank tab says deposits are not available', async ({ page }) => {
+  // The e2e server runs in demo mode (fake details), so play the production answer.
+  await page.route('**/api/wallet/deposits/bank', (route) =>
+    route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: { code: 'bank_deposits_unavailable', message: "Bank deposits aren't available yet. Add money with M-Pesa for now." } }) }),
+  );
+  await signIn(page, 'otieno');
+  await page.getByRole('button', { name: 'Add money' }).first().click();
+  const sheet = page.getByRole('dialog', { name: 'Add money' });
+  await sheet.getByRole('tab', { name: 'Bank' }).click();
+  await expect(sheet.getByText("Bank deposits aren't available yet. Add money with M-Pesa for now.")).toBeVisible();
+  await expect(sheet.getByText('Account number')).toHaveCount(0);
+  await expect(sheet.getByRole('button', { name: 'Simulate deposit' })).toHaveCount(0);
+  await expectAccessible(page, 'Add money bank unavailable');
+});
+
 test('AT5b: a failed bank withdrawal returns the money and shows the reason', async ({ page }) => {
   await signIn(page, 'otieno');
   const before = await cents(page);
