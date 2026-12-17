@@ -189,13 +189,14 @@ function Row({ k, children }: { k: string; children: React.ReactNode }) {
 
 /** "They'll repay KES 10,600 in total: interest KES 600", then the schedule (shared by the lender and borrower views). */
 export function QuoteCard({ q, compact }: { q: { totalInterest: number; totalToRepay: number; effectiveAnnualPct: number | null; schedule: ScheduleRow[] }; compact?: boolean }) {
+  const notFinal = useP2pConfig().data?.final === false;
   return (
     <div className="rounded-md bg-brand-50 p-4" aria-label="Quote">
       {!compact && <p>They'll repay <strong className="text-money-md">{money(q.totalToRepay)}</strong> in total: interest <strong>{money(q.totalInterest)}</strong>.</p>}
       <ul className={cx('space-y-1 text-small', !compact && 'mt-3')} aria-label="Repayment schedule">
         {q.schedule.map((s) => <li key={s.n} className="flex justify-between gap-3"><span className="text-ink-2">{date(s.dueDate)}</span><span className="font-semibold">{money(s.amount)}</span></li>)}
       </ul>
-      {q.effectiveAnnualPct != null && <p className="mt-3 text-caption text-ink-3">About {Math.round(q.effectiveAnnualPct)}% a year on a simple basis. These limits are not final.</p>}
+      {q.effectiveAnnualPct != null && <p className="mt-3 text-caption text-ink-3">About {Math.round(q.effectiveAnnualPct)}% a year on a simple basis.{notFinal && ' These limits are not final.'}</p>}
     </div>
   );
 }

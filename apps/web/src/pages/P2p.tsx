@@ -5,7 +5,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ApiError, get, post } from '@/lib/api';
 import { date, dateTime, formatAmountInput, kes } from '@/lib/format';
 import { useToast } from '@/lib/hooks';
-import { useP2pLoans, useP2pOffers, type P2pLoan, type P2pOffer } from '@/lib/p2p';
+import { useP2pConfig, useP2pLoans, useP2pOffers, type P2pLoan, type P2pOffer } from '@/lib/p2p';
 import { useSelectedWalletId, useWallets } from '@/lib/wallet';
 import { Alert, Avatar, Badge, Button, Card, EmptyState, ErrorState, Field, Input, ListItem, Sheet, Skeleton, cx } from '@/components/ui';
 import { LendSheet, QuoteCard } from '@/components/LendSheet';
@@ -90,6 +90,7 @@ export function OfferPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const o = data?.offer;
+  const notFinal = useP2pConfig().data?.final === false;
 
   const accept = async (code: string) => {
     if (code.length !== 4 || busy) return;
@@ -144,15 +145,16 @@ export function OfferPage() {
             </div>
             <QuoteCard q={o!.disclosure} compact />
             {o!.disclosure.lateFee && <p className="text-small text-ink-2">{o!.disclosure.lateFee}</p>}
-            <p className="text-caption text-ink-3">Dates count from the day the loan is accepted. These terms are set by the lender, within limits that are not final.</p>
+            <p className="text-caption text-ink-3">Dates count from the day the loan is accepted. These terms are set by the lender{notFinal ? ', within limits that are not final' : ''}.</p>
             {o!.status === 'declined' && o!.declineReason && <p className="text-small text-ink-2">Reason: “{o!.declineReason}”</p>}
 
             {o!.status === 'offered' && o!.role === 'borrower' && step === 'view' && (
               <div className="space-y-3">
                 <label className="flex min-h-12 items-start gap-3 rounded-md bg-sunken p-3 text-small">
-                  <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#3B5BDB]" />
+                  <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-brand-600" />
                   <span>I've read the terms and agree to repay on these dates.</span>
                 </label>
+                <p className="text-small text-ink-2">The money goes to your Main wallet.</p>
                 <Button block size="lg" disabled={!consent} onClick={() => { setPasscode(''); setPassErr(null); setStep('passcode'); }}>Accept loan</Button>
                 <Button block variant="danger-ghost" onClick={() => setDeclining(true)}>Decline</Button>
                 <p className="text-center text-caption text-ink-3">Reply before {dateTime(o!.expiresAt)}</p>

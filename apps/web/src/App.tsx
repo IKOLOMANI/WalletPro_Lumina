@@ -28,6 +28,7 @@ const RequestPage = lazyPage(() => import('./pages/Approvals'), 'RequestPage');
 const LoanPage = lazyPage(() => import('./pages/Loans'), 'LoanPage');
 const OfferPage = lazyPage(() => import('./pages/P2p'), 'OfferPage');
 const P2pLoanPage = lazyPage(() => import('./pages/P2p'), 'P2pLoanPage');
+const ContributionsPage = lazyPage(() => import('./pages/Contributions'), 'default');
 const BorrowPage = lazyPage(() => import('./pages/Loans'), 'BorrowPage');
 const LoansPage = lazyPage(() => import('./pages/Loans'), 'LoansPage');
 const NotificationsPage = lazyPage(() => import('./pages/Account'), 'NotificationsPage');
@@ -133,6 +134,7 @@ export default function App() {
         <Route path="/groups/:id/borrow" element={<Protected><BorrowPage /></Protected>} />
         <Route path="/p2p/offers/:id" element={<Protected><OfferPage /></Protected>} />
         <Route path="/p2p/loans/:id" element={<Protected><P2pLoanPage /></Protected>} />
+        <Route path="/groups/:id/contributions" element={<Protected><ContributionsPage /></Protected>} />
         <Route path="/groups/:id/:tab" element={<GroupTabRedirect />} />
         <Route path="/approvals" element={<Protected><ApprovalsPage /></Protected>} />
         <Route path="/requests/:id" element={<Protected><RequestPage /></Protected>} />
