@@ -132,9 +132,9 @@ export function OfferPage() {
           <Card className="space-y-4 p-5">
             <div className="flex items-center gap-3">
               <Avatar name={o!.role === 'lender' ? o!.borrower.name : o!.lender.name} />
-              <div className="min-w-0 flex-1"><p className="truncate font-semibold">{o!.role === 'lender' ? `To ${o!.borrower.name}` : o!.lender.name}</p><p className="text-caption text-ink-2">Offered {dateTime(o!.createdAt)}</p></div>
-              <Badge tone={OFFER[o!.status].tone}>{OFFER[o!.status].label}</Badge>
+              <div className="min-w-0 flex-1"><p className="break-words font-semibold">{o!.role === 'lender' ? `To ${o!.borrower.name}` : o!.lender.name}</p><p className="text-caption text-ink-2">Offered {dateTime(o!.createdAt)}</p></div>
             </div>
+            <div><Badge tone={OFFER[o!.status].tone}>{OFFER[o!.status].label}</Badge></div>
             <p className="text-money-lg font-extrabold">{money(o!.amount)}</p>
             <p className="text-small text-ink-2"><strong className="text-ink">{o!.terms.inWords}</strong></p>
             {o!.note && <p className="rounded-md bg-sunken px-4 py-3 text-small">“{o!.note}”</p>}
@@ -210,7 +210,7 @@ export function P2pLoanPage() {
           <Card className="space-y-4 p-5">
             <div className="flex items-center gap-3">
               <Avatar name={l!.counterparty.name} />
-              <div className="min-w-0 flex-1"><p className="truncate font-semibold">{l!.role === 'borrower' ? `From ${l!.counterparty.name}` : `To ${l!.counterparty.name}`}</p><p className="text-caption text-ink-2">{l!.role === 'borrower' ? 'You took this loan' : 'You gave this loan'}</p></div>
+              <div className="min-w-0 flex-1"><p className="break-words font-semibold">{l!.role === 'borrower' ? `From ${l!.counterparty.name}` : `To ${l!.counterparty.name}`}</p><p className="text-caption text-ink-2">{l!.role === 'borrower' ? 'You took this loan' : 'You gave this loan'}</p></div>
               <Badge tone={LOAN_TONE[l!.displayStatus]}>{l!.displayStatus}</Badge>
             </div>
             {l!.overdueSince && <Alert>{money(l!.owedNow)} overdue since {date(l!.overdueSince)}.</Alert>}
