@@ -3,6 +3,32 @@
 Built on [`../system.md`](../system.md) (tokens and components). Owner decisions locked in (9 Dec 2026): indigo + gold, 4-item nav with **Money** (Savings + Loans), group Loans and Pots in the group menu, Plus Jakarta Sans. Each spec has: goal, layout (mobile ≤ 767 px, desktop ≥ 1024 px),
 content order, copy, states and **acceptance checks** that the engineer and QA can verify at 360×800, 390×844 and 1366×860.
 
+## My wallet: owner decision 13 Dec 2026 (SCRUM-104, top priority)
+
+| Flow | Spec | Mock-up |
+|---|---|---|
+| Wallet card component | `../system.md` → Wallet card | `../mockups/wallet-home.html`, board 7 frame 1 |
+| Home with the wallet card (no savings) | [home.md](home.md) (Phase 1 box) | `../mockups/wallet-home.html` |
+| Wallet tab, Add money (M-Pesa, Bank), Withdraw (M-Pesa, Bank) | [wallet.md](wallet.md) | `../mockups/wallet-tab.html`, `../mockups/journey-7-wallet.html` |
+| Personal savings | [savings.md](savings.md) | **superseded for members** |
+
+## Owner requirements, 12 Dec 2026 (PR #31)
+
+| Flow | Spec | Status |
+|---|---|---|
+| Sign-up (phone, email, names, ID check, passcode, biometrics, success) | [signup.md](signup.md) | rewritten |
+| Sign-in (email or phone + passcode, biometrics, reset) | [signin.md](signin.md) | new |
+| Home (wallets, quick actions, contributions this period, ordered groups) | [home.md](home.md) | rewritten |
+| Personal wallets (several, move between) | [wallets.md](wallets.md) | new |
+| Send money to a person or a group | [send-money.md](send-money.md) | new |
+| Peer-to-peer lending on the lender's terms | [p2p-lend.md](p2p-lend.md) | new (limits TBC by owner) |
+| Group payment status and notifications | [payment-status.md](payment-status.md) | new |
+| Create group, elect the chair, nominate officials | [create-group.md](create-group.md) | new |
+
+Items marked **[API]** need backend work; items marked **TBC by owner** need an owner (and, for lending, legal) decision before launch.
+
+## Original demo-path specs
+
 | Order | Screen | Spec | Mock-up |
 |---|---|---|---|
 | 1 | App shell (nav) | in [home.md](home.md) §Shell | all mock-ups |

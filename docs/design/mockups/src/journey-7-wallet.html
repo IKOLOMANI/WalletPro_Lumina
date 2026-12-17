@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Journey 7 — My wallet: card states, Add money, Withdraw</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="mockups.css">
+</head>
+<body class="bg-sunken p-10">
+<h1 class="text-title">Journey 7 · My wallet (SCRUM-104)</h1>
+<p class="mt-1 text-ink-2">Card states · Add money (M-Pesa, Bank) · Withdraw (where, how much, passcode, pending, done, failed). Spec: <code>screens/wallet.md</code>, card in <code>system.md</code></p>
+<div class="mt-8 flex flex-wrap gap-10">
+
+<figure>
+<figcaption class="mb-3 font-bold">1 · Card states</figcaption>
+<div id="j7-01-card-states" class="relative h-[844px] w-[390px] space-y-5 overflow-hidden rounded-[36px] bg-canvas p-4 shadow-e3">
+  <p class="pt-2 text-caption font-semibold text-ink-3">Balance hidden (eye)</p>
+  <!--CARD:hidden-->
+  <p class="text-caption font-semibold text-ink-3">Loading</p>
+  <div class="relative w-full overflow-hidden rounded-[20px] bg-brand-800" style="aspect-ratio:1.586/1">
+    <div class="flex h-full flex-col justify-between p-5"><div class="h-7 w-40 rounded-md bg-white/10"></div><div class="h-[30px] w-10 rounded-[7px] bg-white/10"></div><div class="space-y-2"><div class="h-3 w-16 rounded bg-white/10"></div><div class="h-8 w-44 rounded-md bg-white/15"></div></div><div class="flex justify-between"><div class="h-3 w-32 rounded bg-white/10"></div><div class="h-3 w-16 rounded bg-white/10"></div></div></div>
+  </div>
+  <p class="text-caption font-semibold text-ink-3">Error</p>
+  <div class="relative w-full overflow-hidden rounded-[20px] bg-gradient-to-br from-brand-700 via-brand-800 to-brand-950 text-white" style="aspect-ratio:1.586/1">
+    <div class="flex h-full flex-col items-center justify-center gap-1 p-5 text-center"><i data-i="cloud-off" class="h-7 w-7 text-brand-200"></i><p class="mt-1 font-bold">We couldn't load your wallet</p><p class="text-small text-brand-200">Check your connection and try again.</p><button class="mt-2 h-11 rounded-md bg-white px-5 font-bold text-brand-900">Try again</button></div>
+  </div>
+</div>
+</figure>
+
+<figure>
+<figcaption class="mb-3 font-bold">2 · Add money · M-Pesa</figcaption>
+<div id="j7-02-add-mpesa" class="relative h-[844px] w-[390px] overflow-hidden rounded-[36px] bg-canvas shadow-e3">
+  <!--STATUS--><div class="px-4 pt-3"><!--CARD:shown--></div>
+  <div class="absolute inset-0 bg-ink/40"></div>
+  <div class="absolute inset-x-0 bottom-0 rounded-t-xl bg-surface px-5 pb-8 pt-3 shadow-e3">
+    <div class="mx-auto h-1 w-9 rounded-full bg-line"></div>
+    <div class="mt-3 flex items-start justify-between"><div><p class="text-heading">Add money</p><p class="text-small text-ink-3">To My wallet</p></div><button class="grid h-12 w-12 place-items-center rounded-full bg-sunken"><i data-i="x"></i></button></div>
+    <div class="mt-4 grid grid-cols-2 rounded-md bg-sunken p-1 text-small font-bold"><span class="grid h-10 place-items-center rounded-[10px] bg-surface shadow-e1">M-Pesa</span><span class="grid h-10 place-items-center text-ink-3">Bank</span></div>
+    <label class="mt-5 block text-small font-semibold">Amount</label>
+    <div class="mt-1.5 flex h-16 items-center rounded-md border-[1.5px] border-brand-600 bg-surface px-4 ring-4 ring-brand-100"><span class="text-[18px] font-bold text-ink-3">KES</span><span class="ml-2 text-[26px] font-extrabold">1,000</span></div>
+    <div class="mt-3 flex gap-2 whitespace-nowrap"><span class="rounded-full bg-surface px-4 py-2 text-small font-semibold shadow-e1">KES 500</span><span class="rounded-full bg-brand-700 px-4 py-2 text-small font-bold text-white">KES 1,000</span><span class="rounded-full bg-surface px-4 py-2 text-small font-semibold shadow-e1">KES 5,000</span></div>
+    <p class="mt-5 flex items-center gap-2 text-small text-ink-2"><i data-i="smartphone" class="h-5 w-5 text-ink-3"></i>M-Pesa prompt to <b class="text-ink">0712 345 678</b></p>
+    <button class="mt-5 flex h-14 w-full items-center justify-center gap-3 rounded-md bg-mpesa text-[17px] font-bold text-white shadow-e2"><span class="rounded-sm bg-white px-1.5 py-0.5 text-[12px] font-extrabold tracking-wide text-mpesa">M-PESA</span>Pay KES 1,000</button>
+    <p class="mt-3 text-center text-caption text-ink-3">Your balance updates once M-Pesa confirms.</p>
+  </div>
+</div>
+</figure>
+
+<figure>
+<figcaption class="mb-3 font-bold">3 · Add money · Bank</figcaption>
+<div id="j7-03-add-bank" class="relative h-[844px] w-[390px] overflow-hidden rounded-[36px] bg-canvas shadow-e3">
+  <!--STATUS--><div class="px-4 pt-3"><!--CARD:shown--></div>
+  <div class="absolute inset-0 bg-ink/40"></div>
+  <div class="absolute inset-x-0 bottom-0 rounded-t-xl bg-surface px-5 pb-6 pt-3 shadow-e3">
+    <div class="mx-auto h-1 w-9 rounded-full bg-line"></div>
+    <div class="mt-3 flex items-start justify-between"><div><p class="text-heading">Add money</p><p class="text-small text-ink-3">To My wallet</p></div><button class="grid h-12 w-12 place-items-center rounded-full bg-sunken"><i data-i="x"></i></button></div>
+    <div class="mt-4 grid grid-cols-2 rounded-md bg-sunken p-1 text-small font-bold"><span class="grid h-10 place-items-center text-ink-3">M-Pesa</span><span class="grid h-10 place-items-center rounded-[10px] bg-surface shadow-e1">Bank</span></div>
+    <p class="mt-4 text-small text-ink-2">Pay from your bank app, internet banking or a branch to:</p>
+    <div class="mt-2 divide-y divide-line rounded-lg border border-line text-small">
+      <div class="flex items-center gap-2 px-3 py-2"><div class="flex-1"><p class="text-caption text-ink-3">Bank</p><p class="font-bold">Partner bank <span class="font-normal text-ink-3">(TBC)</span></p></div><button class="h-11 rounded-md bg-sunken px-3 font-bold">Copy</button></div>
+      <div class="flex items-center gap-2 px-3 py-2"><div class="flex-1"><p class="text-caption text-ink-3">Account name</p><p class="font-bold">WalletPro Lumina client funds <span class="font-normal text-ink-3">(TBC)</span></p></div><button class="h-11 rounded-md bg-sunken px-3 font-bold">Copy</button></div>
+      <div class="flex items-center gap-2 px-3 py-2"><div class="flex-1"><p class="text-caption text-ink-3">Account number</p><p class="font-bold tracking-wider">0000 0000 0000 <span class="font-normal tracking-normal text-ink-3">(TBC)</span></p></div><button class="h-11 rounded-md bg-sunken px-3 font-bold">Copy</button></div>
+      <div class="flex items-center gap-2 bg-gold-50 px-3 py-2"><div class="flex-1"><p class="flex items-center gap-2 text-caption text-gold-800">Reference <span class="rounded-full bg-gold-400 px-2 text-[12px] font-bold text-brand-950">Required</span></p><p class="font-extrabold tracking-wider">2048 1937 4821</p></div><button class="h-11 rounded-md bg-surface px-3 font-bold shadow-e1">Copy</button></div>
+    </div>
+    <p class="mt-3 text-caption text-ink-2"><b>Always use your wallet number as the reference</b>, or we can't match your money. We'll SMS you when it lands.</p>
+    <div class="mt-3 grid grid-cols-2 gap-2"><button class="h-12 rounded-md bg-brand-700 font-bold text-white">Copy all details</button><button class="h-12 rounded-md bg-surface font-bold shadow-e1">Share</button></div>
+  </div>
+</div>
+</figure>
+
+<figure>
+<figcaption class="mb-3 font-bold">4 · Withdraw · where and how much</figcaption>
+<div id="j7-04-withdraw" class="relative h-[844px] w-[390px] overflow-hidden rounded-[36px] bg-canvas shadow-e3">
+  <!--STATUS--><div class="px-4 pt-3"><!--CARD:shown--></div>
+  <div class="absolute inset-0 bg-ink/40"></div>
+  <div class="absolute inset-x-0 bottom-0 rounded-t-xl bg-surface px-5 pb-6 pt-3 shadow-e3">
+    <div class="mx-auto h-1 w-9 rounded-full bg-line"></div>
+    <div class="mt-3 flex items-start justify-between"><div><p class="text-heading">Withdraw</p><p class="text-small text-ink-3">From My wallet · Available <b class="text-ink">KES 12,500</b></p></div><button class="grid h-12 w-12 place-items-center rounded-full bg-sunken"><i data-i="x"></i></button></div>
+    <div class="mt-4 grid grid-cols-2 rounded-md bg-sunken p-1 text-small font-bold"><span class="grid h-10 place-items-center text-ink-3">M-Pesa</span><span class="grid h-10 place-items-center rounded-[10px] bg-surface shadow-e1">Bank</span></div>
+    <div class="mt-3 space-y-2">
+      <label class="flex min-h-14 items-center gap-3 rounded-md border-[1.5px] border-brand-600 bg-brand-50 px-3"><span class="grid h-5 w-5 place-items-center rounded-full border-2 border-brand-700"><span class="h-2.5 w-2.5 rounded-full bg-brand-700"></span></span><span class="flex-1"><b>Partner Bank Kenya</b><span class="block text-caption text-ink-3">Wanjiku Kamau · •••• 6789</span></span></label>
+      <button class="flex h-12 w-full items-center gap-2 rounded-md px-3 font-bold text-brand-600"><i data-i="plus" class="h-5 w-5"></i>Add a bank account</button>
+    </div>
+    <label class="mt-2 block text-small font-semibold">Amount</label>
+    <div class="mt-1.5 flex h-14 items-center rounded-md border-[1.5px] border-line bg-surface px-4"><span class="font-bold text-ink-3">KES</span><span class="ml-2 text-[22px] font-extrabold">2,000</span><span class="ml-auto rounded-full bg-sunken px-3 py-1 text-caption font-bold text-brand-600">Max</span></div>
+    <p class="mt-2 text-caption text-ink-3">Min KES 10 · up to KES [limit] at once · KES [left] left today</p>
+    <div class="mt-3 flex justify-between rounded-md bg-sunken px-3 py-2 text-small"><span class="text-ink-2">Fee <b class="text-ink">[TBC]</b></span><span class="text-ink-2">You'll receive <b class="text-ink">KES 2,000</b></span></div>
+    <button class="mt-4 h-14 w-full rounded-md bg-brand-700 text-[17px] font-bold text-white shadow-e2">Continue</button>
+  </div>
+</div>
+</figure>
+
+<figure>
+<figcaption class="mb-3 font-bold">5 · Confirm with passcode</figcaption>
+<div id="j7-05-passcode" class="relative h-[844px] w-[390px] overflow-hidden rounded-[36px] bg-canvas shadow-e3">
+  <!--STATUS--><div class="px-4 pt-3"><!--CARD:shown--></div>
+  <div class="absolute inset-0 bg-ink/40"></div>
+  <div class="absolute inset-x-0 bottom-0 rounded-t-xl bg-surface px-5 pb-6 pt-3 shadow-e3">
+    <div class="mx-auto h-1 w-9 rounded-full bg-line"></div>
+    <div class="mt-4 rounded-lg bg-sunken p-4 text-small">
+      <div class="flex justify-between"><span class="text-ink-3">Withdraw</span><b class="text-heading">KES 2,000</b></div>
+      <div class="mt-1 flex justify-between"><span class="text-ink-3">To</span><b>Partner Bank · •••• 6789</b></div>
+      <div class="mt-1 flex justify-between"><span class="text-ink-3">Arrives</span><b>[TBC by bank]</b></div>
+    </div>
+    <p class="mt-5 text-center font-bold">Enter your passcode to withdraw KES 2,000</p>
+    <div class="mt-4 flex justify-center gap-5"><span class="h-4 w-4 rounded-full bg-brand-700"></span><span class="h-4 w-4 rounded-full bg-brand-700"></span><span class="h-4 w-4 rounded-full border-2" style="border-color:rgb(var(--n-300))"></span><span class="h-4 w-4 rounded-full border-2" style="border-color:rgb(var(--n-300))"></span></div>
+    <div class="mt-4 grid grid-cols-3 gap-y-1 px-6 text-[24px] font-bold">
+      <button class="h-14">1</button><button class="h-14">2</button><button class="h-14">3</button><button class="h-14">4</button><button class="h-14">5</button><button class="h-14">6</button><button class="h-14">7</button><button class="h-14">8</button><button class="h-14">9</button>
+      <button class="grid h-14 place-items-center text-brand-600" aria-label="Use fingerprint"><i data-i="fingerprint" class="h-7 w-7"></i></button><button class="h-14">0</button><button class="grid h-14 place-items-center text-ink-2"><i data-i="delete" class="h-7 w-7"></i></button>
+    </div>
+  </div>
+</div>
+</figure>
+
+<figure>
+<figcaption class="mb-3 font-bold">6 · Pending (money on hold)</figcaption>
+<div id="j7-06-pending" class="relative h-[844px] w-[390px] overflow-hidden rounded-[36px] bg-canvas shadow-e3">
+  <!--STATUS-->
+  <div class="px-5 pt-16 text-center">
+    <span class="relative mx-auto grid h-24 w-24 place-items-center rounded-full bg-gold-50 text-gold-800"><span class="absolute inset-0 animate-ping rounded-full bg-gold-400/20"></span><i data-i="clock" class="h-11 w-11"></i></span>
+    <p class="mt-6 text-title">Sending KES 2,000 to your bank…</p>
+    <p class="mx-auto mt-2 max-w-[300px] text-ink-2">KES 2,000 is on hold in your wallet until the bank confirms. You can close this; we'll notify you.</p>
+    <div class="mx-auto mt-6 max-w-[320px] divide-y divide-line rounded-lg bg-surface text-left text-small shadow-e1">
+      <div class="flex justify-between px-4 py-3"><span class="text-ink-3">Available now</span><b>KES 10,500</b></div>
+      <div class="flex justify-between px-4 py-3"><span class="text-ink-3">On hold</span><b class="text-gold-800">KES 2,000</b></div>
+    </div>
+  </div>
+  <div class="absolute inset-x-0 bottom-0 px-5 pb-8"><button class="h-14 w-full rounded-md bg-surface font-bold shadow-e1">Close</button></div>
+</div>
+</figure>
+
+<figure>
+<figcaption class="mb-3 font-bold">7 · Sent (receipt)</figcaption>
+<div id="j7-07-success" class="relative h-[844px] w-[390px] overflow-hidden rounded-[36px] bg-canvas shadow-e3">
+  <!--STATUS-->
+  <div class="px-5 pt-14 text-center">
+    <span class="mx-auto grid h-24 w-24 place-items-center rounded-full bg-pos-500 text-white shadow-e2"><i data-i="check" class="h-12 w-12"></i></span>
+    <p class="mt-6 text-money-lg">KES 300</p>
+    <p class="mt-1 text-heading">sent to your M-Pesa</p>
+    <div class="mx-auto mt-6 max-w-[330px] divide-y divide-line rounded-lg bg-surface text-left text-small shadow-e1">
+      <div class="flex justify-between px-4 py-3"><span class="text-ink-3">To</span><b>M-Pesa 0712 ••• 678</b></div>
+      <div class="flex justify-between px-4 py-3"><span class="text-ink-3">M-Pesa receipt</span><b>TL9X2K7QWE</b></div>
+      <div class="flex justify-between px-4 py-3"><span class="text-ink-3">Reference</span><b>WP-WD-8K2Q9</b></div>
+      <div class="flex justify-between px-4 py-3"><span class="text-ink-3">When</span><b>13 Dec, 10:42</b></div>
+      <div class="flex justify-between px-4 py-3"><span class="text-ink-3">Fee</span><b>[TBC]</b></div>
+      <div class="flex justify-between px-4 py-3"><span class="text-ink-3">New balance</span><b>KES 12,200</b></div>
+    </div>
+  </div>
+  <div class="absolute inset-x-0 bottom-0 space-y-2 px-5 pb-8"><button class="h-14 w-full rounded-md bg-brand-700 text-[17px] font-bold text-white shadow-e2">Done</button><button class="h-12 w-full font-bold text-brand-600">Share receipt</button></div>
+</div>
+</figure>
+
+<figure>
+<figcaption class="mb-3 font-bold">8 · Failed (money returned)</figcaption>
+<div id="j7-08-failed" class="relative h-[844px] w-[390px] overflow-hidden rounded-[36px] bg-canvas shadow-e3">
+  <!--STATUS-->
+  <div class="px-5 pt-16 text-center">
+    <span class="mx-auto grid h-24 w-24 place-items-center rounded-full bg-neg-50 text-neg-700"><i data-i="circle-x" class="h-12 w-12"></i></span>
+    <p class="mt-6 text-title">Withdrawal didn't go through</p>
+    <p class="mx-auto mt-2 max-w-[300px] text-ink-2">M-Pesa couldn't complete the payment: the receiving number isn't active.</p>
+    <p class="mx-auto mt-5 flex w-fit items-center gap-2 rounded-full bg-pos-50 px-4 py-2 text-small font-semibold text-pos-700"><i data-i="shield-check" class="h-4 w-4"></i>KES 300 is back in your wallet</p>
+  </div>
+  <div class="absolute inset-x-0 bottom-0 space-y-2 px-5 pb-8"><button class="h-14 w-full rounded-md bg-brand-700 text-[17px] font-bold text-white shadow-e2">Try again</button><button class="h-12 w-full font-bold text-brand-600">Contact support</button></div>
+</div>
+</figure>
+
+</div>
+</body>
+</html>

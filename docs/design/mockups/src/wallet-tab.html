@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wallet tab — WalletPro Lumina mock-up</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="mockups.css">
+</head>
+<body>
+<div class="min-h-screen lg:flex">
+<!--SIDEBAR:Wallet-->
+  <main class="flex-1 pb-24 lg:pb-10">
+    <header class="px-4 pt-6 lg:px-10 lg:pt-8"><h1 class="text-title">Wallet</h1></header>
+    <div class="mx-auto mt-4 grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-6 px-4 lg:mt-6 lg:grid-cols-[minmax(0,440px)_1fr] lg:gap-10 lg:px-10">
+      <div class="space-y-4">
+        <!--CARD:shown-->
+        <div class="grid grid-cols-2 gap-3">
+          <button class="flex h-12 items-center justify-center gap-2 rounded-md bg-brand-700 font-bold text-white shadow-e2"><i data-i="plus"></i>Add money</button>
+          <button class="flex h-12 items-center justify-center gap-2 rounded-md bg-surface font-bold shadow-e1"><i data-i="arrow-up-right"></i>Withdraw</button>
+        </div>
+        <a class="flex items-center gap-2 rounded-md bg-gold-50 px-4 py-3 text-small text-gold-800"><i data-i="clock" class="h-4 w-4 shrink-0"></i><span class="flex-1"><b>KES 2,000 on hold</b> · withdrawal to bank in progress</span><i data-i="chevron-right" class="h-4 w-4"></i></a>
+        <section class="divide-y divide-line rounded-lg bg-surface shadow-e1">
+          <div class="flex min-h-14 items-center gap-3 px-4 py-3">
+            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-600"><i data-i="hash"></i></span>
+            <div class="min-w-0 flex-1"><p class="text-caption text-ink-3">Wallet number</p><p class="font-bold tracking-wider">2048 1937 4821</p></div>
+            <button class="h-11 rounded-md bg-sunken px-3 text-small font-bold">Copy</button>
+          </div>
+          <a class="flex min-h-14 items-center gap-3 px-4 py-3">
+            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gold-50 text-gold-800"><i data-i="hand-coins"></i></span>
+            <div class="min-w-0 flex-1"><p class="font-bold">Loans</p><p class="truncate text-caption text-ink-3">You owe KES 10,352.91 · next KES 1,725.48 on 9 Jan</p></div>
+            <i data-i="chevron-right" class="h-5 w-5 text-ink-3"></i>
+          </a>
+        </section>
+      </div>
+
+      <section>
+        <div class="flex items-center justify-between"><h2 class="text-heading">Transactions</h2><a class="flex h-12 items-center gap-1.5 px-2 text-small font-bold text-brand-600"><i data-i="download" class="h-4 w-4"></i>Statement</a></div>
+        <div class="mt-1 flex items-center gap-2 overflow-x-auto pb-1 text-small font-semibold">
+          <span class="flex h-10 shrink-0 items-center rounded-full bg-brand-800 px-4 text-white">All</span>
+          <span class="flex h-10 shrink-0 items-center rounded-full bg-surface px-4 text-ink-2 shadow-e1">Money in</span>
+          <span class="flex h-10 shrink-0 items-center rounded-full bg-surface px-4 text-ink-2 shadow-e1">Money out</span>
+          <span class="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-surface px-4 text-ink-2 shadow-e1"><i data-i="calendar" class="h-4 w-4"></i>Dec 2026<i data-i="chevron-down" class="h-4 w-4"></i></span>
+        </div>
+        <div class="mt-3 rounded-lg bg-surface shadow-e1">
+          <p class="px-4 pt-4 text-caption text-ink-3">Today, 13 Dec</p>
+          <ul class="divide-y divide-line">
+            <li class="flex items-center gap-3 px-4 py-3.5"><span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-pos-50 text-pos-700"><i data-i="arrow-down-left"></i></span><div class="min-w-0 flex-1"><p class="truncate font-semibold">M-Pesa deposit</p><p class="truncate text-caption text-ink-3">TL7Q2XW4PA · 09:12</p></div><p class="shrink-0 font-bold text-pos-700">+KES 5,000</p></li>
+            <li class="flex items-center gap-3 px-4 py-3.5"><span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-600"><i data-i="users"></i></span><div class="min-w-0 flex-1"><p class="truncate font-semibold">Umoja Women Chama</p><p class="truncate text-caption text-ink-3">Contribution · 08:40</p></div><p class="shrink-0 font-bold">−KES 5,000</p></li>
+            <li class="flex items-center gap-3 px-4 py-3.5"><span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gold-50 text-gold-800"><i data-i="landmark"></i></span><div class="min-w-0 flex-1"><p class="truncate font-semibold">Withdrawal to bank</p><p class="truncate text-caption text-ink-3"><span class="font-bold text-gold-800">Pending</span> · 08:15</p></div><p class="shrink-0 font-bold text-ink-3">−KES 2,000</p></li>
+          </ul>
+          <p class="px-4 pt-2 text-caption text-ink-3">Wed 10 Dec</p>
+          <ul class="divide-y divide-line">
+            <li class="flex items-center gap-3 px-4 py-3.5"><span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-pos-50 text-pos-700"><i data-i="landmark"></i></span><div class="min-w-0 flex-1"><p class="truncate font-semibold">Bank deposit</p><p class="truncate text-caption text-ink-3">Ref 2048 1937 4821 · 14:02</p></div><p class="shrink-0 font-bold text-pos-700">+KES 20,000</p></li>
+            <li class="flex items-center gap-3 px-4 py-3.5"><span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-neg-50 text-neg-700"><i data-i="arrow-up-right"></i></span><div class="min-w-0 flex-1"><p class="truncate font-semibold">Withdrawal to M-Pesa</p><p class="truncate text-caption"><span class="font-bold text-neg-700">Failed · money returned</span> <span class="text-ink-3">· 11:30</span></p></div><p class="shrink-0 font-bold text-ink-3 line-through">KES 300</p></li>
+          </ul>
+          <div class="p-3"><button class="h-12 w-full rounded-md bg-sunken font-bold">Load more</button></div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+<!--NAV:Wallet-->
+</body>
+</html>

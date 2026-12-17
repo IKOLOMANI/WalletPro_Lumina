@@ -160,6 +160,25 @@ States: default · hover (−6% lightness) · pressed (scale .98) · focus (2 px
 ### Money amount
 `<Money value cents size="xl|lg|md" sign? />`. "KES" in the same weight, a thin space before the number. `xl` 40 px only in heroes; `lg` 28 px in cards; `md` 16 px bold in lists. In lists right-aligned, colour `pos-700` for money in, `ink` for money out, `ink-3` for pending. Never truncate an amount; truncate the title instead.
 
+### Wallet card (SCRUM-104)
+The member's own money, styled like a debit card. It's the hero on Home and at the top of the Wallet tab. Mock-up: `mockups/wallet-home.html` (screenshots `wallet-home-m/-s/-d.png`); built by `walletCard()` in `mockups/build.js`.
+
+- **Shape:** aspect ratio **1.586 : 1** (ID-1 card); full width on mobile (328 × 207 px at 360), max **440 px** wide on desktop. Radius 20 px, `shadow-e3`.
+- **Surface:** a gradient from `brand-700` (top-left) through `brand-800` to `brand-950` (bottom-right), a soft `white/10` glow top-left, and a pattern of 4 thin concentric **gold-400 / 20%** rings coming in from the bottom-right (the Lumina sun). No photos, no noise.
+- **Content** (p 20 px, `justify-between`, top to bottom):
+  1. **Mark:** 28 px gold tile with the sun + "WalletPro **Lumina**" (15 px, 800/500). Right: a "My wallet" pill (`white/10`, caption, `brand-100`). **This pill becomes the wallet switcher** ("My wallet ▾") when SCRUM-102 ships: same position, add a chevron and a 48 px target.
+  2. **Chip mark:** 40 × 30 px, rounded 7 px, `gold-300 → gold-500` gradient with fine `brand-950/30` contact lines. Decorative (`aria-hidden`); it's a generic chip, not any network's.
+  3. **Balance:** label "Balance" (caption, `brand-200`), then the amount in **30 px / 800 white**, tabular. Right: a **show/hide eye**, a 44 px circle `white/10` with `eye-off` (shown) / `eye` (hidden), `aria-label` "Hide balance" / "Show balance" and `aria-pressed`.
+  4. **Holder and number:** the holder's name in **capitals** with 0.12 em tracking (13 px, 600, `brand-100`). Right: the masked wallet number "•••• 4821" (last 4 digits, same style).
+- **When money is on hold** (a withdrawal in progress; SCRUM-104 AT5 "the available balance drops at once"): the big number is the **available** amount (what the member can actually use), the label changes from "Balance" to "**Available**", and a caption under the number reads "**KES 300 on hold**" (13 px, `gold-300`; 8.4:1 on `brand-800`). Example: KES 8,000 in total with KES 300 held shows **KES 7,700**, "KES 300 on hold". When the hold ends the label returns to "Balance". Same on Home and the Wallet tab; the Wallet tab also shows the on-hold chip.
+- **Hidden balance:** the amount becomes "KES ••••••" and is remembered per device (`localStorage`; default: shown). The masked number stays.
+- **Actions under the card** (not on it): a two-column row with **Add money** (`primary`, plus icon) and **Withdraw** (`secondary`, arrow-up-right), each 48 px.
+- **Loading:** a card-shaped skeleton (same ratio and radius) in `brand-800` with two `white/10` shimmer bars where the balance and name sit. The action buttons render disabled.
+- **Error:** same card shape. Line 1 "We couldn't load your wallet" (white, 16/700), line 2 the reason (`brand-200`), and **Try again** as a white 44 px button. **Never show KES 0 on an error.**
+- **Not verified:** the card shows the balance, but Add money and Withdraw are disabled, with the helper line "Finish verifying your identity to add or withdraw money" linking to `/verify`.
+- **Contrast (checked):** white 10.8:1 on `brand-700` (lightest corner); `brand-200` labels 6.1:1; `brand-100` name and number 8.3:1; `brand-950` on the gold tile 10.2:1. All pass WCAG AA.
+- **Must not:** use Visa, Mastercard or any bank's logo, colours or card-number style (no 16-digit number, no expiry, no CVV, no contactless symbol, no network marks). It's a **wallet** card, not a payment card.
+
 ### Hero card
 Indigo-800, radius `xl`, `shadow-e3`, one soft `brand-500/50` blur glow top-right. Contents: label (`text-small brand-200`) → amount (`money-xl`) → one supporting line or breakdown → up to two buttons (`accent` + `on-dark`). One per screen.
 
@@ -211,7 +230,7 @@ Card with `neg-50` icon circle, "We couldn't load this page", one-line reason, `
 
 ### Navigation
 Header icon buttons (bell, avatar, back, `⋮`) are 48 × 48 px. Tabs are 48 px tall.
-Mobile: top area belongs to the page (greeting or back + title + `⋮`); bottom nav **4 items**: Home · Groups · Approvals · Money (Savings + Loans + Wallet). Active item: indigo-100 pill behind the icon, indigo-700 label. Badge: gold pill.
+Mobile: top area belongs to the page (greeting or back + title + `⋮`); bottom nav **4 items**: Home · Groups · Approvals · **Wallet** (owner, 13 Dec: no personal savings; the Wallet tab holds the wallet card, transactions and Loans). Active item: indigo-100 pill behind the icon, indigo-700 label. Badge: gold pill.
 Desktop: indigo-900 sidebar with gold logo tile, 48 px items, active `bg-white/10`; user card at the bottom; notifications bell top-right of content. Ops users get an extra "Operations" item under a divider. Demo button: bottom-left inside the sidebar on desktop, inside the profile sheet on mobile (not floating over content).
 
 ## 5. Accessibility checklist (applies to every component)

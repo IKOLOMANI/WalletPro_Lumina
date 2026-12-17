@@ -30,3 +30,41 @@ Mobile: bottom sheet, max height 90%, pinned action. Desktop: centred dialog 480
 - C4 Each outcome (success, cancel, insufficient, timeout) has its own message and a next action; "No money was taken" appears on every failure.
 - C5 The demo phone never appears when `DEMO_MODE` is off.
 - C6 Screen-reader users hear the waiting and result messages (aria-live).
+
+
+---
+
+## Update (SCRUM-102 follow-up): pay from My wallet or M-Pesa
+
+Members now hold money in **My wallet** (and, with several wallets, in named wallets). The Contribute sheet lets them pay from a wallet **or** straight from M-Pesa. Same sheet, one new row.
+
+### Amount step (the sheet in "1. Amount sheet" above, plus this)
+- After the amount and chips, a **Pay with** group of two 56 px radio rows:
+  1. **My wallet**: caption "Main · **KES 12,500** available". With several wallets, the row opens the wallet picker (a sheet listing each wallet with its balance, as in the switcher), and the caption names the chosen one: "School fees · KES 2,000 available".
+  2. **M-Pesa**: caption "Prompt to **0712 345 678**".
+- **Default:** My wallet (Main) when its available balance covers the amount; otherwise M-Pesa. Changing the amount re-checks this, but never changes a choice the member made by hand.
+- **Not enough in the wallet:** the wallet row is disabled with the caption "You have KES 1,200. **Add money**" (the link opens Add money). It never allows an overdraft. Money on hold doesn't count (use *available*).
+- **The button follows the choice:**
+  - Wallet: `primary lg` "**Pay KES 5,000 from My wallet**" (indigo).
+  - M-Pesa: `mpesa lg` "**Pay KES 5,000 with M-Pesa**" (green). Green stays M-Pesa-only.
+
+### Paying from a wallet
+- Opens the **passcode keypad sheet** ("Enter your passcode to pay KES 5,000 to Umoja Women Chama"), or biometrics if on. (No M-Pesa PIN is involved, so we confirm it's the member.)
+- Result (instant, no waiting state):
+  - **Paid:** a green check, "**KES 5,000 paid to Umoja Women Chama**", "From Main wallet · new balance KES 7,500", a reference and the time, **Done**. Every member gets the usual SMS and notification, and it counts towards "X of Y paid" (`payment-status.md`).
+  - **Failed** (for example, the balance changed): "Payment didn't go through. No money was taken." with the reason and **Try again** / **Pay with M-Pesa instead**.
+- Double taps and retries are safe: one payment per tap (idempotency key).
+
+### Rules
+- Only the member's own wallets can pay; never another member's.
+- **Pots:** the same "Pay with" row appears on the pot contribution sheet.
+- Peer **Send money** (`send-money.md`) already has the same "From" choice; keep the wording and the wallet picker identical.
+
+### API needs
+- `POST /api/groups/:id/contributions` accepts `{ amount, potId?, source: 'wallet', walletId, passcode, clientRef }` for a wallet payment (built this way), or `{ amount, potId? }` for an M-Pesa prompt. A wallet source posts a ledger transfer (member wallet → group wallet) with `post()`, requires passcode confirmation, and checks the *available* balance.
+
+### Acceptance checks
+- CW1 With enough balance, Contribute defaults to My wallet. With too little, the wallet row is disabled with the shortfall and an Add money link.
+- CW2 The button label and colour follow the choice (indigo for wallet, green for M-Pesa). Green is never used for a wallet payment.
+- CW3 A wallet payment needs the passcode (or biometrics), lands instantly, shows the receipt, reduces that wallet's balance by exactly the amount, and counts towards "X of Y paid".
+- CW4 A failed wallet payment says "No money was taken" and offers Try again and Pay with M-Pesa instead.
