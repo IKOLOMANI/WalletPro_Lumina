@@ -223,7 +223,7 @@ function DemoBankCredit({ reference }: { reference: string }) {
 // ================================================================ Withdraw (wallet.md §3)
 
 /** 4 dots over a numeric input. [dedupe] Merge with Auth's PinDots once #34 lands. */
-function PasscodeField({ value, onChange, error }: { value: string; onChange: (v: string) => void; error?: string | null }) {
+export function PasscodeField({ value, onChange, error }: { value: string; onChange: (v: string) => void; error?: string | null }) {
   return (
     <Field label="Passcode" error={error} hint="The 4 numbers you sign in with. Not your M-Pesa PIN.">
       {(id, aria) => (
