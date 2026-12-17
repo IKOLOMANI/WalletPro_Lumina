@@ -1,18 +1,19 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { ArrowDownLeft, ArrowUpRight, CalendarDays, ChevronDown, ChevronRight, Copy, Download, HandCoins, LifeBuoy, ReceiptText } from 'lucide-react';
+import { ArrowDownLeft, ArrowDownUp, ArrowUpRight, CalendarDays, ChevronDown, ChevronRight, Copy, Download, HandCoins, LifeBuoy, Pencil, ReceiptText, Wallet as WalletIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { get } from '@/lib/api';
 import { date, dayLabel, kes, time } from '@/lib/format';
 import { useClock, useToast } from '@/lib/hooks';
-import { useWallet, type WalletTxn, type Withdrawal } from '@/lib/wallet';
+import { useSelectedWalletId, useWallet, useWallets, walletQuery, type WalletTxn, type Withdrawal } from '@/lib/wallet';
 import { WalletHero } from '@/components/WalletCard';
 import { AddMoneySheet, WithdrawalStatusSheet, WithdrawSheet } from '@/components/WalletSheets';
+import { EditWalletSheet, MoveSheet } from '@/components/WalletManage';
 import { Badge, Button, Card, EmptyState, ErrorState, ListIcon, Money, Sheet, Skeleton, cx } from '@/components/ui';
 
 // Wallet tab (SCRUM-104): design screens/wallet.md, mock-up mockups/wallet-tab.html.
 
-type Sheets = { kind: 'add' } | { kind: 'withdraw' } | { kind: 'withdrawal'; w: Withdrawal } | { kind: 'txn'; t: WalletTxn } | null;
+type Sheets = { kind: 'add' } | { kind: 'move' } | { kind: 'edit' } | { kind: 'withdraw' } | { kind: 'withdrawal'; w: Withdrawal } | { kind: 'txn'; t: WalletTxn } | null;
 
 export default function WalletPage() {
   const [sheet, setSheet] = useState<Sheets>(null);
@@ -24,12 +25,14 @@ export default function WalletPage() {
         <div className="space-y-4">
           <WalletHero onAdd={() => setSheet({ kind: 'add' })} onWithdraw={() => setSheet({ kind: 'withdraw' })} />
           <OnHold onOpen={(w) => setSheet({ kind: 'withdrawal', w })} />
-          <WalletDetails />
+          <WalletDetails onMove={() => setSheet({ kind: 'move' })} onEdit={() => setSheet({ kind: 'edit' })} />
         </div>
         <Transactions onOpen={(t) => setSheet({ kind: 'txn', t })} onAdd={() => setSheet({ kind: 'add' })} />
       </div>
       <AddMoneySheet open={sheet?.kind === 'add'} onClose={() => setSheet(null)} />
       <WithdrawSheet open={sheet?.kind === 'withdraw'} onClose={() => setSheet(null)} />
+      <MoveSheet open={sheet?.kind === 'move'} onClose={() => setSheet(null)} />
+      <EditSelectedWallet open={sheet?.kind === 'edit'} onClose={() => setSheet(null)} />
       <WithdrawalStatusSheet withdrawal={sheet?.kind === 'withdrawal' ? sheet.w : null} onClose={() => setSheet(null)} />
       <TxnSheet txn={sheet?.kind === 'txn' ? sheet.t : null} onClose={() => setSheet(null)} />
     </div>
@@ -61,9 +64,10 @@ export function groupedNumber(n: string) {
 type LoanItem = { loan: { id: string; status: string }; schedule: { due_date: string; total_due: number; total_paid: number }[] };
 
 /** Wallet number (+ Copy) and the Loans row, which keeps Loans one tap away (WL7). */
-function WalletDetails() {
+function WalletDetails({ onMove, onEdit }: { onMove: () => void; onEdit: () => void }) {
   const toast = useToast();
   const wallet = useWallet();
+  const all = useWallets();
   const loans = useQuery<{ items: LoanItem[] }>({ queryKey: ['loans'], queryFn: () => get('/api/loans') });
   const number = wallet.data?.number;
   const copy = async () => {
@@ -91,6 +95,32 @@ function WalletDetails() {
             </div>
             <Button size="sm" variant="ghost" onClick={copy} aria-label="Copy wallet number"><Copy className="h-4 w-4" aria-hidden /> Copy</Button>
           </div>
+        )}
+        {all.data && (
+          <>
+            <Link to="/wallets" className="flex min-h-14 items-center gap-3 px-4 py-3 hover:bg-sunken/60">
+              <ListIcon><WalletIcon aria-hidden /></ListIcon>
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold">My wallets</span>
+                <span className="block truncate text-caption text-ink-3">{all.data.wallets.length} {all.data.wallets.length === 1 ? 'wallet' : 'wallets'} · Total {kes(all.data.total, { decimals: all.data.total % 100 !== 0 })}</span>
+              </span>
+              <ChevronRight className="h-5 w-5 text-ink-3" aria-hidden />
+            </Link>
+            {all.data.wallets.length > 1 && (
+              <button type="button" onClick={onMove} className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left hover:bg-sunken/60">
+                <ListIcon><ArrowDownUp aria-hidden /></ListIcon>
+                <span className="min-w-0 flex-1"><span className="block font-semibold">Move money</span><span className="block truncate text-caption text-ink-3">Between your own wallets, free and instant</span></span>
+                <ChevronRight className="h-5 w-5 text-ink-3" aria-hidden />
+              </button>
+            )}
+            {all.data.wallets.find((w) => w.id === wallet.data?.id && !w.isMain) && (
+              <button type="button" onClick={onEdit} className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left hover:bg-sunken/60">
+                <ListIcon><Pencil aria-hidden /></ListIcon>
+                <span className="min-w-0 flex-1"><span className="block font-semibold">Edit this wallet</span><span className="block truncate text-caption text-ink-3">Rename, colour, target or close</span></span>
+                <ChevronRight className="h-5 w-5 text-ink-3" aria-hidden />
+              </button>
+            )}
+          </>
         )}
         {loans.isError ? (
           <div className="flex min-h-14 items-center gap-3 px-4 py-3 text-small">
@@ -164,13 +194,15 @@ function Transactions({ onOpen, onAdd }: { onOpen: (t: WalletTxn) => void; onAdd
   const [dir, setDir] = useState<Dir>('all');
   const [month, setMonth] = useState<string | null>(null);
   const [sheet, setSheet] = useState<'month' | 'statement' | null>(null);
+  const walletId = useSelectedWalletId();
   const tx = useInfiniteQuery({
-    queryKey: ['wallet-tx', dir, month],
+    queryKey: ['wallet-tx', walletId ?? 'main', dir, month],
     initialPageParam: '',
     queryFn: ({ pageParam }) => {
       const p = new URLSearchParams();
       if (dir !== 'all') p.set('direction', dir);
       if (month) p.set('month', month);
+      if (walletId) p.set('walletId', walletId);
       if (pageParam) p.set('before', pageParam);
       const qs = p.toString();
       return get<{ items: WalletTxn[]; nextCursor?: string | null }>(`/api/wallet/transactions${qs ? `?${qs}` : ''}`);
@@ -276,7 +308,8 @@ function MonthSheet({ open, value, months, onPick, onClose }: { open: boolean; v
 
 function StatementSheet({ open, months, initial, onClose }: { open: boolean; months: string[]; initial: string; onClose: () => void }) {
   const [month, setMonth] = useState(initial);
-  const href = (format: 'pdf' | 'csv') => `/api/wallet/statement?month=${month}&format=${format}`;
+  const walletId = useSelectedWalletId();
+  const href = (format: 'pdf' | 'csv') => `/api/wallet/statement?month=${month}&format=${format}${walletId ? `&${walletQuery(walletId)}` : ''}`;
   const link = 'inline-flex h-control-lg items-center justify-center gap-2 rounded-md px-5 font-bold';
   return (
     <Sheet open={open} onClose={onClose} title="Statement" caption="My wallet">
@@ -320,4 +353,11 @@ function TxnSheet({ txn, onClose }: { txn: WalletTxn | null; onClose: () => void
       </p>
     </Sheet>
   );
+}
+
+/** The Edit sheet for whichever wallet is showing on the tab. */
+function EditSelectedWallet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const wallet = useWallet();
+  const all = useWallets();
+  return <EditWalletSheet open={open} wallet={all.data?.wallets.find((w) => w.id === wallet.data?.id) ?? null} onClose={onClose} />;
 }

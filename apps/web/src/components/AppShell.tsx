@@ -43,7 +43,7 @@ const NAV = [
 
 /** Wallet covers My wallet and Loans, and their detail pages. */
 function isActive(to: string, pathname: string) {
-  if (to === '/wallet') return /^\/(wallet|money|savings|loans)(\/|$)/.test(pathname);
+  if (to === '/wallet') return /^\/(wallets?|money|savings|loans)(\/|$)/.test(pathname);
   if (to === '/') return pathname === '/';
   return pathname === to || pathname.startsWith(`${to}/`);
 }
