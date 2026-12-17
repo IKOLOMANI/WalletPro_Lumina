@@ -1,4 +1,6 @@
 import { LOAN_STATUS } from '@/lib/labels';
+import { PeerLoans } from './P2p';
+import { useP2pEnabled } from '@/lib/p2p';
 import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, ArrowLeft, Check, CheckCircle2, ChevronRight, HandCoins, Minus, Plus, X, XCircle } from 'lucide-react';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
@@ -61,6 +63,7 @@ function LoanCard({ d }: { d: LoanRow }) {
 export function LoansPage({ embedded }: { embedded?: boolean } = {}) {
   const { data, isPending, isError, error, refetch, isFetching } = useQuery<{ items: LoanRow[] }>({ queryKey: ['loans'], queryFn: () => get('/api/loans') });
   const groups = useQuery<{ groups: { id: string; name: string; status: string }[] }>({ queryKey: ['groups'], queryFn: () => get('/api/groups') });
+  const p2p = useP2pEnabled();
   const [repay, setRepay] = useState<LoanRow | null>(null);
   const [checkout, setCheckout] = useState<Checkout | null>(null);
   const activeGroups = groups.data?.groups.filter((g) => g.status === 'active') ?? [];
@@ -102,6 +105,7 @@ export function LoansPage({ embedded }: { embedded?: boolean } = {}) {
           </Card>
         )}
       </div>
+      <PeerLoans enabled={p2p} />
       {!!activeGroups.length && (
         <section className="mt-6">
           <h2 className="mb-2 text-heading">Borrow from</h2>

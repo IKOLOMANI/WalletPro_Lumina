@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowDownLeft, Bell, CalendarClock, ChevronRight, Clock, Hand, IdCard, Mail, Plus, Users, Vote } from 'lucide-react';
+import { useP2pEnabled, useP2pOffers } from '@/lib/p2p';
+import { ArrowDownLeft, Bell, CalendarClock, ChevronRight, Clock, Hand, HandCoins, IdCard, Mail, Plus, Users, Vote } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import DemoPanel from '@/components/DemoPanel';
@@ -83,6 +84,8 @@ const shortGroup = (name: string) => name.split(' ')[0];
 /** The one thing that needs me, highest priority first (home.md §3). */
 function NeedsYou({ approvals, loans, kyc }: { approvals: Approval[]; loans: LoanItem[]; kyc: string | undefined }) {
   const { now } = useClock();
+  const p2p = useP2pEnabled();
+  const offers = useP2pOffers('borrower', 'offered', p2p).data?.offers ?? [];
   if (approvals.length) {
     const a = approvals[0]!;
     const more = approvals.length - 1;
@@ -95,6 +98,10 @@ function NeedsYou({ approvals, loans, kyc }: { approvals: Approval[]; loans: Loa
         caption={`${kes(a.amount)} ${what} · ${shortGroup(a.group_name)}${more ? ` · and ${more} more` : ''}`}
       />
     );
+  }
+  if (offers.length) {
+    const o = offers[0]!;
+    return <NeedsYouCard to={`/p2p/offers/${o.id}`} icon={<HandCoins aria-hidden />} title="Loan offer" caption={`${o.lender.name} offered you ${kes(o.amount)}${offers.length > 1 ? ` · and ${offers.length - 1} more` : ''}`} />;
   }
   const soon = now.getTime() + 7 * 86400000;
   for (const l of loans) {
