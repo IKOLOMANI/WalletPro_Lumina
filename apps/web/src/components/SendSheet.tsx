@@ -172,14 +172,15 @@ export function SendSheet({ open, onClose }: { open: boolean; onClose: () => voi
                 ))}
               </div>
               {purpose === 'pot' && (
-                <Field label="Which pot?">
-                  {(id, aria) => (
-                    <select {...aria} id={id} value={potId} onChange={(e) => setPotId(e.target.value)} className="min-h-12 w-full rounded-md border-[1.5px] border-line bg-surface px-4 text-body">
-                      <option value="">Choose a pot…</option>
-                      {detail.data?.pots.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-                    </select>
-                  )}
-                </Field>
+                <div role="radiogroup" aria-label="Which pot?" className="space-y-2">
+                  <p className="text-small font-semibold text-ink-2">Which pot?</p>
+                  {detail.data?.pots.map((pt) => (
+                    <button key={pt.id} type="button" role="radio" aria-checked={potId === pt.id} onClick={() => setPotId(pt.id)} className={cx('flex min-h-14 w-full items-center gap-3 rounded-md px-3 text-left font-semibold ring-1', potId === pt.id ? 'bg-brand-50 ring-brand-600' : 'bg-surface ring-line')}>
+                      <span className="min-w-0 flex-1 truncate">{pt.name}</span>
+                      <span className={cx('grid h-6 w-6 shrink-0 place-items-center rounded-full border-2', potId === pt.id ? 'border-brand-700 bg-brand-700 text-white' : 'border-n-300')} aria-hidden>{potId === pt.id && <Check className="h-4 w-4" strokeWidth={3} />}</span>
+                    </button>
+                  ))}
+                </div>
               )}
               <Button block size="lg" disabled={purpose === 'pot' && !potId} onClick={goAmount}>Continue</Button>
             </div>
@@ -245,7 +246,7 @@ export function SendSheet({ open, onClose }: { open: boolean; onClose: () => voi
             <Row k="Fee"><span className="font-semibold">Free</span></Row>
             {note.trim() && <Row k="Note"><span>{note.trim()}</span></Row>}
           </dl>
-          {person && !(recent.data?.people ?? []).some((p) => p.id === person.id) && <p className="rounded-md bg-gold-50 px-4 py-3 text-small text-gold-800">First time sending to this person. Check the name is right.</p>}
+          {person && recent.isSuccess && !recent.data.people.some((p) => p.id === person.id) && <p className="rounded-md bg-gold-50 px-4 py-3 text-small text-gold-800">First time sending to this person. Check the name is right.</p>}
           <p className="text-caption text-ink-3">Check the name before you send. If you made a mistake, contact support.</p>
           <Button block size="lg" onClick={() => { setPasscode(''); setPassErr(null); setStep('passcode'); }}>Send {money(cents)}</Button>
           <Button variant="ghost" block onClick={() => setStep('amount')}>Back</Button>
