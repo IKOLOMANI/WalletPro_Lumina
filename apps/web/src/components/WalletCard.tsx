@@ -1,4 +1,4 @@
-import { ArrowUpRight, ChevronDown, Eye, EyeOff, Plus, Sun } from 'lucide-react';
+import { ArrowUpRight, ChevronDown, Eye, EyeOff, Plus, Send, Sun } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError } from '@/lib/api';
@@ -7,6 +7,7 @@ import { useMe } from '@/lib/hooks';
 import { useWallet, useWallets, type Wallet } from '@/lib/wallet';
 import { Button, cx } from '@/components/ui';
 import { Dot, NewWalletSheet, SwitcherSheet } from '@/components/WalletManage';
+import { SendSheet } from '@/components/SendSheet';
 
 // Wallet card (SCRUM-104): design system.md → "Wallet card", mock-up mockups/wallet-home.html.
 // A wallet card, not a payment card: no network or bank marks, no 16-digit number, expiry or CVV.
@@ -147,7 +148,7 @@ export function WalletHero({ onAdd, onWithdraw }: { onAdd: () => void; onWithdra
   const { data: me } = useMe();
   const wallet = useWallet();
   const all = useWallets();
-  const [sheet, setSheet] = useState<'switch' | 'new' | null>(null);
+  const [sheet, setSheet] = useState<'switch' | 'new' | 'send' | null>(null);
   const verified = me?.user.kyc_status === 'verified';
   const ready = wallet.isSuccess && verified;
   const item = all.data?.wallets.find((w) => w.id === wallet.data?.id);
@@ -161,10 +162,12 @@ export function WalletHero({ onAdd, onWithdraw }: { onAdd: () => void; onWithdra
       ) : (
         <WalletCard wallet={wallet.data} holder={me?.user.full_name} label={label} colour={item?.colour ?? null} onSwitch={() => setSheet('switch')} />
       )}
-      <div className="mt-3 grid grid-cols-2 gap-3">
-        <Button size="md" onClick={onAdd} disabled={!ready}><Plus className="h-5 w-5" aria-hidden /> Add money</Button>
-        <Button size="md" variant="secondary" onClick={onWithdraw} disabled={!ready || (wallet.data?.available ?? 0) <= 0}><ArrowUpRight className="h-5 w-5" aria-hidden /> Withdraw</Button>
+      <div className="mt-3 grid grid-cols-3 gap-2">
+        <Button size="md" onClick={onAdd} disabled={!ready} className="!px-2"><Plus className="h-5 w-5 shrink-0" aria-hidden /> Add money</Button>
+        <Button size="md" variant="secondary" onClick={() => setSheet('send')} disabled={!ready || (wallet.data?.available ?? 0) <= 0} className="!px-2"><Send className="h-5 w-5 shrink-0" aria-hidden /> Send</Button>
+        <Button size="md" variant="secondary" onClick={onWithdraw} disabled={!ready || (wallet.data?.available ?? 0) <= 0} className="!px-2"><ArrowUpRight className="h-5 w-5 shrink-0" aria-hidden /> Withdraw</Button>
       </div>
+      <SendSheet open={sheet === 'send'} onClose={() => setSheet(null)} />
       <SwitcherSheet open={sheet === 'switch'} onClose={() => setSheet(null)} onNew={() => setSheet('new')} />
       <NewWalletSheet open={sheet === 'new'} onClose={() => setSheet(null)} />
       {verified && wallet.isSuccess && wallet.data.available <= 0 && <p className="mt-2 text-small text-ink-2">Add money first to withdraw.</p>}
