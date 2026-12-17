@@ -132,7 +132,7 @@ Voting window and quorum: `vote_ttl_hours` (72) and the proposal's `quorum_bps` 
   "myVote": "<candidate id> | \"no\" | null", "myPendingNomination": { "nominatedBy": "Brian Mwangi" } | null,
   "result": { "winner": "…", "reason": "…", "ranking": [{ "id", "votes" }] } | null }
 ```
-**Secret ballot:** counts and turnout only. No response ever says who voted for whom, other than your own `myVote`.
+**Secret ballot:** no response ever says who voted for whom, other than your own `myVote`. While the election is **open** (every round, including a runoff) the response shows turnout only: `candidates[].votes` and `tally.no` are `null`, and `tally.cast`, `tally.eligible` and `tally.quorumNeeded` are filled in. Counts and `result` appear once the election has **closed**. (Running counts would reveal how people voted in a small group.)
 
 ### 3. Treasurer and Secretary
 - Only the accepted **Chair** may nominate: `POST /api/groups/:id/officials/nominate` `{ seat: "treasurer" | "secretary", userId }`.
