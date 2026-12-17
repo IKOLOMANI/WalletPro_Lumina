@@ -61,7 +61,7 @@ Members now hold money in **My wallet** (and, with several wallets, in named wal
 - Peer **Send money** (`send-money.md`) already has the same "From" choice; keep the wording and the wallet picker identical.
 
 ### API needs
-- `POST /api/groups/:id/contributions` accepts `{ amount, source: { walletId } | { mpesa: true }, idempotencyKey }`. A wallet source posts a ledger transfer (member wallet → group wallet) with `post()`, requires passcode confirmation, and checks the *available* balance.
+- `POST /api/groups/:id/contributions` accepts `{ amount, potId?, source: 'wallet', walletId, passcode, clientRef }` for a wallet payment (built this way), or `{ amount, potId? }` for an M-Pesa prompt. A wallet source posts a ledger transfer (member wallet → group wallet) with `post()`, requires passcode confirmation, and checks the *available* balance.
 
 ### Acceptance checks
 - CW1 With enough balance, Contribute defaults to My wallet. With too little, the wallet row is disabled with the shortfall and an Add money link.
