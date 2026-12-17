@@ -144,7 +144,7 @@ function WalletCardError({ error, onRetry, retrying }: { error: unknown; onRetry
 }
 
 /** The card with Add money and Withdraw under it (not on it). Shared by Home and the Wallet tab. */
-export function WalletHero({ onAdd, onWithdraw }: { onAdd: () => void; onWithdraw: () => void }) {
+export function WalletHero({ onAdd, onWithdraw, showSend = true }: { onAdd: () => void; onWithdraw: () => void; showSend?: boolean }) {
   const { data: me } = useMe();
   const wallet = useWallet();
   const all = useWallets();
@@ -162,9 +162,9 @@ export function WalletHero({ onAdd, onWithdraw }: { onAdd: () => void; onWithdra
       ) : (
         <WalletCard wallet={wallet.data} holder={me?.user.full_name} label={label} colour={item?.colour ?? null} onSwitch={() => setSheet('switch')} />
       )}
-      <div className="mt-3 grid grid-cols-3 gap-2">
+      <div className={cx('mt-3 grid gap-2', showSend ? 'grid-cols-3' : 'grid-cols-2')}>
         <Button size="md" onClick={onAdd} disabled={!ready} className="!px-2"><Plus className="h-5 w-5 shrink-0" aria-hidden /> Add money</Button>
-        <Button size="md" variant="secondary" onClick={() => setSheet('send')} disabled={!ready || (wallet.data?.available ?? 0) <= 0} className="!px-2"><Send className="h-5 w-5 shrink-0" aria-hidden /> Send</Button>
+        {showSend && <Button size="md" variant="secondary" onClick={() => setSheet('send')} disabled={!ready || (wallet.data?.available ?? 0) <= 0} className="!px-2"><Send className="h-5 w-5 shrink-0" aria-hidden /> Send</Button>}
         <Button size="md" variant="secondary" onClick={onWithdraw} disabled={!ready || (wallet.data?.available ?? 0) <= 0} className="!px-2"><ArrowUpRight className="h-5 w-5 shrink-0" aria-hidden /> Withdraw</Button>
       </div>
       <SendSheet open={sheet === 'send'} onClose={() => setSheet(null)} />

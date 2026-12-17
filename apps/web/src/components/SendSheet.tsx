@@ -26,7 +26,7 @@ type Purpose = 'contribution' | 'pot' | 'other';
 
 const looksLikePhone = (q: string) => /^(\+?254|0)[\s\d]{8,}$/.test(q.trim());
 
-export function SendSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function SendSheet({ open, onClose, initialTab = 'person' }: { open: boolean; onClose: () => void; initialTab?: 'person' | 'group' }) {
   const qc = useQueryClient();
   const wallets = useWallets();
   const selected = useSelectedWalletId();
@@ -51,10 +51,10 @@ export function SendSheet({ open, onClose }: { open: boolean; onClose: () => voi
 
   useEffect(() => {
     if (!open) return;
-    setTab('person'); setStep('to'); setQ(''); setPerson(null); setGroup(null); setPurpose('contribution'); setPotId('');
+    setTab(initialTab); setStep('to'); setQ(''); setPerson(null); setGroup(null); setPurpose('contribution'); setPotId('');
     setAmount(''); setNote(''); setWalletId(null); setPasscode(''); setReceipt(null); setFailed(null); setPassErr(null); setError(null);
     key.current = `tap-${crypto.randomUUID()}`;
-  }, [open, setError]);
+  }, [open, initialTab, setError]);
 
   const term = q.trim();
   const search = useQuery<People>({
