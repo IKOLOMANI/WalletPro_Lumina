@@ -221,11 +221,18 @@ export function SendSheet({ open, onClose }: { open: boolean; onClose: () => voi
           {from && (
             <div>
               <p className="mb-2 text-small font-semibold text-ink-2">From</p>
-              <button type="button" onClick={() => (list.length > 1 ? setPicking(true) : undefined)} className="flex min-h-14 w-full items-center gap-3 rounded-md bg-surface px-3 text-left ring-1 ring-line" aria-label={`From ${from.isMain ? 'Main wallet' : from.name}, ${money(from.available)} available`}>
-                <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: colourHex(from.colour) }} aria-hidden />
-                <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{from.isMain ? 'Main wallet' : from.name}</span><span className="block text-caption text-ink-2">{money(from.available)} available</span></span>
-                {list.length > 1 && <ChevronDown className="h-5 w-5 shrink-0 text-ink-3" aria-hidden />}
-              </button>
+              {(() => {
+                const inner = (
+                  <>
+                    <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: colourHex(from.colour) }} aria-hidden />
+                    <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{from.isMain ? 'Main wallet' : from.name}</span><span className="block text-caption text-ink-2">{money(from.available)} available</span></span>
+                    {list.length > 1 && <ChevronDown className="h-5 w-5 shrink-0 text-ink-3" aria-hidden />}
+                  </>
+                );
+                const box = 'flex min-h-14 w-full items-center gap-3 rounded-md bg-surface px-3 text-left ring-1 ring-line';
+                // One wallet: nothing to choose, so it isn't a button. Several: a button named by its visible text.
+                return list.length > 1 ? <button type="button" onClick={() => setPicking(true)} className={box}>{inner}</button> : <div className={box}>{inner}</div>;
+              })()}
             </div>
           )}
           <Field label={needNote ? 'What is it for?' : 'Note (optional)'} hint={needNote ? 'Members will see this.' : 'Shown to the person you pay.'}>
