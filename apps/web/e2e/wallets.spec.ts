@@ -77,8 +77,10 @@ test('AT7: create a wallet, move money between wallets, and close it when it is 
   await page.getByRole('button', { name: 'Move money' }).click();
   const back = page.getByRole('dialog', { name: 'Move money' });
   const schoolId = (await api(page)).wallets.find((w) => w.name === 'School fees')!.id;
-  await expect(back.getByLabel('From', { exact: true })).toHaveValue(schoolId); // it opens on the wallet that's showing
-  await back.getByLabel('To', { exact: true }).selectOption({ label: `Main · ${kes(main.balance - 150_000)}` });
+  await expect(back.getByLabel('From', { exact: true })).toContainText('School fees'); // it opens on the wallet that's showing
+  await back.getByLabel('To', { exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Move to' }).getByRole('button', { name: /^School fees/ })).toBeDisabled(); // From can never equal To
+  await page.getByRole('dialog', { name: 'Move to' }).getByRole('button', { name: /^Main wallet/ }).click();
   await back.getByLabel('Amount').fill('1500');
   await back.getByRole('button', { name: 'Move KES 1,500' }).click();
   await expect(page.getByText('Moved KES 1,500 to Main.')).toBeVisible();

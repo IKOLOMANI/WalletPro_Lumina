@@ -39,6 +39,7 @@ test('1. The group: home, wallet, contribute KES 5,000 through simulated M-Pesa'
   const sheet = page.getByRole('dialog', { name: 'Contribute' });
   await expect(sheet.getByLabel('Amount')).toHaveValue('5,000'); // prefilled with the agreed contribution, formatted
   await sheet.getByLabel('Amount').fill('5000');
+  await sheet.getByRole('radio', { name: /^M-Pesa/ }).click(); // the sheet defaults to My wallet when it covers the amount
   await sheet.getByRole('button', { name: 'Pay KES 5,000 with M-Pesa' }).click();
 
   const stk = page.getByRole('dialog', { name: 'Contribute with M-Pesa' });
