@@ -18,6 +18,7 @@ import { kesAmount } from '../money.js';
 import { evaluateMonitoring } from '../monitoring.js';
 import { notify, notifyGroup } from '../notify.js';
 import { newToken, normalisePhone } from '../security.js';
+import { groupByAccountNumber } from '../groupNumber.js';
 import { requireMember } from './groups.js';
 import { afterContribution } from './paymentStatus.js';
 import { checkPasscode } from './mywallet.js';
@@ -119,6 +120,7 @@ export default async function transfersRoutes(app: FastifyInstance) {
           toUserId: z.string().uuid().optional(),
           toPhone: z.string().trim().optional(),
           toGroupId: z.string().uuid().optional(),
+          toGroupAccountNumber: z.string().trim().min(5).max(20).optional(), // SCRUM-105: GRP-482913-7
           purpose: z.enum(['contribution', 'pot', 'other']).default('contribution'),
           potId: z.string().uuid().optional(),
           amount: kesAmount(lim.minTransfer / 100, 10_000_000),
@@ -127,9 +129,11 @@ export default async function transfersRoutes(app: FastifyInstance) {
           passcode: z.string({ required_error: 'Enter your passcode' }).regex(/^\d{4}$/, 'Passcode must be 4 digits'),
           idempotencyKey: z.string().trim().min(8, 'Missing idempotency key').max(64),
         })
-        .refine((b) => [b.toUserId, b.toPhone, b.toGroupId].filter(Boolean).length === 1, 'Choose one person or one group to pay'),
+        .refine((b) => [b.toUserId, b.toPhone, b.toGroupId, b.toGroupAccountNumber].filter(Boolean).length === 1, 'Choose one person or one group to pay'),
       req.body,
     );
+    // Paying a group by its account number: a typo gets a clear error, a stranger's group looks like an unknown one.
+    if (body.toGroupAccountNumber) body.toGroupId = (await groupByAccountNumber(pool, u.id, body.toGroupAccountNumber)).id;
     const key = `transfer:${u.id}:${body.idempotencyKey}`;
 
     // A retry with the same key returns the original transfer: nothing is sent twice.
@@ -223,7 +227,7 @@ export default async function transfersRoutes(app: FastifyInstance) {
       const after = await availability(c, from);
       return {
         transfer: transferView(t, {
-          to: target.kind === 'person' ? { type: 'person', ...personView(target.person) } : { type: 'group', id: body.toGroupId, name: target.group.name, purpose: body.purpose, pot: target.pot?.name ?? null },
+          to: target.kind === 'person' ? { type: 'person', ...personView(target.person) } : { type: 'group', id: body.toGroupId, accountNumber: target.group.account_number, name: target.group.name, purpose: body.purpose, pot: target.pot?.name ?? null },
           fromWallet: { id: from, name: fromName, balanceAfter: Number(after.available) },
         }),
         duplicate: false,

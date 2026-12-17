@@ -81,6 +81,7 @@ export async function groupSummary(c: pg.PoolClient | pg.Pool, groupId: string, 
       id: g.id, name: g.name, purpose: g.purpose, status: g.status, contribution_amount: g.contribution_amount,
       contribution_frequency: g.contribution_frequency, per_txn_limit: g.per_txn_limit, created_at: g.created_at, activated_at: g.activated_at,
       created_by: g.created_by, due_day: g.due_day,
+      account_number: g.account_number, // members only: this view is behind requireMember
     },
     wallet: { ...bal, loans_outstanding: loansOut.outstanding },
     members: members.map((m) => ({ ...m, founder: m.id === g.created_by, phone: m.id === userId ? m.phone : maskPhone(m.phone) })),
@@ -206,7 +207,7 @@ export default async function groupRoutes(app: FastifyInstance) {
     const u = me(req);
     const groups = await q(
       pool,
-      `select g.id, g.name, g.purpose, g.status, a.balance, s.seat as my_seat,
+      `select g.id, g.name, g.purpose, g.status, g.account_number, a.balance, s.seat as my_seat,
               (select count(*)::int from group_members m2 where m2.group_id = g.id and m2.status = 'active') as member_count,
               (select count(*)::int from outflow_requests r where r.group_id = g.id and r.status = 'pending'
                   and not exists (select 1 from approvals ap where ap.request_id = r.id and ap.user_id = $1)) as awaiting_me
