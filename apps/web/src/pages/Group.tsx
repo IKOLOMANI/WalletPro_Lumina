@@ -7,6 +7,8 @@ import { date, dateTime, dayLabel, formatAmountInput, kes, KIND_LABEL, maskedPho
 import { useAction, useClock, useHealth, useMe, useToast } from '@/lib/hooks';
 import DemoPanel from '@/components/DemoPanel';
 import { StkSheet, type Checkout } from '@/components/Mpesa';
+import { PasscodeField } from '@/components/WalletSheets';
+import { colourHex, useSelectedWalletId, useWallets, type WalletsData } from '@/lib/wallet';
 import { Alert, Avatar, Badge, Button, ButtonAnchor, ButtonLink, Card, EmptyState, ErrorState, Field, GroupAvatar, HeroCard, HeroSkeleton, Input, ListIcon, ListItem, Money, Progress, SectionTitle, Select, Sheet, Skeleton, SkeletonList, Stat, Tabs, cx } from '@/components/ui';
 import { GroupStatus } from './Home';
 import { LOAN_STATUS } from '@/lib/labels';
@@ -738,56 +740,173 @@ function Pots({ data, onContribute }: { data: Summary; onContribute: () => void 
 }
 
 // ---------------- Sheets ----------------
-/** Amount sheet for a contribution (contribute.md §1): prefilled, quick chips, amount in the button. */
+/** Contribute (contribute.md): amount, "Pay with" My wallet or M-Pesa, then passcode and receipt for a wallet payment. */
 function ContributeSheet({ open, data, onClose, onCheckout }: { open: boolean; data: Summary; onClose: () => void; onCheckout: (c: Checkout) => void }) {
   const { data: me } = useMe();
+  const qc = useQueryClient();
+  const nav = useNavigate();
+  const { data: wl } = useWallets();
+  const wallets = wl?.wallets ?? [];
+  const selectedId = useSelectedWalletId();
   const agreed = data.group.contribution_amount / 100;
   const [amount, setAmount] = useState(formatAmountInput(String(agreed)));
   const [potId, setPotId] = useState('');
+  const [source, setSource] = useState<'wallet' | 'mpesa' | null>(null); // null = not chosen by hand
+  const [walletId, setWalletId] = useState<string | null>(null);
+  const [picking, setPicking] = useState(false);
+  const [step, setStep] = useState<'form' | 'passcode' | 'result'>('form');
+  const [passcode, setPasscode] = useState('');
+  const [failed, setFailed] = useState<string | null>(null);
+  const [paid, setPaid] = useState<{ wallet: string; left: number; at: Date } | null>(null);
+  const clientRef = useRef(crypto.randomUUID());
   const { busy, error, run, setError } = useAction();
   useEffect(() => {
     if (open) {
       setAmount(formatAmountInput(String(agreed)));
       setError(null);
+      setSource(null);
+      setWalletId(null);
+      setStep('form');
+      setPasscode('');
+      setFailed(null);
+      setPaid(null);
+      clientRef.current = crypto.randomUUID();
     }
   }, [open, agreed, setError]);
   const value = Number(amount.replace(/,/g, ''));
   const valid = Number.isFinite(value) && value > 0;
+  const cents = Math.round(value * 100);
+  const wallet = wallets.find((w) => w.id === (walletId ?? selectedId)) ?? wallets.find((w) => w.isMain) ?? wallets[0];
+  const covers = !!wallet && valid && wallet.available >= cents;
+  // Default to the wallet when it covers the amount; never override a choice made by hand.
+  const pay: 'wallet' | 'mpesa' = source ?? (covers ? 'wallet' : 'mpesa');
+  const short = !!wallet && valid && !covers;
+  const walletLabel = wallet?.isMain ? 'My wallet' : wallet?.name ?? 'My wallet';
+  const chips = [agreed, agreed * 2];
+
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!valid) return setError('Enter an amount to contribute.');
+    if (pay === 'wallet') return setStep('passcode');
     const r = await run(() => post(`/api/groups/${data.group.id}/contributions`, { amount: value, potId: potId || undefined }));
     if (r) onCheckout(r.checkout);
   };
-  const chips = [agreed, agreed * 2];
+  const [paying, setPaying] = useState(false);
+  const [passErr, setPassErr] = useState<string | null>(null);
+  const confirm = async (code = passcode) => {
+    if (code.length !== 4 || paying) return;
+    setPaying(true);
+    setPassErr(null);
+    try {
+      const r: any = await post(`/api/groups/${data.group.id}/contributions`, { amount: value, source: 'wallet', walletId: wallet?.id, passcode: code, clientRef: clientRef.current, potId: potId || undefined });
+      const fresh = await get<WalletsData>('/api/wallets').catch(() => null);
+      setPaid({ wallet: wallet?.isMain ? 'Main wallet' : r.fromWallet?.name ?? walletLabel, left: fresh?.wallets.find((w) => w.id === (r.fromWallet?.id ?? wallet?.id))?.balance ?? 0, at: new Date() });
+      qc.invalidateQueries();
+      setStep('result');
+    } catch (err: any) {
+      setPasscode('');
+      if (err?.status === 401 || err?.status === 403 || /passcode/i.test(err?.message ?? '')) setPassErr(err.message);
+      else { setFailed(err?.message ?? 'Something went wrong.'); setStep('result'); }
+    } finally {
+      setPaying(false);
+    }
+  };
+  const addMoney = () => { onClose(); nav('/wallet'); };
+
   return (
     <Sheet open={open} onClose={onClose} title="Contribute" caption={data.group.name}>
-      <form onSubmit={submit} className="space-y-4">
-        {!!data.pots.length && (
-          <div className="flex gap-1 rounded-md bg-sunken p-1" role="radiogroup" aria-label="Pay into">
-            {[{ id: '', name: 'Group wallet' }, ...data.pots].map((p) => (
-              <button key={p.id} type="button" role="radio" aria-checked={potId === p.id} onClick={() => setPotId(p.id)} className={cx('min-h-11 flex-1 truncate rounded-[10px] px-3 text-small font-semibold', potId === p.id ? 'bg-surface text-ink shadow-e1' : 'text-ink-2')}>
-                {p.name}
+      {step === 'form' && (
+        <form onSubmit={submit} className="space-y-4">
+          {!!data.pots.length && (
+            <div className="flex gap-1 rounded-md bg-sunken p-1" role="radiogroup" aria-label="Pay into">
+              {[{ id: '', name: 'Group wallet' }, ...data.pots].map((p) => (
+                <button key={p.id} type="button" role="radio" aria-checked={potId === p.id} onClick={() => setPotId(p.id)} className={cx('min-h-11 flex-1 truncate rounded-[10px] px-3 text-small font-semibold', potId === p.id ? 'bg-surface text-ink shadow-e1' : 'text-ink-2')}>
+                  {p.name}
+                </button>
+              ))}
+            </div>
+          )}
+          <Field label="Amount" error={error} hint={`Agreed contribution: ${kes(data.group.contribution_amount)} ${data.group.contribution_frequency === 'monthly' ? 'a month' : data.group.contribution_frequency}`}>
+            {(id, aria) => <Input {...aria} id={id} prefix="KES" inputMode="decimal" value={amount} onChange={(e) => setAmount(formatAmountInput(e.target.value))} className="!text-2xl font-extrabold" required />}
+          </Field>
+          <div className="flex flex-wrap gap-2">
+            {chips.map((c) => (
+              <button key={c} type="button" onClick={() => setAmount(formatAmountInput(String(c)))} aria-pressed={value === c} className={cx('h-11 rounded-full px-4 text-small font-semibold shadow-e1', value === c ? 'bg-brand-800 text-white' : 'bg-surface text-ink-2')}>
+                {kes(c * 100)}
               </button>
             ))}
+            <button type="button" onClick={() => setAmount('')} aria-pressed={!chips.includes(value)} className={cx('h-11 rounded-full px-4 text-small font-semibold shadow-e1', !chips.includes(value) ? 'bg-brand-800 text-white' : 'bg-surface text-ink-2')}>Other</button>
           </div>
-        )}
-        <Field label="Amount" error={error} hint={`Agreed contribution: ${kes(data.group.contribution_amount)} ${data.group.contribution_frequency === 'monthly' ? 'a month' : data.group.contribution_frequency}`}>
-          {(id, aria) => <Input {...aria} id={id} prefix="KES" inputMode="decimal" value={amount} onChange={(e) => setAmount(formatAmountInput(e.target.value))} className="!text-2xl font-extrabold" required />}
-        </Field>
-        <div className="flex flex-wrap gap-2">
-          {chips.map((c) => (
-            <button key={c} type="button" onClick={() => setAmount(formatAmountInput(String(c)))} aria-pressed={value === c} className={cx('h-11 rounded-full px-4 text-small font-semibold shadow-e1', value === c ? 'bg-brand-800 text-white' : 'bg-surface text-ink-2')}>
-              {kes(c * 100)}
+          <div role="radiogroup" aria-label="Pay with" className="space-y-2">
+            <p className="text-small font-semibold text-ink-2">Pay with</p>
+            {wallet && (
+              <div className={cx('flex min-h-14 items-center gap-3 rounded-md px-3 py-2 ring-1', short ? 'bg-sunken ring-line' : pay === 'wallet' ? 'bg-brand-50 ring-brand-600' : 'bg-surface ring-line')}>
+                <button type="button" role="radio" aria-checked={pay === 'wallet'} aria-label={`${walletLabel}, ${kes(wallet.available)} available`} disabled={short} onClick={() => (pay === 'wallet' && wallets.length > 1 ? setPicking(true) : setSource('wallet'))} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-left disabled:opacity-60">
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold">{walletLabel}</span>
+                    <span className="block text-caption text-ink-2">{short ? `You have ${kes(wallet.available)}.` : `${wallet.isMain ? 'Main' : wallet.name} · ${kes(wallet.available)} available`}</span>
+                  </span>
+                  <span className={cx('grid h-6 w-6 shrink-0 place-items-center rounded-full border-2', pay === 'wallet' && !short ? 'border-brand-700 bg-brand-700 text-white' : 'border-n-300')} aria-hidden>{pay === 'wallet' && !short && <Check className="h-4 w-4" strokeWidth={3} />}</span>
+                </button>
+                {short && <button type="button" onClick={addMoney} className="min-h-11 shrink-0 px-1 text-small font-semibold text-brand-700 underline">Add money</button>}
+                {!short && wallets.length > 1 && <button type="button" onClick={() => setPicking(true)} aria-label="Choose a wallet" className="grid h-11 w-11 shrink-0 place-items-center text-ink-3"><ChevronDown className="h-5 w-5" aria-hidden /></button>}
+              </div>
+            )}
+            <button type="button" role="radio" aria-checked={pay === 'mpesa'} onClick={() => setSource('mpesa')} className={cx('flex min-h-14 w-full items-center gap-3 rounded-md px-3 text-left ring-1', pay === 'mpesa' ? 'bg-brand-50 ring-brand-600' : 'bg-surface ring-line')}>
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold">M-Pesa</span>
+                <span className="block text-caption text-ink-2">Prompt to {phone(me?.user.phone)}</span>
+              </span>
+              <span className={cx('grid h-6 w-6 shrink-0 place-items-center rounded-full border-2', pay === 'mpesa' ? 'border-brand-700 bg-brand-700 text-white' : 'border-n-300')} aria-hidden>{pay === 'mpesa' && <Check className="h-4 w-4" strokeWidth={3} />}</span>
             </button>
-          ))}
-          <button type="button" onClick={() => setAmount('')} aria-pressed={!chips.includes(value)} className={cx('h-11 rounded-full px-4 text-small font-semibold shadow-e1', !chips.includes(value) ? 'bg-brand-800 text-white' : 'bg-surface text-ink-2')}>Other</button>
+          </div>
+          {pay === 'wallet' ? (
+            <Button type="submit" block size="lg" loading={busy} disabled={!valid || short}>{valid ? `Pay ${kes(cents)} from ${walletLabel}` : `Pay from ${walletLabel}`}</Button>
+          ) : (
+            <Button type="submit" block size="lg" variant="mpesa" loading={busy} disabled={!valid}>{valid ? `Pay ${kes(cents)} with M-Pesa` : 'Pay with M-Pesa'}</Button>
+          )}
+        </form>
+      )}
+      {step === 'passcode' && (
+        <form onSubmit={(e) => { e.preventDefault(); confirm(); }} className="space-y-4">
+          <p className="text-heading">Enter your passcode to pay {kes(cents)} to {data.group.name}</p>
+          <PasscodeField value={passcode} onChange={(v) => { setPasscode(v); setPassErr(null); if (v.length === 4) confirm(v); }} error={passErr} />
+          <Button type="submit" block size="lg" loading={paying} disabled={passcode.length !== 4}>Pay {kes(cents)}</Button>
+          <Button variant="ghost" block type="button" onClick={() => { setStep('form'); setPasscode(''); setPassErr(null); }} disabled={paying}>Back</Button>
+        </form>
+      )}
+      {step === 'result' && (
+        <div className="space-y-4 text-center" role="status">
+          {paid ? (
+            <>
+              <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-pos-50 text-pos-700"><Check className="h-7 w-7" aria-hidden /></div>
+              <p className="text-heading">{kes(cents)} paid to {data.group.name}</p>
+              <p className="text-small text-ink-2">From {paid.wallet} · new balance {kes(paid.left)}<br />{time(paid.at)}</p>
+              <Button block size="lg" onClick={onClose}>Done</Button>
+            </>
+          ) : (
+            <>
+              <p className="text-heading">Payment didn't go through</p>
+              <p className="text-small text-ink-2">No money was taken. {failed}</p>
+              <Button block size="lg" onClick={() => { clientRef.current = crypto.randomUUID(); setStep('passcode'); setFailed(null); }}>Try again</Button>
+              <Button block variant="secondary" onClick={() => { setSource('mpesa'); setStep('form'); setFailed(null); }}>Pay with M-Pesa instead</Button>
+            </>
+          )}
         </div>
-        <p className="flex items-center gap-2 text-small text-ink-2"><Smartphone className="h-5 w-5 shrink-0 text-ink-3" aria-hidden />M-Pesa prompt to <strong className="text-ink">{phone(me?.user.phone)}</strong></p>
-        <Button type="submit" block size="lg" variant="mpesa" loading={busy} disabled={!valid}>
-          {valid ? `Pay ${kes(Math.round(value * 100))} with M-Pesa` : 'Pay with M-Pesa'}
-        </Button>
-      </form>
+      )}
+      <Sheet open={picking} onClose={() => setPicking(false)} title="Pay from">
+        <ul className="space-y-2">
+          {wallets.map((w) => (
+            <li key={w.id}>
+              <button type="button" onClick={() => { setWalletId(w.id); setSource('wallet'); setPicking(false); }} disabled={valid && w.available < cents} className={cx('flex min-h-14 w-full items-center gap-3 rounded-md px-3 text-left ring-1 disabled:opacity-50', w.id === wallet?.id ? 'bg-brand-50 ring-brand-600' : 'bg-surface ring-line')}>
+                <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: colourHex(w.colour) }} aria-hidden />
+                <span className="min-w-0 flex-1 truncate font-semibold">{w.isMain ? 'Main wallet' : w.name}</span>
+                <span className="text-small text-ink-2">{kes(w.available)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </Sheet>
     </Sheet>
   );
 }

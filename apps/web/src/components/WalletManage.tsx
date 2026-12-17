@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowDownUp, Check, Plus } from 'lucide-react';
+import { ArrowDownUp, Check, ChevronDown, Plus } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { del, patch, post } from '@/lib/api';
@@ -56,7 +56,7 @@ export function SwitcherSheet({ open, onClose, onNew }: { open: boolean; onClose
                 <button key={w.id} type="button" role="radio" aria-checked={on} onClick={() => pick(w)} className={cx('flex min-h-14 w-full items-center gap-3 rounded-md px-3 text-left ring-1', on ? 'bg-brand-50 ring-brand-600' : 'bg-surface ring-line hover:bg-sunken/60')}>
                   <Dot colour={w.colour} size={14} />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-semibold">{w.name}{w.isMain && <span className="ml-2 align-middle"><Badge>Main</Badge></span>}</span>
+                    <span className="block truncate font-semibold">{w.isMain ? 'Main wallet' : w.name}{w.isMain && <span className="ml-2 align-middle"><Badge>Default</Badge></span>}</span>
                     <span className="block text-caption text-ink-3">{money(w.balance)}{w.held > 0 && ` · ${money(w.held)} on hold`}</span>
                   </span>
                   {on && <Check className="h-5 w-5 shrink-0 text-brand-700" aria-hidden />}
@@ -147,6 +147,35 @@ function ColourPicker({ value, onChange }: { value: WalletColour | null; onChang
 
 // ---------------------------------------------------------------- move between my wallets
 
+/** A wallet choice shown as a row (colour dot, name, balance) that opens a list; the other end's wallet can't be chosen. */
+function WalletPick({ id, aria, title, value, list, disabledId, figure, onChange }: { id: string; aria: Record<string, unknown>; title: string; value: string; list: WalletItem[]; disabledId: string; figure: (w: WalletItem) => number; onChange: (id: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const w = list.find((x) => x.id === value);
+  return (
+    <>
+      <button type="button" id={id} {...aria} onClick={() => setOpen(true)} className="flex min-h-14 w-full items-center gap-3 rounded-md bg-surface px-3 text-left ring-1 ring-line">
+        {w && <Dot colour={w.colour} />}
+        <span className="min-w-0 flex-1 truncate font-semibold">{w ? (w.isMain ? 'Main wallet' : w.name) : 'Choose a wallet'}</span>
+        {w && <span className="text-small text-ink-2">{money(figure(w))}</span>}
+        <ChevronDown className="h-5 w-5 shrink-0 text-ink-3" aria-hidden />
+      </button>
+      <Sheet open={open} onClose={() => setOpen(false)} title={title}>
+        <ul className="space-y-2">
+          {list.map((x) => (
+            <li key={x.id}>
+              <button type="button" disabled={x.id === disabledId} onClick={() => { onChange(x.id); setOpen(false); }} className={cx('flex min-h-14 w-full items-center gap-3 rounded-md px-3 text-left ring-1 disabled:opacity-50', x.id === value ? 'bg-brand-50 ring-brand-600' : 'bg-surface ring-line')}>
+                <Dot colour={x.colour} />
+                <span className="min-w-0 flex-1 truncate font-semibold">{x.isMain ? 'Main wallet' : x.name}</span>
+                <span className="text-small text-ink-2">{money(figure(x))}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </Sheet>
+    </>
+  );
+}
+
 export function MoveSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const qc = useQueryClient();
   const toast = useToast();
@@ -190,21 +219,13 @@ export function MoveSheet({ open, onClose }: { open: boolean; onClose: () => voi
       ) : (
         <form onSubmit={submit} className="space-y-4">
           <Field label="From">
-            {(id, aria) => (
-              <Select {...aria} id={id} value={from} onChange={(e) => { setFrom(e.target.value); if (e.target.value === to) setTo(from); setError(null); }}>
-                {list.map((w) => <option key={w.id} value={w.id}>{w.name} · {money(w.available)}</option>)}
-              </Select>
-            )}
+            {(id, aria) => <WalletPick id={id} aria={aria} title="Move from" value={from} list={list} disabledId={to} figure={(w) => w.available} onChange={(v) => { setFrom(v); setError(null); }} />}
           </Field>
           <div className="flex justify-center">
             <button type="button" onClick={() => { setFrom(to); setTo(from); }} className="grid h-11 w-11 place-items-center rounded-full bg-sunken text-ink-2 hover:text-ink" aria-label="Swap from and to"><ArrowDownUp className="h-5 w-5" aria-hidden /></button>
           </div>
           <Field label="To">
-            {(id, aria) => (
-              <Select {...aria} id={id} value={to} onChange={(e) => { setTo(e.target.value); if (e.target.value === from) setFrom(to); setError(null); }}>
-                {list.map((w) => <option key={w.id} value={w.id}>{w.name} · {money(w.balance)}</option>)}
-              </Select>
-            )}
+            {(id, aria) => <WalletPick id={id} aria={aria} title="Move to" value={to} list={list} disabledId={from} figure={(w) => w.balance} onChange={(v) => { setTo(v); setError(null); }} />}
           </Field>
           <Field label="Amount" error={problem ?? error} hint={src ? `Available ${money(src.available)}` : undefined}>
             {(id, aria) => <Input {...aria} id={id} prefix="KES" inputMode="decimal" value={amount} onChange={(e) => { setAmount(formatAmountInput(e.target.value)); setError(null); }} className="!text-2xl font-extrabold" required />}

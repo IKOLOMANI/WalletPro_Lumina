@@ -43,7 +43,7 @@ export default function WalletsPage() {
                   <button type="button" onClick={() => open(w)} className="flex w-full items-start gap-3 rounded-lg p-4 text-left hover:bg-sunken/50">
                     <span className="mt-1.5"><Dot colour={w.colour} size={14} /></span>
                     <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-2 font-bold"><span className="truncate">{w.name}</span>{w.isMain && <Badge>Main</Badge>}</span>
+                      <span className="flex items-center gap-2 font-bold"><span className="truncate">{w.isMain ? 'Main wallet' : w.name}</span>{w.isMain && <Badge>Default</Badge>}</span>
                       <span className="mt-1 block text-money-lg tabular">{money(w.balance)}</span>
                       {w.held > 0 && <span className="block text-caption text-gold-800">{money(w.held)} on hold</span>}
                       {w.target && (
