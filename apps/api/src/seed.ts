@@ -69,6 +69,8 @@ export async function seed() {
     await q(c, `insert into savings_product_rates (product_id, annual_rate_bps, effective_from, created_by) values ($1,700,$3,$4), ($2,850,$3,$4)`, [flexi.id, lock.id, d, ids.david]);
     // Demo environment only: finance sign-off (BL-094) is assumed so interest can be shown.
     await q(c, `update platform_settings set value = 'true' where key = 'interest_crediting_enabled'`);
+    // Demo environment only: peer lending is switched on so it can be shown. Real environments keep it off until legal confirms the limits.
+    await q(c, `update platform_settings set value = 'true' where key = 'p2p_lending_enabled'`);
 
     // Umoja Women Chama: active, five members, three officials.
     const g = await one(c, `insert into groups (name, purpose, contribution_amount, contribution_frequency, created_by, status, activated_at) values ('Umoja Women Chama','Monthly savings, welfare support and small loans for members.',500000,'monthly',$1,'active', app_now()) returning id`, [ids.wanjiku]);
