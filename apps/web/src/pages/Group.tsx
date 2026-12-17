@@ -14,6 +14,7 @@ import { GroupStatus } from './Home';
 import { LOAN_STATUS } from '@/lib/labels';
 import { RequestCard } from './Approvals';
 import { FormationCard, type Formation } from '@/components/Formation';
+import { ContributionsCard } from './Contributions';
 
 type Summary = {
   group: { id: string; name: string; purpose: string; status: string; contribution_amount: number; contribution_frequency: string; per_txn_limit: number; created_by: string; due_day?: number | null };
@@ -41,7 +42,7 @@ export default function GroupPage() {
   const panel: MenuPanel = raw === 'loans' || raw === 'pots' ? raw : null;
   const { data: me } = useMe();
   const { data, isPending, isError, error, refetch, isFetching } = useQuery<Summary, Error>({ queryKey: ['group', id], queryFn: () => get(`/api/groups/${id}`), retry: false });
-  const [sheet, setSheet] = useState<null | 'contribute' | 'payout' | 'invite' | 'menu'>(params.get('invite') === '1' ? 'invite' : null);
+  const [sheet, setSheet] = useState<null | 'contribute' | 'payout' | 'invite' | 'menu'>(params.get('invite') === '1' ? 'invite' : params.get('contribute') === '1' ? 'contribute' : null);
   const [menuPanel, setMenuPanel] = useState<MenuPanel>(null);
   const [demo, setDemo] = useState(false);
   const [checkout, setCheckout] = useState<Checkout | null>(null);
@@ -84,7 +85,7 @@ export default function GroupPage() {
             </>
           )}
           {!active && canInvite && <Button variant="secondary" block onClick={() => setSheet('invite')}><UserPlus className="h-5 w-5" aria-hidden /> Invite members</Button>}
-          {/* [API] "December contributions · 4 of 5 paid" needs per-member paid status; hidden until then. */}
+          {active && <ContributionsCard groupId={g.id} />}
         </div>
 
         <div className="min-w-0">
