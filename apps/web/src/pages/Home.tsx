@@ -1,15 +1,18 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useP2pEnabled, useP2pOffers } from '@/lib/p2p';
-import { ArrowDownLeft, Bell, CalendarClock, ChevronRight, Clock, Hand, HandCoins, IdCard, Mail, Plus, Users, Vote } from 'lucide-react';
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useP2pEnabled, useP2pLoans, useP2pOffers } from '@/lib/p2p';
+import { ArrowDownLeft, Bell, CalendarClock, ChevronRight, Clock, Hand, HandCoins, IdCard, Mail, Plus, Send, Users, Vote, WalletCards } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import DemoPanel from '@/components/DemoPanel';
 import { get, post } from '@/lib/api';
 import { dayLabel, greeting, kes, maskPhonesIn, SEAT_LABEL, time } from '@/lib/format';
 import { useClock, useHealth, useMe, useToast } from '@/lib/hooks';
-import { Avatar, Badge, Button, ButtonLink, Card, EmptyState, ErrorState, GroupAvatar, ListIcon, ListItem, Money, NeedsYouCard, Skeleton, SkeletonList } from '@/components/ui';
+import { Avatar, Badge, Button, ButtonLink, Card, EmptyState, ErrorState, GroupAvatar, ListIcon, ListItem, Money, NeedsYouCard, Progress, Skeleton, SkeletonList } from '@/components/ui';
 import { AddMoneySheet, WithdrawSheet } from '@/components/WalletSheets';
 import { WalletHero } from '@/components/WalletCard';
+import { SendSheet } from '@/components/SendSheet';
+import { LendSheet } from '@/components/LendSheet';
+import type { Contributions } from './Contributions';
 
 export type GroupRow = { id: string; name: string; purpose: string; status: string; balance: number; my_seat: string | null; member_count: number; awaiting_me: number };
 type Invite = { id: string; group_name: string; invited_by: string; expires_at: string };
@@ -82,10 +85,12 @@ type Note = { id: string; kind: string; title: string; body: string; created_at:
 const shortGroup = (name: string) => name.split(' ')[0];
 
 /** The one thing that needs me, highest priority first (home.md §3). */
-function NeedsYou({ approvals, loans, kyc }: { approvals: Approval[]; loans: LoanItem[]; kyc: string | undefined }) {
+type Unpaid = { groupId: string; group: string; due: number };
+function NeedsYou({ approvals, loans, kyc, unpaid }: { approvals: Approval[]; loans: LoanItem[]; kyc: string | undefined; unpaid: Unpaid | null }) {
   const { now } = useClock();
   const p2p = useP2pEnabled();
   const offers = useP2pOffers('borrower', 'offered', p2p).data?.offers ?? [];
+  const p2pTaken = useP2pLoans('taken', p2p).data?.loans ?? [];
   if (approvals.length) {
     const a = approvals[0]!;
     const more = approvals.length - 1;
@@ -103,7 +108,10 @@ function NeedsYou({ approvals, loans, kyc }: { approvals: Approval[]; loans: Loa
     const o = offers[0]!;
     return <NeedsYouCard to={`/p2p/offers/${o.id}`} icon={<HandCoins aria-hidden />} title="Loan offer" caption={`${o.lender.name} offered you ${kes(o.amount)}${offers.length > 1 ? ` · and ${offers.length - 1} more` : ''}`} />;
   }
+  if (unpaid) return <NeedsYouCard to={`/groups/${unpaid.groupId}/contributions`} icon={<CalendarClock aria-hidden />} title="You haven't paid this period" caption={`${kes(unpaid.due)} · ${shortGroup(unpaid.group)}`} />;
   const soon = now.getTime() + 7 * 86400000;
+  const owed = p2pTaken.find((l) => l.status !== 'repaid' && l.nextPayment && new Date(`${l.nextPayment.dueDate}T12:00:00Z`).getTime() <= soon);
+  if (owed?.nextPayment) return <NeedsYouCard to={`/p2p/loans/${owed.id}`} icon={<HandCoins aria-hidden />} title={owed.overdueSince ? 'Loan repayment overdue' : 'Loan repayment due soon'} caption={`${kes(owed.nextPayment.amount)} to ${owed.counterparty.name}`} />;
   for (const l of loans) {
     if (l.loan.status !== 'active') continue;
     const next = l.schedule.find((s) => s.total_paid < s.total_due);
@@ -154,6 +162,46 @@ function Activity({ notes }: { notes: Note[] }) {
   );
 }
 
+function Tile({ icon, label, onClick, to, disabled }: { icon: React.ReactNode; label: string; onClick?: () => void; to?: string; disabled?: boolean }) {
+  const cls = 'flex min-h-[72px] flex-col items-center justify-center gap-1.5 rounded-lg bg-surface px-1 py-2 text-small font-semibold text-ink shadow-e1 transition hover:shadow-e2 disabled:opacity-50';
+  const body = (<><span className="grid h-9 w-9 place-items-center rounded-full bg-brand-50 text-brand-700 [&>svg]:h-5 [&>svg]:w-5" aria-hidden>{icon}</span>{label}</>);
+  return to ? <Link to={to} className={cls}>{body}</Link> : <button type="button" className={cls} onClick={onClick} disabled={disabled}>{body}</button>;
+}
+
+/** Send · Pay a group · Lend · Wallets (home.md §3). Lend appears only when peer lending is on. */
+function QuickActions({ verified, onSend, onPay, onLend, lend }: { verified: boolean; onSend: () => void; onPay: () => void; onLend: () => void; lend: boolean }) {
+  return (
+    <nav aria-label="Quick actions" className={`grid gap-2 ${lend ? 'grid-cols-4' : 'grid-cols-3'}`}>
+      <Tile icon={<Send />} label="Send" onClick={onSend} disabled={!verified} />
+      <Tile icon={<Users />} label="Pay a group" onClick={onPay} disabled={!verified} />
+      {lend && <Tile icon={<HandCoins />} label="Lend" onClick={onLend} disabled={!verified} />}
+      <Tile icon={<WalletCards />} label="Wallets" to="/wallets" />
+    </nav>
+  );
+}
+
+/** One row per active group: the period, "X of Y paid" and my own status; unpaid first (payment-status.md). */
+function ContributionsThisPeriod({ rows }: { rows: { g: GroupRow; c: Contributions }[] }) {
+  if (!rows.length) return null;
+  return (
+    <section aria-label="Contributions this period">
+      <h2 className="mb-2 text-heading">Contributions this period</h2>
+      <Card className="divide-y divide-line">
+        {rows.map(({ g, c }) => (
+          <Link key={g.id} to={`/groups/${g.id}/contributions`} className="block px-4 py-3">
+            <div className="flex items-center justify-between gap-3">
+              <p className="min-w-0 break-words font-semibold">{g.name}</p>
+              <ChevronRight className="h-5 w-5 shrink-0 text-ink-3" aria-hidden />
+            </div>
+            <p className="text-small text-ink-2">{c.period.label} · <strong className="text-ink">{c.summary.paidCount} of {c.summary.memberCount} paid</strong> · {c.me.status === 'paid' ? <span className="font-semibold text-pos-700">You ✓ paid</span> : <span className="font-semibold text-gold-800">You haven't paid</span>}</p>
+            <div className="mt-2"><Progress value={c.summary.paidCount} max={c.summary.memberCount} tone="good" label={`${g.name}: ${c.summary.paidCount} of ${c.summary.memberCount} paid`} /></div>
+          </Link>
+        ))}
+      </Card>
+    </section>
+  );
+}
+
 export default function Home() {
   const { data: me } = useMe();
   const { data: health } = useHealth();
@@ -161,12 +209,21 @@ export default function Home() {
   const approvals = useQuery<{ items: Approval[] }>({ queryKey: ['approvals'], queryFn: () => get('/api/approvals') });
   const loans = useQuery<{ items: LoanItem[] }>({ queryKey: ['loans'], queryFn: () => get('/api/loans') });
   const notes = useQuery<{ items: Note[] }>({ queryKey: ['notifications'], queryFn: () => get('/api/me/notifications') });
-  const [sheet, setSheet] = useState<'add' | 'withdraw' | null>(null);
+  const [sheet, setSheet] = useState<'add' | 'withdraw' | 'send' | 'pay' | 'lend' | null>(null);
+  const p2pOn = useP2pEnabled();
+  const activeGroups = (groups.data?.groups ?? []).filter((g) => g.status === 'active');
+  const contribQ = useQueries({ queries: activeGroups.map((g) => ({ queryKey: ['contributions', g.id, 'current'], queryFn: () => get<Contributions>(`/api/groups/${g.id}/contributions`), retry: false })) });
+  const contribRows = activeGroups.flatMap((g, i) => (contribQ[i]?.data ? [{ g, c: contribQ[i]!.data! }] : []));
+  contribRows.sort((a, b) => Number(a.c.me.status === 'paid') - Number(b.c.me.status === 'paid'));
+  const firstUnpaid = contribRows.find((r) => r.c.me.status !== 'paid');
+  const unpaid = firstUnpaid ? { groupId: firstUnpaid.g.id, group: firstUnpaid.g.name, due: Math.max(0, firstUnpaid.c.me.due - firstUnpaid.c.me.paid) } : null;
 
   const first = me?.user.full_name?.split(' ')[0];
   const kyc = me?.user.kyc_status;
   const unread = me?.unreadNotifications ?? 0;
-  const groupList = groups.data?.groups ?? [];
+  // Groups that need me first (an approval or an unpaid contribution), then the rest in the API's order (most recent activity).
+  const needsMe = (g: GroupRow) => g.awaiting_me > 0 || contribRows.some((r) => r.g.id === g.id && r.c.me.status !== 'paid');
+  const groupList = [...(groups.data?.groups ?? [])].sort((a, b) => Number(needsMe(b)) - Number(needsMe(a)));
 
   return (
     <div>
@@ -198,9 +255,13 @@ export default function Home() {
       <div className="grid gap-5 lg:grid-cols-[1.15fr_1fr] lg:gap-8">
         <div className="min-w-0 space-y-5">
           {/* Hero: my wallet as a card (SCRUM-104). Unverified: the card shows, its actions wait for KYC. */}
-          <WalletHero onAdd={() => setSheet('add')} onWithdraw={() => setSheet('withdraw')} />
+          <WalletHero onAdd={() => setSheet('add')} onWithdraw={() => setSheet('withdraw')} showSend={false} />
 
-          <NeedsYou approvals={approvals.data?.items ?? []} loans={loans.data?.items ?? []} kyc={kyc} />
+          <QuickActions verified={kyc === 'verified'} onSend={() => setSheet('send')} onPay={() => setSheet('pay')} onLend={() => setSheet('lend')} lend={p2pOn} />
+
+          <NeedsYou approvals={approvals.data?.items ?? []} loans={loans.data?.items ?? []} kyc={kyc} unpaid={unpaid} />
+
+          <ContributionsThisPeriod rows={contribRows} />
 
           {!!groups.data?.invitations.length && (
             <section>
@@ -255,6 +316,9 @@ export default function Home() {
 
       <AddMoneySheet open={sheet === 'add'} onClose={() => setSheet(null)} />
       <WithdrawSheet open={sheet === 'withdraw'} onClose={() => setSheet(null)} />
+      <SendSheet open={sheet === 'send'} onClose={() => setSheet(null)} />
+      <SendSheet open={sheet === 'pay'} onClose={() => setSheet(null)} initialTab="group" />
+      <LendSheet open={sheet === 'lend'} onClose={() => setSheet(null)} />
     </div>
   );
 }
