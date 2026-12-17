@@ -17,6 +17,8 @@ import savingsRoutes from './modules/savings.js';
 import myWalletRoutes from './modules/mywallet.js';
 import walletsRoutes from './modules/wallets.js';
 import transfersRoutes from './modules/transfers.js';
+import paymentStatusRoutes from './modules/paymentStatus.js';
+import p2pRoutes from './modules/p2p.js';
 import loanRoutes from './modules/loans.js';
 import opsRoutes from './modules/ops.js';
 import demoRoutes from './modules/demo.js';
@@ -40,6 +42,8 @@ export async function buildServer(opts: { logger?: boolean } = {}) {
   await app.register(myWalletRoutes);
   await app.register(walletsRoutes);
   await app.register(transfersRoutes);
+  await app.register(paymentStatusRoutes);
+  await app.register(p2pRoutes);
   await app.register(loanRoutes);
   await app.register(opsRoutes);
   await app.register(demoRoutes);

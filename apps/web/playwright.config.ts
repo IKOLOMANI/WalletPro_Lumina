@@ -16,7 +16,15 @@ export default defineConfig({
   expect: { timeout: 15_000 },
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: { trace: 'off', screenshot: 'only-on-failure' },
-  projects: servers.map((s) => ({ name: s.name, use: { ...s.use, baseURL: `http://127.0.0.1:${s.port}` } })),
+  // formation.spec.ts relies on the seeded 72-hour chair election, which the walkthrough's clock
+  // fast-forward (+65 days) would expire, so within each server it runs first and alone.
+  projects: servers.flatMap((s) => {
+    const use = { ...s.use, baseURL: `http://127.0.0.1:${s.port}` };
+    return [
+      { name: `${s.name}-formation`, testMatch: /formation\.spec\.ts/, use },
+      { name: s.name, testIgnore: /formation\.spec\.ts/, dependencies: [`${s.name}-formation`], use },
+    ];
+  }),
   webServer: servers.map((s) => ({
     command: `node e2e/start-server.mjs ${s.db} ${s.port}`,
     url: `http://127.0.0.1:${s.port}/api/health`,

@@ -15,7 +15,7 @@ type Invite = { id: string; group_name: string; invited_by: string; expires_at: 
 
 export function GroupStatus({ status }: { status: string }) {
   if (status === 'active') return <Badge tone="good">Active</Badge>;
-  if (status === 'pending_officials') return <Badge tone="warn">Pending officials</Badge>;
+  if (status === 'pending_officials') return <Badge tone="warn">Setting up</Badge>;
   return <Badge>{status}</Badge>;
 }
 

@@ -180,3 +180,23 @@ test('Transactions: a bank deposit reads "Bank deposit" with the caption "Bank �
   await expect(out).toContainText(/M-Pesa · \d{2}:\d{2}/);
   await expect(out).not.toContainText('Withdrawal ·');
 });
+
+// SCRUM-104 AT5 (design): while money is held the card's big number is what you can use now.
+// The demo payment rail answers within seconds, so the hold is added to the real response here.
+test('Card: with KES 300 held, it reads "Available", shows the reduced amount and names the hold', async ({ page }) => {
+  await signIn(page, 'otieno');
+  const w = await cents(page);
+  await page.route('**/api/wallet', async (route) => {
+    const res = await route.fetch();
+    const body = await res.json();
+    body.wallet.held = 30_000;
+    body.wallet.available = body.wallet.balance - 30_000;
+    await route.fulfill({ response: res, json: body });
+  });
+  await page.goto('/');
+  const card = page.getByRole('region', { name: 'My wallet' });
+  await expect(card.getByText('Available', { exact: true })).toBeVisible();
+  await expect(card).toContainText(kes(w.balance - 30_000));
+  await expect(card).toContainText('KES 300 on hold');
+  await expect(card.getByText('Balance', { exact: true })).toHaveCount(0);
+});

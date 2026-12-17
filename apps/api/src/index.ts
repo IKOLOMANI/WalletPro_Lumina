@@ -1,4 +1,5 @@
 import { bankPayInWarning } from './bank.js';
+import { payoutRailWarnings } from './rails.js';
 import { config } from './config.js';
 import { migrate } from './migrate.js';
 import { buildServer } from './server.js';
@@ -11,6 +12,7 @@ async function main() {
   const app = await buildServer({ logger: true });
   const bankWarning = bankPayInWarning();
   if (bankWarning) app.log.warn(bankWarning);
+  for (const w of payoutRailWarnings()) app.log.warn(w);
   startScheduler();
   await app.listen({ port: config.port, host: '0.0.0.0' });
 }
