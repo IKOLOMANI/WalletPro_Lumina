@@ -53,3 +53,43 @@ test('M1–M4, M6: find a member by phone, check the name, confirm with the pass
   expect(await bal()).toBe(before - 50_000);
   await done.getByRole('button', { name: 'Done' }).click();
 });
+
+// send-money.md, Group tab (SCRUM-99): contribution, and "Other payment" needs a note. Runs as Amina in Umoja.
+test('Group tab: pay a contribution and an other payment into Umoja, with the note required, the passcode and a reference', async ({ page }) => {
+  await signIn(page, 'amina');
+  expect((await page.request.post('/api/demo/bank/credit', { data: { amount: 8000 } })).ok()).toBeTruthy();
+  await page.goto('/wallet');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  const sheet = page.getByRole('dialog', { name: 'Send money' });
+  await sheet.getByRole('tab', { name: 'Group' }).click();
+  await sheet.getByRole('button', { name: /Umoja Women Chama/ }).click();
+  await expectAccessible(page, 'Send money: group purpose');
+
+  // Contribution: the agreed amount is prefilled, and no note is needed.
+  await sheet.getByRole('radio', { name: 'Contribution' }).click();
+  await sheet.getByRole('button', { name: 'Continue' }).click();
+  await expect(sheet.getByLabel('Amount')).toHaveValue('5,000');
+  await expectAccessible(page, 'Send money: group amount');
+  await sheet.getByRole('button', { name: 'Continue' }).click();
+  await expect(sheet.getByText("You're sending KES 5,000")).toBeVisible();
+  await expect(sheet.getByText('Contribution', { exact: true })).toBeVisible();
+  await sheet.getByRole('button', { name: 'Send KES 5,000' }).click();
+  await sheet.getByLabel('Passcode').fill('1357');
+  const done = page.getByRole('dialog', { name: 'Sent' });
+  await expect(done.getByText('KES 5,000 sent to Umoja Women Chama')).toBeVisible();
+  await expect(done.getByText(/Reference\s+WP[A-Z0-9]+/)).toBeVisible();
+  await done.getByRole('button', { name: 'Send again' }).click();
+
+  // Other payment: the note is required, so Continue stays off until it is written.
+  await sheet.getByRole('tab', { name: 'Group' }).click();
+  await sheet.getByRole('button', { name: /Umoja Women Chama/ }).click();
+  await sheet.getByRole('radio', { name: /^Other payment/ }).click();
+  await sheet.getByRole('button', { name: 'Continue' }).click();
+  await sheet.getByLabel('Amount').fill('1000');
+  await expect(sheet.getByRole('button', { name: 'Continue' })).toBeDisabled();
+  await sheet.getByLabel('What is it for?').fill('Welfare fund');
+  await expect(sheet.getByRole('button', { name: 'Continue' })).toBeEnabled();
+  await sheet.getByRole('button', { name: 'Continue' }).click();
+  await expect(sheet.getByText('Other payment', { exact: true })).toBeVisible();
+  await expect(sheet.getByText('Welfare fund')).toBeVisible();
+});

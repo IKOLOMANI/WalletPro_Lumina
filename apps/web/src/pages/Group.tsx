@@ -757,7 +757,7 @@ function ContributeSheet({ open, data, onClose, onCheckout }: { open: boolean; d
   const [step, setStep] = useState<'form' | 'passcode' | 'result'>('form');
   const [passcode, setPasscode] = useState('');
   const [failed, setFailed] = useState<string | null>(null);
-  const [paid, setPaid] = useState<{ wallet: string; left: number; at: Date } | null>(null);
+  const [paid, setPaid] = useState<{ wallet: string; left: number | null; at: Date } | null>(null);
   const clientRef = useRef(crypto.randomUUID());
   const { busy, error, run, setError } = useAction();
   useEffect(() => {
@@ -800,7 +800,7 @@ function ContributeSheet({ open, data, onClose, onCheckout }: { open: boolean; d
     try {
       const r: any = await post(`/api/groups/${data.group.id}/contributions`, { amount: value, source: 'wallet', walletId: wallet?.id, passcode: code, clientRef: clientRef.current, potId: potId || undefined });
       const fresh = await get<WalletsData>('/api/wallets').catch(() => null);
-      setPaid({ wallet: wallet?.isMain ? 'Main wallet' : r.fromWallet?.name ?? walletLabel, left: fresh?.wallets.find((w) => w.id === (r.fromWallet?.id ?? wallet?.id))?.balance ?? 0, at: new Date() });
+      setPaid({ wallet: wallet?.isMain ? 'Main wallet' : r.fromWallet?.name ?? walletLabel, left: fresh?.wallets.find((w) => w.id === (wallet?.id ?? r.fromWallet?.id))?.balance ?? null, at: new Date() });
       qc.invalidateQueries();
       setStep('result');
     } catch (err: any) {
@@ -881,7 +881,7 @@ function ContributeSheet({ open, data, onClose, onCheckout }: { open: boolean; d
             <>
               <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-pos-50 text-pos-700"><Check className="h-7 w-7" aria-hidden /></div>
               <p className="text-heading">{kes(cents)} paid to {data.group.name}</p>
-              <p className="text-small text-ink-2">From {paid.wallet} · new balance {kes(paid.left)}<br />{time(paid.at)}</p>
+              <p className="text-small text-ink-2">From {paid.wallet}{paid.left != null && ` · new balance ${kes(paid.left)}`}<br />{time(paid.at)}</p>
               <Button block size="lg" onClick={onClose}>Done</Button>
             </>
           ) : (
