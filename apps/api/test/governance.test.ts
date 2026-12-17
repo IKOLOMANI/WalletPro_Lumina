@@ -117,7 +117,7 @@ describe('C3 secret ballot', () => {
     // Changing a vote replaces it.
     now = (await ok(g.founder, 'POST', `/api/elections/${pid}/vote`, { candidateId: b.id })).election;
     assert.equal(now.tally.cast, 2);
-    assert.deepEqual(now.candidates.map((x: any) => x.votes), [1, 1]);
+    assert.deepEqual(now.candidates.map((x: any) => x.votes), [null, null], 'running counts stay hidden while the election is open');
     // Nothing in the response names a voter.
     const json = JSON.stringify(await ok(b, 'GET', `/api/groups/${g.id}/elections/chair`));
     assert.ok(!json.includes(g.founder.id), 'the founder voted, but is not named');
@@ -316,5 +316,74 @@ describe('demo data', () => {
     // Umoja keeps its officials (existing groups are not migrated).
     const umoja = (await ok(brian, 'GET', '/api/groups')).groups.find((x: any) => x.name === 'Umoja Women Chama');
     assert.equal((await view(brian, umoja.id)).formation.stage, 'active');
+  });
+});
+
+
+describe('the ballot stays secret while the election is open (SCRUM-103)', () => {
+  /** Every election view a member can get while it is open. */
+  async function views(u: TestUser, g: Awaited<ReturnType<typeof group>>, pid: string) {
+    const direct = (await ok(u, 'GET', `/api/groups/${g.id}/elections/chair`)).election;
+    const inGroup = (await view(u, g.id)).formation.chairElection;
+    const inVotes = (await ok(u, 'GET', `/api/groups/${g.id}/proposals`)).items.find((i: any) => i.id === pid).election;
+    return { direct, inGroup, inVotes };
+  }
+
+  test('with votes cast and the election open, no response shows per-candidate counts or the No count, only turnout', async () => {
+    const g = await group(3); // the smallest group: one vote reveals how that person voted
+    const [a, b] = g.members;
+    const pid = await toVoting(g, [a, b]);
+    await ok(b, 'POST', `/api/elections/${pid}/vote`, { candidateId: a.id });
+    for (const [where, e] of Object.entries(await views(g.founder, g, pid))) {
+      assert.equal(e.status, 'open', where);
+      assert.deepEqual(e.candidates.map((c: any) => c.votes), [null, null], `${where}: per-candidate counts`);
+      assert.equal(e.tally.no, null, `${where}: the No count`);
+      assert.equal(e.tally.cast, 1, `${where}: turnout is public`);
+      assert.equal(e.tally.eligible, 3);
+      assert.ok(e.tally.quorumNeeded >= 1);
+      assert.equal(e.result, null);
+    }
+    // You still see your own choice.
+    assert.equal((await views(b, g, pid)).direct.myVote, a.id);
+    assert.equal((await views(g.founder, g, pid)).direct.myVote, null);
+  });
+
+  test('after the election closes, the counts and the result are shown', async () => {
+    const g = await group(3);
+    const [a, b] = g.members;
+    const pid = await toVoting(g, [a, b]);
+    for (const [u, cand] of [[g.founder, a], [a, a], [b, b]] as const) await ok(u, 'POST', `/api/elections/${pid}/vote`, { candidateId: cand.id });
+    const e = (await ok(g.founder, 'GET', `/api/groups/${g.id}/elections/chair`)).election;
+    assert.equal(e.status, 'passed');
+    assert.deepEqual(e.candidates.map((c: any) => [c.id, c.votes]), [[a.id, 2], [b.id, 1]]);
+    assert.equal(e.result.winner, a.id);
+    assert.equal(e.tally.no, 0);
+  });
+
+  test('a runoff round is secret too, and a single candidate\'s No votes stay hidden until the end', async () => {
+    const g = await group(5);
+    const [a, b, c, d] = g.members;
+    const pid = await toVoting(g, [a, b, c]);
+    for (const [u, cand] of [[g.founder, a], [a, a], [b, b], [c, b]] as const) await ok(u, 'POST', `/api/elections/${pid}/vote`, { candidateId: cand.id });
+    await ok(d, 'POST', `/api/elections/${pid}/vote`, { candidateId: c.id }); // 2-2-1: tie between a and b
+    let e = (await ok(g.founder, 'GET', `/api/groups/${g.id}/elections/chair`)).election;
+    assert.equal([e.status, e.round].join(), 'open,2');
+    await ok(g.founder, 'POST', `/api/elections/${pid}/vote`, { candidateId: a.id });
+    e = (await ok(d, 'GET', `/api/groups/${g.id}/elections/chair`)).election;
+    assert.deepEqual(e.candidates.map((x: any) => x.votes), [null, null], 'round 2 counts are hidden');
+    assert.equal(e.tally.no, null);
+    assert.equal(e.tally.cast, 1);
+
+    const g2 = await group(3);
+    const pid2 = await toVoting(g2, [g2.members[0]]);
+    await ok(g2.founder, 'POST', `/api/elections/${pid2}/vote`, { candidateId: null });
+    const open = (await ok(g2.members[1], 'GET', `/api/groups/${g2.id}/elections/chair`)).election;
+    assert.equal(open.tally.no, null, 'the No count is hidden while open');
+    assert.equal(open.candidates[0].votes, null);
+    await ok(g2.members[0], 'POST', `/api/elections/${pid2}/vote`, { candidateId: g2.members[0].id });
+    await ok(g2.members[1], 'POST', `/api/elections/${pid2}/vote`, { candidateId: null });
+    const closed = (await ok(g2.founder, 'GET', `/api/groups/${g2.id}/elections/chair`)).election;
+    assert.equal(closed.status, 'failed');
+    assert.equal(closed.tally.no, 2);
   });
 });

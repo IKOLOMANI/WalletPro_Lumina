@@ -62,6 +62,7 @@ export async function electionView(c: pg.PoolClient | pg.Pool, p: any, userId: s
   const counts = await roundCounts(c, p);
   const mine = await maybe(c, `select candidate_id from election_ballots where proposal_id = $1 and round = $2 and voter_id = $3`, [p.id, p.round, userId]);
   const myNomination = cands.find((x) => x.id === userId && x.status === 'nominated');
+  const closed = p.status !== 'open';
   return {
     proposalId: p.id,
     status: p.status, // open | passed | failed
@@ -71,8 +72,10 @@ export async function electionView(c: pg.PoolClient | pg.Pool, p: any, userId: s
     closesAt: p.phase === 'voting' ? p.closes_at : null,
     candidates: cands
       .filter((x) => x.status === 'accepted')
-      .map((x) => ({ id: x.id, full_name: x.full_name, standing: x.standing, nominated_by_name: x.standing ? null : x.nominated_by_name, votes: p.phase === 'voting' || p.status !== 'open' ? counts.votes[x.id] ?? 0 : null })),
-    tally: { eligible: counts.eligible, cast: counts.cast, quorumNeeded: counts.quorumNeeded, no: counts.no },
+      .map((x) => ({ id: x.id, full_name: x.full_name, standing: x.standing, nominated_by_name: x.standing ? null : x.nominated_by_name, votes: closed ? counts.votes[x.id] ?? 0 : null })),
+    // Secret ballot: while the election is open only turnout is shown. Counts (and the No count of
+    // a yes/no vote) would reveal how people voted in a small group; they appear once it closes.
+    tally: { eligible: counts.eligible, cast: counts.cast, quorumNeeded: counts.quorumNeeded, no: closed ? counts.no : null },
     myVote: mine ? (mine.candidate_id ?? 'no') : null,
     myPendingNomination: myNomination ? { nominatedBy: myNomination.nominated_by_name } : null,
     result: p.result ?? null,
