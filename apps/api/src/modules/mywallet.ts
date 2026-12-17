@@ -18,6 +18,7 @@ import { kesAmount } from '../money.js';
 import { initiateStk, onStkSuccess, sendMpesaWithdrawal } from '../mpesa.js';
 import { bankDepositsUnavailable, bankPayInConfig, bankPayInDetails, checkBankCallbackKey, handleBankCredit, sendBankTransfer, simulateBankCredit, type RailResult } from '../bank.js';
 import { assertNoWithdrawalHold } from '../holds.js';
+import { assertPayoutRail } from '../rails.js';
 import { evaluateMonitoring } from '../monitoring.js';
 import { notify } from '../notify.js';
 import { maskPhone, newToken, normalisePhone, verifyPin } from '../security.js';
@@ -276,6 +277,7 @@ export default async function myWalletRoutes(app: FastifyInstance) {
       }),
       req.body,
     );
+    assertPayoutRail(body.method === 'bank' ? 'bank' : 'mpesa_b2c'); // before the passcode, a hold or any debit
     if (body.method === 'bank' && !body.bank) throw bad('VALIDATION', 'Enter the bank details');
     if (body.method === 'mpesa' && body.amount % 100 !== 0) throw bad('WHOLE_SHILLINGS', 'M-Pesa withdrawals are in whole shillings.');
     if (body.amount > lim.maxWithdrawal) throw bad('LIMIT_EXCEEDED', `The most you can withdraw at once is ${kes(lim.maxWithdrawal)}.`);
