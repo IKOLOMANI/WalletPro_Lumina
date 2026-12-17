@@ -3,7 +3,7 @@ import { ArrowLeft, Link2, Plus, Users, Vote } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { get, post } from '@/lib/api';
-import { date, kes } from '@/lib/format';
+import { date, formatAmountInput, kes } from '@/lib/format';
 import { useAction, useMe, useToast } from '@/lib/hooks';
 import { Alert, Button, ButtonLink, Card, EmptyState, ErrorState, Field, GroupAvatar, Input, Select, Skeleton, SkeletonList, cx } from '@/components/ui';
 import { GroupCard, InvitationCard, type GroupRow } from './Home';
@@ -84,7 +84,7 @@ export function NewGroup() {
       <form onSubmit={submit} className="mt-6 space-y-5">
         <Field label="Group name">{(id, aria) => <Input {...aria} id={id} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="e.g. Umoja Women Chama" required />}</Field>
         <Field label="What is it for?">{(id, aria) => <Input {...aria} id={id} value={f.purpose} onChange={(e) => setF({ ...f, purpose: e.target.value })} placeholder="Monthly savings and welfare" required />}</Field>
-        <Field label="Agreed contribution">{(id, aria) => <Input {...aria} id={id} prefix="KES" inputMode="decimal" value={f.contributionAmount} onChange={(e) => setF({ ...f, contributionAmount: e.target.value })} required />}</Field>
+        <Field label="Agreed contribution">{(id, aria) => <Input {...aria} id={id} prefix="KES" inputMode="decimal" value={f.contributionAmount} onChange={(e) => setF({ ...f, contributionAmount: formatAmountInput(e.target.value) })} required />}</Field>
         <div>
           <p className="mb-1.5 text-small font-semibold" id="freq-label">How often</p>
           <div className="flex gap-1 rounded-md bg-sunken p-1" role="radiogroup" aria-labelledby="freq-label">
