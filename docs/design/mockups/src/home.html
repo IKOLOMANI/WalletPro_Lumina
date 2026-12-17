@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home — WalletPro mock-up</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="mockups.css">
+</head>
+<body>
+<div class="min-h-screen lg:flex">
+<!--SIDEBAR:Home-->
+
+  <main class="flex-1 pb-24 lg:pb-10">
+    <!-- Mobile header -->
+    <header class="flex items-center justify-between px-4 pt-5 lg:px-10 lg:pt-8">
+      <div class="flex items-center gap-3">
+        <span class="grid h-11 w-11 place-items-center rounded-full bg-brand-100 text-brand-800 font-bold lg:hidden">WK</span>
+        <div>
+          <p class="text-small text-ink-3">Good afternoon</p>
+          <h1 class="text-heading lg:text-title">Wanjiku</h1>
+        </div>
+      </div>
+      <button class="relative grid h-12 w-12 place-items-center rounded-full bg-surface shadow-e1" aria-label="Notifications, 2 new">
+        <i data-i="bell" class="h-[22px] w-[22px]"></i><span class="absolute right-3 top-3 h-2.5 w-2.5 rounded-full bg-neg-500 ring-2 ring-surface"></span>
+      </button>
+    </header>
+
+    <div class="mx-auto mt-5 grid max-w-6xl gap-5 px-4 lg:mt-8 lg:grid-cols-[1.15fr_1fr] lg:gap-8 lg:px-10">
+      <div class="space-y-5">
+        <!-- Hero: my money -->
+        <section class="relative overflow-hidden rounded-xl bg-brand-800 p-5 text-white shadow-e3 lg:p-7">
+          <div class="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-brand-500/50 blur-3xl"></div>
+          <div class="pointer-events-none absolute -bottom-24 -left-10 h-48 w-48 rounded-full bg-brand-400/30 blur-2xl"></div>
+          <div class="relative">
+            <p class="text-small text-brand-200">My savings</p>
+            <p class="mt-1 text-money-xl">KES 20,000</p>
+            <p class="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-caption text-gold-300"><i data-i="trending-up" class="h-4 w-4"></i>Earning 7% a year · Flexi Save</p>
+            <div class="mt-6 grid grid-cols-2 gap-3">
+              <button class="flex h-12 items-center justify-center gap-2 rounded-md bg-gold-400 font-bold text-brand-950"><i data-i="plus"></i>Save</button>
+              <button class="flex h-12 items-center justify-center gap-2 rounded-md bg-white/10 font-semibold text-white"><i data-i="arrow-up-right"></i>Withdraw</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Needs you -->
+        <a class="flex items-center gap-4 rounded-lg border border-gold-300 bg-gold-50 p-4">
+          <span class="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-gold-400 text-brand-950"><i data-i="hand" class="h-6 w-6"></i></span>
+          <div class="min-w-0 flex-1">
+            <p class="font-bold">Approval needed</p>
+            <p class="text-small text-ink-2">KES 8,000 welfare payout · Umoja</p>
+          </div>
+          <i data-i="chevron-right" class="h-5 w-5 text-ink-3"></i>
+        </a>
+
+        <!-- Groups -->
+        <section>
+          <div class="mb-3 flex items-center justify-between">
+            <h2 class="text-heading">My groups</h2>
+            <a class="flex h-12 items-center gap-1 text-small font-bold text-brand-600"><i data-i="plus" class="h-4 w-4"></i>New group</a>
+          </div>
+          <a class="block rounded-lg bg-surface p-4 shadow-e2">
+            <div class="flex items-center gap-3">
+              <span class="grid h-12 w-12 shrink-0 place-items-center rounded-md bg-brand-600 font-extrabold text-white">UW</span>
+              <div class="min-w-0 flex-1">
+                <p class="truncate font-bold">Umoja Women Chama</p>
+                <p class="text-small text-ink-3">Chairperson · 5 members</p>
+              </div>
+              <i data-i="chevron-right" class="h-5 w-5 text-ink-3"></i>
+            </div>
+            <div class="mt-4 flex items-end justify-between">
+              <div><p class="text-caption text-ink-3">Group wallet</p><p class="text-money-lg">KES 185,000</p></div>
+              <div class="text-right"><p class="text-caption text-ink-3">December</p><p class="text-small font-bold text-pos-700">4 of 5 paid</p></div>
+            </div>
+            <div class="mt-3 h-2 overflow-hidden rounded-full bg-sunken"><div class="h-full w-4/5 rounded-full bg-pos-500"></div></div>
+          </a>
+        </section>
+      </div>
+
+      <!-- Activity -->
+      <section>
+        <div class="mb-3 flex items-center justify-between">
+          <h2 class="text-heading">Recent activity</h2>
+          <a class="flex h-12 items-center text-small font-bold text-brand-600">See all</a>
+        </div>
+        <div class="rounded-lg bg-surface shadow-e1">
+          <p class="px-4 pt-4 text-caption text-ink-3">Today</p>
+          <ul class="divide-y divide-line">
+            <li class="flex items-center gap-3 px-4 py-3.5">
+              <span class="grid h-10 w-10 place-items-center rounded-full bg-pos-50 text-pos-700"><i data-i="arrow-down-left"></i></span>
+              <div class="min-w-0 flex-1"><p class="truncate font-semibold">Deposit to Flexi Save</p><p class="text-caption text-ink-3">14:31 · M-Pesa</p></div>
+              <p class="font-bold text-pos-700">+KES 20,000</p>
+            </li>
+            <li class="flex items-center gap-3 px-4 py-3.5">
+              <span class="grid h-10 w-10 place-items-center rounded-full bg-brand-50 text-brand-600"><i data-i="users"></i></span>
+              <div class="min-w-0 flex-1"><p class="truncate font-semibold">Contribution to Umoja</p><p class="text-caption text-ink-3">14:31 · TZU36SSHU7</p></div>
+              <p class="font-bold">−KES 5,000</p>
+            </li>
+            <li class="flex items-center gap-3 px-4 py-3.5">
+              <span class="grid h-10 w-10 place-items-center rounded-full bg-gold-50 text-gold-800"><i data-i="clock"></i></span>
+              <div class="min-w-0 flex-1"><p class="truncate font-semibold">Payout request · welfare</p><p class="text-caption text-ink-3">14:31 · 1 of 3 approved</p></div>
+              <p class="font-bold text-ink-3">KES 8,000</p>
+            </li>
+          </ul>
+          <div class="h-3"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<!--NAV:Home-->
+</body>
+</html>

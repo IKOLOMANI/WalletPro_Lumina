@@ -1,0 +1,27 @@
+// Inlines Lucide icons (<i data-i="name" class="...">) and compiles Tailwind for the mock-ups.
+// Run from the repo root: node docs/design/mockups/build.js
+const fs = require('fs'), path = require('path'), { execSync } = require('child_process');
+const dir = __dirname, root = path.resolve(dir, '../../..');
+const iconDir = path.join(root, 'node_modules/lucide-react/dist/esm/icons');
+const icon = (name, cls) => {
+  const src = fs.readFileSync(path.join(iconDir, name + '.js'), 'utf8');
+  const arr = src.slice(src.indexOf('['), src.lastIndexOf(']') + 1).replace(/key: "[^"]*"/g, '').replace(/,\s*}/g, '}').replace(/(\w+):/g, '"$1":');
+  const nodes = JSON.parse(arr).map(([t, a]) => `<${t} ${Object.entries(a).map(([k, v]) => `${k}="${v}"`).join(' ')}/>`).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="${cls}" aria-hidden="true">${nodes}</svg>`;
+};
+const items = [['Home', 'house'], ['Groups', 'users'], ['Approvals', 'circle-check-big', 1], ['Money', 'piggy-bank']];
+const badge = (n, cls) => (n ? `<span class="${cls}">${n}</span>` : '');
+const sidebar = (on) => `<aside class="hidden lg:flex w-72 shrink-0 flex-col bg-brand-900 text-white px-5 py-6 sticky top-0 h-screen">
+  <div class="flex items-center gap-2.5 px-2"><span class="grid h-9 w-9 place-items-center rounded-md bg-gold-400 text-brand-950"><i data-i="sun" class="h-5 w-5"></i></span><span class="text-lg font-extrabold tracking-tight">WalletPro <span class="font-medium">Lumina</span></span></div>
+  <nav class="mt-10 flex flex-col gap-1 text-[15px] font-semibold" aria-label="Main">${items.map(([l, i, n]) => `<a class="flex items-center gap-3 rounded-md px-3 h-12 ${l === on ? 'bg-white/10 text-white' : 'text-brand-200'}"><i data-i="${i}"></i>${l}${badge(n, 'ml-auto rounded-full bg-gold-400 px-2 text-caption font-bold text-brand-950')}</a>`).join('')}</nav>
+  <div class="mt-auto flex items-center gap-3 rounded-lg bg-white/5 p-3"><span class="grid h-10 w-10 place-items-center rounded-full bg-gold-300 text-brand-950 font-bold">${on === 'Approvals' || on === 'Groups' ? 'OO' : 'WK'}</span><div><p class="font-semibold">${on === 'Approvals' || on === 'Groups' ? 'Otieno Ochieng' : 'Wanjiku Kamau'}</p><p class="text-caption text-brand-200">${on === 'Approvals' || on === 'Groups' ? '0700 000 002' : '0700 000 001'}</p></div></div>
+</aside>`;
+const bottomNav = (on) => `<nav class="fixed inset-x-0 bottom-0 border-t border-line bg-surface/95 backdrop-blur lg:hidden" aria-label="Main"><div class="mx-auto grid max-w-md grid-cols-4 text-caption font-semibold">${items.map(([l, i, n]) => `<a class="flex h-16 flex-col items-center justify-center gap-1 ${l === on ? 'text-brand-700' : 'text-ink-3'}"><span class="relative grid h-8 w-14 place-items-center rounded-full ${l === on ? 'bg-brand-100' : ''}"><i data-i="${i}"></i>${badge(n, 'absolute right-2 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-gold-400 px-1 text-[12px] font-bold text-brand-950')}</span>${l}</a>`).join('')}</div></nav>`;
+// Phone frame bottom nav (absolute, for journey boards)
+const frameNav = (on) => bottomNav(on).replace('fixed inset-x-0 bottom-0', 'absolute inset-x-0 bottom-0').replace(' lg:hidden', '');
+const statusBar = `<div class="flex h-7 items-center justify-between px-5 text-[12px] font-semibold text-ink-2"><span>9:41</span><span class="flex items-center gap-1"><i data-i="signal" class="h-3.5 w-3.5"></i><i data-i="wifi" class="h-3.5 w-3.5"></i><i data-i="battery-medium" class="h-4 w-4"></i></span></div>`;
+for (const f of fs.readdirSync(path.join(dir, 'src')).filter((f) => f.endsWith('.html'))) {
+  const html = fs.readFileSync(path.join(dir, 'src', f), 'utf8').replace(/<!--SIDEBAR:(\w+)-->/, (_, a) => sidebar(a)).replace(/<!--NAV:(\w+)-->/, (_, a) => bottomNav(a)).replace(/<!--FNAV:(\w+)-->/g, (_, a) => frameNav(a)).replace(/<!--STATUS-->/g, statusBar).replace(/<i data-i="([\w-]+)"(?: class="([^"]*)")?><\/i>/g, (_, n, c = 'h-5 w-5') => icon(n, c));
+  fs.writeFileSync(path.join(dir, f), html);
+}
+execSync(`npx tailwindcss -c ${dir}/tailwind.config.cjs -i ${dir}/src/base.css -o ${dir}/mockups.css --minify`, { cwd: path.join(root, 'apps/web'), stdio: 'inherit' });
