@@ -6,6 +6,7 @@ import { bad, conflict, forbidden, me, notFound, parse } from '../http.js';
 import { closeReservation, ensurePersonalWallet, kes, post, reserve } from '../ledger.js';
 import { SEATS, kesAmount, type Seat } from '../money.js';
 import { onPayoutResult, startPayout } from '../mpesa.js';
+import { assertPayoutRail } from '../rails.js';
 import { evaluateMonitoring } from '../monitoring.js';
 import { notify, notifyGroup, officialIds } from '../notify.js';
 import { maskPhone, normalisePhone } from '../security.js';
@@ -204,6 +205,8 @@ export default async function outflowRoutes(app: FastifyInstance) {
         if (!recipientPhone) throw bad('VALIDATION', 'Enter the M-Pesa number to pay');
       }
       if (body.kind === 'payout_bank' && !body.bank) throw bad('VALIDATION', 'Enter the bank details');
+      // Refuse now rather than after three officials approve a payment that cannot be sent.
+      if (body.kind === 'payout_mpesa' || body.kind === 'payout_bank') assertPayoutRail(body.kind === 'payout_bank' ? 'bank' : 'mpesa_b2c');
       if (body.kind === 'member_transfer') {
         if (!body.recipientUserId) throw bad('VALIDATION', 'Choose the member to send to');
         await requireMember(c, groupId, body.recipientUserId).catch(() => {

@@ -88,3 +88,7 @@ Alert rules, a Grafana dashboard and a local Prometheus/Alertmanager/Grafana sta
 M-Pesa (Daraja STK push and B2C), the SMS/email provider and the KYC partner are simulated in
 `apps/api/src/mpesa.ts`, `apps/api/src/notify.ts` and `apps/api/src/modules/auth.ts`. The real
 integrations replace those senders; callbacks, idempotency and ledger postings stay as they are.
+
+**Payouts fail closed.** The M-Pesa and bank payout simulators run only in demo mode. Outside demo mode a withdrawal or a
+group payout is refused (`503 payouts_unavailable`, before any hold or debit) unless a real adapter has registered its rail
+with `registerRealRail()` in `apps/api/src/rails.ts`. There is no setting that turns the simulator on elsewhere.

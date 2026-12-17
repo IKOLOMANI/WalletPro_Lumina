@@ -6,6 +6,7 @@
  * asynchronously. Swapping in the real Daraja client only replaces `sendStkPush` and
  * `sendB2C`; callbacks, idempotency and ledger postings stay the same.
  */
+import { assertPayoutRail } from './rails.js';
 import type pg from 'pg';
 import { maybe, one, pool, q, tx } from './db.js';
 import { AppError } from './http.js';
@@ -134,6 +135,7 @@ export async function startPayout(
   c: pg.PoolClient,
   input: { requestId: string | null; channel: 'mpesa_b2c' | 'bank'; amount: number; destination: string; fromAccountId: string; groupId: string | null; userId: string; description: string; kind: string },
 ): Promise<{ payoutId: string; ledgerTxnId: string }> {
+  assertPayoutRail(input.channel); // fail closed: no real rail and not demo mode means nothing is posted
   const float = await systemAccount(c, input.channel === 'bank' ? 'BANK_FLOAT' : 'MPESA_FLOAT');
   const partnerRef = `${input.channel === 'bank' ? 'BNK' : 'B2C'}${newToken().slice(0, 10).toUpperCase()}`;
   const ledgerTxnId = await post(c, {
