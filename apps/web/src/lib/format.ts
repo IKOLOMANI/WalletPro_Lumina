@@ -122,3 +122,20 @@ export function formatAmountInput(v: string) {
 export function maskPhonesIn(text: string) {
   return text.replace(/\+?254(\d{3})\*+(\d{3})/g, (_, a, b) => `0${a} ••• ${b}`);
 }
+
+/** "15/01/2027" → "2027-01-15", or '' while incomplete or not a real date. */
+export function dmyToIso(v: string) {
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(v.trim());
+  if (!m) return '';
+  const [d, mo, y] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return '';
+  return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+/** "2027-01-15" → "15/01/2027". */
+export const isoToDmy = (iso: string | null | undefined) => (iso && /^\d{4}-\d{2}-\d{2}/.test(iso) ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '');
+/** Type digits, get "dd/mm/yyyy" as you go. */
+export function formatDmyInput(v: string) {
+  const d = v.replace(/\D/g, '').slice(0, 8);
+  return [d.slice(0, 2), d.slice(2, 4), d.slice(4)].filter(Boolean).join('/');
+}

@@ -3,7 +3,7 @@ import { ArrowDownUp, Check, Plus } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { del, patch, post } from '@/lib/api';
-import { formatAmountInput, kes } from '@/lib/format';
+import { dmyToIso, formatAmountInput, formatDmyInput, isoToDmy, kes } from '@/lib/format';
 import { useAction, useToast } from '@/lib/hooks';
 import { colourHex, selectWallet, useSelectedWalletId, useWallets, WALLET_COLOURS, type WalletColour, type WalletItem } from '@/lib/wallet';
 import { Badge, Button, Field, Input, Select, Sheet, cx } from '@/components/ui';
@@ -100,7 +100,7 @@ export function NewWalletSheet({ open, onClose }: { open: boolean; onClose: () =
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const t = amountOf(target);
-    const r = await run(() => post<{ wallet?: WalletItem }>('/api/wallets', { name: name.trim(), colour, ...(t > 0 ? { targetAmount: t, ...(by ? { targetDate: by } : {}) } : {}) }));
+    const r = await run(() => post<{ wallet?: WalletItem }>('/api/wallets', { name: name.trim(), colour, ...(t > 0 ? { targetAmount: t, ...(dmyToIso(by) ? { targetDate: dmyToIso(by) } : {}) } : {}) }));
     if (r) {
       refreshWallets(qc);
       toast(`${name.trim()} created`, 'good');
@@ -121,7 +121,7 @@ export function NewWalletSheet({ open, onClose }: { open: boolean; onClose: () =
             {(id, aria) => <Input {...aria} id={id} prefix="KES" inputMode="decimal" value={target} onChange={(e) => setTarget(formatAmountInput(e.target.value))} />}
           </Field>
           {target && (
-            <Field label="Target date (optional)">{(id, aria) => <Input {...aria} id={id} type="date" value={by} onChange={(e) => setBy(e.target.value)} />}</Field>
+            <Field label="Target date (optional)" hint="dd/mm/yyyy" error={by && !dmyToIso(by) && by.length >= 10 ? 'Enter a real date, like 15/01/2027.' : null}>{(id, aria) => <Input {...aria} id={id} inputMode="numeric" placeholder="dd/mm/yyyy" value={by} onChange={(e) => setBy(formatDmyInput(e.target.value))} />}</Field>
           )}
           <Button type="submit" block size="lg" loading={busy} disabled={name.trim().length < 2}>Create wallet</Button>
         </form>
@@ -232,7 +232,7 @@ export function EditWalletSheet({ open, wallet, onClose }: { open: boolean; wall
       setName(wallet.name);
       setColour((wallet.colour ?? 'blue') as WalletColour);
       setTarget(wallet.target ? formatAmountInput(String(wallet.target.amount / 100)) : '');
-      setBy(wallet.target?.date ?? '');
+      setBy(isoToDmy(wallet.target?.date));
       setClosing(false);
       setError(null);
     }
@@ -246,7 +246,7 @@ export function EditWalletSheet({ open, wallet, onClose }: { open: boolean; wall
         ...(wallet.isMain ? {} : { name: name.trim() }),
         colour,
         targetAmount: t > 0 ? t : null,
-        targetDate: t > 0 && by ? by : null,
+        targetDate: t > 0 && dmyToIso(by) ? dmyToIso(by) : null,
       }),
     );
     if (r) {
@@ -273,7 +273,7 @@ export function EditWalletSheet({ open, wallet, onClose }: { open: boolean; wall
         )}
         <ColourPicker value={colour} onChange={setColour} />
         <Field label="Target amount (optional)">{(id, aria) => <Input {...aria} id={id} prefix="KES" inputMode="decimal" value={target} onChange={(e) => setTarget(formatAmountInput(e.target.value))} />}</Field>
-        {target && <Field label="Target date (optional)">{(id, aria) => <Input {...aria} id={id} type="date" value={by} onChange={(e) => setBy(e.target.value)} />}</Field>}
+        {target && <Field label="Target date (optional)" hint="dd/mm/yyyy" error={by && !dmyToIso(by) && by.length >= 10 ? 'Enter a real date, like 15/01/2027.' : null}>{(id, aria) => <Input {...aria} id={id} inputMode="numeric" placeholder="dd/mm/yyyy" value={by} onChange={(e) => setBy(formatDmyInput(e.target.value))} />}</Field>}
         <Button type="submit" block size="lg" loading={busy && !closing} disabled={!wallet.isMain && name.trim().length < 2}>Save</Button>
       </form>
       {!wallet.isMain && (

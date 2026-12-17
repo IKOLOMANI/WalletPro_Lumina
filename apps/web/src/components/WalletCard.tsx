@@ -43,13 +43,13 @@ function Surface({ children, label, className, busy }: { children: React.ReactNo
 function Mark({ label, colour, onSwitch }: { label: string; colour?: string | null; onSwitch?: () => void }) {
   return (
     <div className="flex items-center justify-between">
-      <span className="flex items-center gap-2">
+      <span className="flex shrink-0 items-center gap-2 whitespace-nowrap">
         <span className="grid h-7 w-7 place-items-center rounded-[8px] bg-gold-400 text-brand-950"><Sun className="h-4 w-4" strokeWidth={2} aria-hidden /></span>
         <span className="text-[15px] font-extrabold tracking-tight">WalletPro <span className="font-medium">Lumina</span></span>
       </span>
       {onSwitch ? (
         // The wallet switcher: "My wallet ▾", a 44 px target (SCRUM-102).
-        <button type="button" onClick={onSwitch} aria-haspopup="dialog" aria-label={`${label}, switch wallet`} className="-my-2 -mr-2 flex min-h-11 max-w-[55%] items-center gap-1.5 rounded-full px-2 text-caption font-semibold text-brand-100 hover:bg-white/10">
+        <button type="button" onClick={onSwitch} aria-haspopup="dialog" aria-label={`${label}, switch wallet`} className="-my-2 -mr-2 flex min-h-11 min-w-0 items-center gap-1.5 rounded-full px-2 text-caption font-semibold text-brand-100 hover:bg-white/10">
           <span className="flex min-w-0 items-center gap-1.5 rounded-full bg-white/10 px-3 py-1">{colour && <Dot colour={colour} size={8} />}<span className="truncate">{label}</span><ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden /></span>
         </button>
       ) : (

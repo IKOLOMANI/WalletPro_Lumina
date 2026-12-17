@@ -27,13 +27,15 @@ test('AT7: create a wallet, move money between wallets, and close it when it is 
   await form.getByLabel('Name').fill('School fees');
   await form.getByRole('radio', { name: 'Teal' }).click();
   await form.getByLabel('Target amount (optional)').fill('10000');
+  await form.getByLabel('Target date (optional)').fill('15012099'); // typed as digits, shown as dd/mm/yyyy
+  await expect(form.getByLabel('Target date (optional)')).toHaveValue('15/01/2099');
   await form.getByRole('button', { name: 'Create wallet' }).click();
   await expect(form).toBeHidden();
 
   await page.goto('/wallets');
   await expect(page.getByRole('heading', { name: 'My wallets' })).toBeVisible();
   await expect(page.getByRole('button', { name: /^School fees.*KES 0/ })).toBeVisible();
-  await expect(page.getByText('KES 0 of KES 10,000')).toBeVisible(); // the target bar
+  await expect(page.getByText(/KES 0 of KES 10,000 · by 15 Jan 2099/)).toBeVisible(); // the target bar, with its date
   await page.getByRole('button', { name: 'New wallet' }).click();
   await page.getByRole('dialog', { name: 'New wallet' }).getByLabel('Name').fill('school FEES');
   await page.getByRole('dialog', { name: 'New wallet' }).getByRole('button', { name: 'Create wallet' }).click();
