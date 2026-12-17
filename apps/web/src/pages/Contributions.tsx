@@ -39,8 +39,9 @@ export function ContributionsCard({ groupId }: { groupId: string }) {
       <div className="mt-3"><Progress value={s.paidCount} max={s.memberCount} tone="good" label={`${s.paidCount} of ${s.memberCount} paid`} /></div>
       <div className="mt-3 flex -space-x-2" aria-hidden>
         {data.members.slice(0, 8).map((m) => (
-          <span key={m.userId} className={cx('relative rounded-full ring-2', m.status === 'paid' ? 'ring-pos-600' : 'ring-line')}>
+          <span key={m.userId} className={cx('relative rounded-full ring-2', m.status === 'paid' ? 'ring-pos-600' : 'ring-transparent')}>
             <Avatar name={m.name} size={32} />
+            {m.status !== 'paid' && <span className="absolute inset-0 rounded-full border-2 border-dashed border-n-400 bg-surface/60" aria-hidden />}
             {m.status === 'paid' && <span className="absolute -bottom-0.5 -right-0.5 grid h-4 w-4 place-items-center rounded-full bg-pos-600 text-white"><Check className="h-3 w-3" strokeWidth={3} /></span>}
           </span>
         ))}

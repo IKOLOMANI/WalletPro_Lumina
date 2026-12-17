@@ -44,6 +44,10 @@ export default function GroupPage() {
   const { data, isPending, isError, error, refetch, isFetching } = useQuery<Summary, Error>({ queryKey: ['group', id], queryFn: () => get(`/api/groups/${id}`), retry: false });
   const [sheet, setSheet] = useState<null | 'contribute' | 'payout' | 'invite' | 'menu'>(params.get('invite') === '1' ? 'invite' : params.get('contribute') === '1' ? 'contribute' : null);
   const [menuPanel, setMenuPanel] = useState<MenuPanel>(null);
+  // ?contribute=1 (from Pay now) opens the sheet once; drop it so a reload or Back doesn't reopen it.
+  useEffect(() => {
+    if (params.get('contribute') === '1') setParams((p) => { p.delete('contribute'); return p; }, { replace: true });
+  }, [params, setParams]);
   const [demo, setDemo] = useState(false);
   const [checkout, setCheckout] = useState<Checkout | null>(null);
   const openPanel = panel ?? menuPanel;
