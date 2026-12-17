@@ -1,11 +1,12 @@
-import { ArrowUpRight, Eye, EyeOff, Plus, Sun } from 'lucide-react';
+import { ArrowUpRight, ChevronDown, Eye, EyeOff, Plus, Sun } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError } from '@/lib/api';
 import { kes } from '@/lib/format';
 import { useMe } from '@/lib/hooks';
-import { useWallet, type Wallet } from '@/lib/wallet';
+import { useWallet, useWallets, type Wallet } from '@/lib/wallet';
 import { Button, cx } from '@/components/ui';
+import { Dot, NewWalletSheet, SwitcherSheet } from '@/components/WalletManage';
 
 // Wallet card (SCRUM-104): design system.md → "Wallet card", mock-up mockups/wallet-home.html.
 // A wallet card, not a payment card: no network or bank marks, no 16-digit number, expiry or CVV.
@@ -39,15 +40,21 @@ function Surface({ children, label, className, busy }: { children: React.ReactNo
   );
 }
 
-function Mark({ label }: { label: string }) {
+function Mark({ label, colour, onSwitch }: { label: string; colour?: string | null; onSwitch?: () => void }) {
   return (
     <div className="flex items-center justify-between">
       <span className="flex items-center gap-2">
         <span className="grid h-7 w-7 place-items-center rounded-[8px] bg-gold-400 text-brand-950"><Sun className="h-4 w-4" strokeWidth={2} aria-hidden /></span>
         <span className="text-[15px] font-extrabold tracking-tight">WalletPro <span className="font-medium">Lumina</span></span>
       </span>
-      {/* Becomes the wallet switcher ("My wallet ▾", 48 px target) with SCRUM-102. */}
-      <span className="rounded-full bg-white/10 px-3 py-1 text-caption font-semibold text-brand-100">{label}</span>
+      {onSwitch ? (
+        // The wallet switcher: "My wallet ▾", a 44 px target (SCRUM-102).
+        <button type="button" onClick={onSwitch} aria-haspopup="dialog" aria-label={`${label}, switch wallet`} className="-my-2 -mr-2 flex min-h-11 max-w-[55%] items-center gap-1.5 rounded-full px-2 text-caption font-semibold text-brand-100 hover:bg-white/10">
+          <span className="flex min-w-0 items-center gap-1.5 rounded-full bg-white/10 px-3 py-1">{colour && <Dot colour={colour} size={8} />}<span className="truncate">{label}</span><ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden /></span>
+        </button>
+      ) : (
+        <span className="rounded-full bg-white/10 px-3 py-1 text-caption font-semibold text-brand-100">{label}</span>
+      )}
     </div>
   );
 }
@@ -63,7 +70,7 @@ function Chip() {
   );
 }
 
-export function WalletCard({ wallet, holder, label = 'My wallet', className }: { wallet: Wallet; holder: string | null | undefined; label?: string; className?: string }) {
+export function WalletCard({ wallet, holder, label = 'My wallet', colour, onSwitch, className }: { wallet: Wallet; holder: string | null | undefined; label?: string; colour?: string | null; onSwitch?: () => void; className?: string }) {
   const [hidden, setHidden] = useState(readHidden);
   const toggle = () =>
     setHidden((h) => {
@@ -77,7 +84,7 @@ export function WalletCard({ wallet, holder, label = 'My wallet', className }: {
   const name = (wallet.holder ?? holder ?? '').toUpperCase();
   return (
     <Surface label={label} className={className}>
-      <Mark label={label} />
+      <Mark label={label} colour={colour} onSwitch={onSwitch} />
       <Chip />
       <div className="flex items-end justify-between gap-3">
         <div className="min-w-0">
@@ -137,8 +144,12 @@ function WalletCardError({ error, onRetry, retrying }: { error: unknown; onRetry
 export function WalletHero({ onAdd, onWithdraw }: { onAdd: () => void; onWithdraw: () => void }) {
   const { data: me } = useMe();
   const wallet = useWallet();
+  const all = useWallets();
+  const [sheet, setSheet] = useState<'switch' | 'new' | null>(null);
   const verified = me?.user.kyc_status === 'verified';
   const ready = wallet.isSuccess && verified;
+  const item = all.data?.wallets.find((w) => w.id === wallet.data?.id);
+  const label = wallet.data ? (wallet.data.isMain === false ? wallet.data.name ?? 'My wallet' : 'My wallet') : 'My wallet';
   return (
     <div className="w-full lg:max-w-[440px]">
       {wallet.isPending ? (
@@ -146,12 +157,14 @@ export function WalletHero({ onAdd, onWithdraw }: { onAdd: () => void; onWithdra
       ) : wallet.isError ? (
         <WalletCardError error={wallet.error} onRetry={() => wallet.refetch()} retrying={wallet.isFetching} />
       ) : (
-        <WalletCard wallet={wallet.data} holder={me?.user.full_name} />
+        <WalletCard wallet={wallet.data} holder={me?.user.full_name} label={label} colour={item?.colour ?? null} onSwitch={() => setSheet('switch')} />
       )}
       <div className="mt-3 grid grid-cols-2 gap-3">
         <Button size="md" onClick={onAdd} disabled={!ready}><Plus className="h-5 w-5" aria-hidden /> Add money</Button>
         <Button size="md" variant="secondary" onClick={onWithdraw} disabled={!ready || (wallet.data?.available ?? 0) <= 0}><ArrowUpRight className="h-5 w-5" aria-hidden /> Withdraw</Button>
       </div>
+      <SwitcherSheet open={sheet === 'switch'} onClose={() => setSheet(null)} onNew={() => setSheet('new')} />
+      <NewWalletSheet open={sheet === 'new'} onClose={() => setSheet(null)} />
       {verified && wallet.isSuccess && wallet.data.available <= 0 && <p className="mt-2 text-small text-ink-2">Add money first to withdraw.</p>}
       {me && !verified && (
         <p className="mt-2 text-small text-ink-2">

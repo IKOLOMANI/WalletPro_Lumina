@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { ApiError, get, post } from '@/lib/api';
 import { formatAmountInput, kes, maskedPhone, phone } from '@/lib/format';
 import { useAction, useHealth, useMe, useToast } from '@/lib/hooks';
-import { useWallet, type Withdrawal } from '@/lib/wallet';
+import { useSelectedWalletId, useWallet, withWallet, type Withdrawal } from '@/lib/wallet';
 import { StkSheet, type Checkout } from '@/components/Mpesa';
 import { Badge, Button, Card, Field, Input, Select, Sheet, Tabs, cx } from '@/components/ui';
 
@@ -17,6 +17,7 @@ const money = (c: number) => kes(c, { decimals: c % 100 !== 0 });
 
 function refresh(qc: ReturnType<typeof useQueryClient>) {
   qc.invalidateQueries({ queryKey: ['wallet'] });
+  qc.invalidateQueries({ queryKey: ['wallets'] });
   qc.invalidateQueries({ queryKey: ['wallet-tx'] });
 }
 
@@ -86,12 +87,13 @@ function MpesaDeposit({ onCheckout }: { onCheckout: (c: Checkout) => void }) {
   const { data: me } = useMe();
   const [amount, setAmount] = useState('');
   const { busy, error, run, setError } = useAction();
+  const walletId = useSelectedWalletId();
   const value = amountOf(amount);
   const valid = Number.isFinite(value) && value >= 10;
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!valid) return setError('The minimum is KES 10.');
-    const r = await run(() => post<{ checkout: Checkout }>('/api/wallet/deposits/mpesa', { amount: value }));
+    const r = await run(() => post<{ checkout: Checkout }>('/api/wallet/deposits/mpesa', { amount: value, ...(walletId ? { walletId } : {}) }));
     if (r) onCheckout(r.checkout);
   };
   return (
@@ -142,7 +144,8 @@ function CopyRow({ label, value, reference }: { label: string; value: string; re
 function BankDeposit() {
   const toast = useToast();
   const { data: health } = useHealth();
-  const details = useQuery<BankDetails>({ queryKey: ['wallet-bank-details'], queryFn: () => get('/api/wallet/deposits/bank'), retry: false });
+  const walletId = useSelectedWalletId();
+  const details = useQuery<BankDetails>({ queryKey: ['wallet-bank-details', walletId ?? 'main'], queryFn: () => get(withWallet('/api/wallet/deposits/bank', walletId)), retry: false });
   if (details.isPending) return <p className="py-6 text-center text-small text-ink-2" role="status">Loading bank details…</p>;
   if (details.error instanceof ApiError && details.error.code === 'bank_deposits_unavailable')
     return (
@@ -188,9 +191,10 @@ function DemoBankCredit({ reference }: { reference: string }) {
   const [amount, setAmount] = useState('2,000');
   const [done, setDone] = useState<{ amount: number; transactionRef: string } | null>(null);
   const { busy, error, run } = useAction();
+  const walletId = useSelectedWalletId();
   const send = async (e: FormEvent) => {
     e.preventDefault();
-    const r = await run(() => post<{ amount: number; transactionRef: string }>('/api/demo/bank/credit', { amount: amountOf(amount) }));
+    const r = await run(() => post<{ amount: number; transactionRef: string }>('/api/demo/bank/credit', { amount: amountOf(amount), ...(walletId ? { walletId } : {}) }));
     if (r) {
       setDone(r);
       refresh(qc);
@@ -244,6 +248,7 @@ export function WithdrawSheet({ open, onClose }: { open: boolean; onClose: () =>
   const qc = useQueryClient();
   const { data: me } = useMe();
   const wallet = useWallet();
+  const walletId = useSelectedWalletId();
   const [step, setStep] = useState<Step>('form');
   const [method, setMethod] = useState<Method>('mpesa');
   const [amount, setAmount] = useState('');
@@ -298,6 +303,7 @@ export function WithdrawSheet({ open, onClose }: { open: boolean; onClose: () =>
           amount: value,
           passcode: code,
           method,
+          ...(walletId ? { walletId } : {}),
           ...(method === 'bank' ? { bank: { bankCode: bank.bankCode, accountName: bank.accountName.trim(), accountNumber: bank.accountNumber } } : {}),
           clientRef: clientRef.current,
         });

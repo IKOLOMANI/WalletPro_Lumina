@@ -32,6 +32,7 @@ const NotificationsPage = lazyPage(() => import('./pages/Account'), 'Notificatio
 const ProfilePage = lazyPage(() => import('./pages/Account'), 'ProfilePage');
 const OpsPage = lazyPage(() => import('./pages/Ops'), 'default');
 const WalletPage = lazyPage(() => import('./pages/Wallet'), 'default');
+const WalletsPage = lazyPage(() => import('./pages/Wallets'), 'default');
 
 /** Content-shaped placeholder while a screen's code loads: a title and a card of rows, no spinner. */
 function RouteSkeleton() {
@@ -132,6 +133,7 @@ export default function App() {
         <Route path="/approvals" element={<Protected><ApprovalsPage /></Protected>} />
         <Route path="/requests/:id" element={<Protected><RequestPage /></Protected>} />
         <Route path="/wallet" element={<Protected><WalletPage /></Protected>} />
+        <Route path="/wallets" element={<Protected><WalletsPage /></Protected>} />
         {/* Money became Wallet, and personal savings are gone (SCRUM-104): old links land on the wallet. */}
         <Route path="/money" element={<MoneyRedirect />} />
         <Route path="/savings" element={<Navigate to="/wallet" replace />} />
