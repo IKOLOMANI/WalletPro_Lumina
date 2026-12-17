@@ -12,7 +12,8 @@ import { maybe, pool, q, tx } from './db.js';
 import { AppError } from './http.js';
 import { kes, post, systemAccount } from './ledger.js';
 import { evaluateMonitoring } from './monitoring.js';
-import { notify } from './notify.js';
+import { notify, notifyGroup } from './notify.js';
+import { normaliseGroupAccountNumber } from './groupNumber.js';
 import { hmac, newToken } from './security.js';
 
 export type BankPayIn = { bankName: string; accountName: string; accountNumber: string; branch: string | null; swift: string | null };
@@ -90,6 +91,30 @@ export async function handleBankCredit(input: BankCredit): Promise<{ status: 'cr
         where a.kind = 'personal_wallet' and a.wallet_number = $1`,
       [input.reference.replace(/\s+/g, '')],
     );
+    // SCRUM-105: a transfer whose reference is a group account number pays into that (active) group's wallet.
+    const groupNumber = wallet ? null : normaliseGroupAccountNumber(input.reference);
+    const group = groupNumber ? await maybe(c, `select id, name, wallet_account_id from groups where account_number = $1 and status = 'active' and wallet_account_id is not null`, [groupNumber]) : null;
+    if (group) {
+      const txnId = await post(c, {
+        kind: 'contribution',
+        key: `bank:${input.transactionRef}`,
+        description: `Bank transfer to ${group.name}${input.payerName ? ` from ${input.payerName}` : ''}`,
+        groupId: group.id,
+        externalRef: input.transactionRef,
+        lines: [
+          { accountId: await systemAccount(c, 'BANK_FLOAT'), amount: -input.amount },
+          { accountId: group.wallet_account_id, amount: input.amount },
+        ],
+      });
+      await q(
+        c,
+        `insert into bank_credits (transaction_ref, reference, amount, payer_name, paid_at, status, account_id, ledger_txn_id) values ($1,$2,$3,$4,$5,'credited',$6,$7)`,
+        [input.transactionRef, input.reference, input.amount, input.payerName ?? null, input.paidAt ?? null, group.wallet_account_id, txnId],
+      );
+      await notifyGroup(c, group.id, { kind: 'contribution', title: `${kes(input.amount)} received`, body: `A bank transfer of ${kes(input.amount)} arrived for ${group.name}. Ref ${input.transactionRef}.`, link: `/groups/${group.id}/activity`, dedupeKey: `bank-group:${input.transactionRef}` });
+      await evaluateMonitoring(c, txnId);
+      return { status: 'credited' as const, duplicate: false, ledgerTxnId: txnId };
+    }
     if (!wallet) {
       await q(
         c,
