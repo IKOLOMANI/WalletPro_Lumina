@@ -11,7 +11,7 @@ import { Alert, Avatar, Badge, Button, ButtonAnchor, ButtonLink, Card, EmptyStat
 import { GroupStatus } from './Home';
 import { LOAN_STATUS } from '@/lib/labels';
 import { RequestCard } from './Approvals';
-import { FormationCard, STAGE_LABEL, type Formation } from '@/components/Formation';
+import { FormationCard, type Formation } from '@/components/Formation';
 
 type Summary = {
   group: { id: string; name: string; purpose: string; status: string; contribution_amount: number; contribution_frequency: string; per_txn_limit: number; created_by: string; due_day?: number | null };
@@ -65,7 +65,7 @@ export default function GroupPage() {
 
   return (
     <div>
-      <GroupHeader name={g.name} caption={`${role} · ${data.members.length} ${data.members.length === 1 ? 'member' : 'members'}`} status={g.status} stage={active ? undefined : data.formation.stage} onMenu={() => setSheet('menu')} />
+      <GroupHeader name={g.name} caption={`${role} · ${data.members.length} ${data.members.length === 1 ? 'member' : 'members'}`} status={g.status} onMenu={() => setSheet('menu')} />
 
       <div className="grid gap-5 lg:grid-cols-[1fr_1.1fr] lg:gap-8">
         <div className="min-w-0 space-y-4">
@@ -144,7 +144,7 @@ export default function GroupPage() {
 }
 
 /** Top bar: back, group name + "Role · N members", menu (group.md §1). Desktop: 56 px avatar + title. */
-function GroupHeader({ name, caption, status, stage, onMenu }: { name: string; caption: string; status: string; stage?: Formation['stage']; onMenu: () => void }) {
+function GroupHeader({ name, caption, status, onMenu }: { name: string; caption: string; status: string; onMenu: () => void }) {
   const nav = useNavigate();
   return (
     <header className="-mx-4 mb-4 flex items-center gap-1 px-2 pt-2 lg:mx-0 lg:mb-6 lg:gap-4 lg:px-0 lg:pt-8">
@@ -156,7 +156,7 @@ function GroupHeader({ name, caption, status, stage, onMenu }: { name: string; c
         <h1 className="truncate text-heading lg:text-title">{name}</h1>
         <p className="flex items-center gap-2 text-caption text-ink-3 lg:text-small">
           {caption}
-          {status !== 'active' && (stage ? <Badge tone="warn">{STAGE_LABEL[stage]}</Badge> : <GroupStatus status={status} />)}
+          {status !== 'active' && status !== 'pending_officials' && <GroupStatus status={status} />}
         </p>
       </div>
       <button type="button" onClick={onMenu} className="grid h-12 w-12 shrink-0 place-items-center rounded-full text-ink hover:bg-sunken lg:bg-surface lg:shadow-e1" aria-label="Group menu">

@@ -295,6 +295,7 @@ function Ballot({ data, e }: { data: FormationData; e: Election }) {
         <p className="mt-1.5 text-caption text-ink-2"><strong>{n} of {eligible} voted</strong> · needs {quorumNeeded} to count. The ballot is secret: you only see how many have voted.</p>
       </div>
       {mine && !changed && <p className="rounded-md bg-pos-50 px-4 py-3 text-small font-semibold text-pos-700">You voted. You can change your vote until it closes.</p>}
+      {mine && !changed && <p className="text-center text-caption text-ink-3">Pick another candidate to change your vote.</p>}
       <Button block size="lg" loading={busy === 'vote'} disabled={!selected || (!!mine && !changed)} onClick={cast}>{mine ? 'Change my vote' : 'Cast my vote'}</Button>
       <span className="sr-only">{data.group.name}</span>
     </div>
@@ -323,7 +324,7 @@ function OfficialsPanel({ data }: { data: FormationData }) {
               <div className="flex items-center justify-between gap-2">
                 <span className="font-bold">{label}</span>
                 {s?.status === 'accepted' && <Badge tone="good">Accepted</Badge>}
-                {s?.status === 'nominated' && <Badge tone="warn">Waiting for reply</Badge>}
+                {s?.status === 'nominated' && !mine && <Badge tone="warn">Waiting for reply</Badge>}
                 {s?.status === 'vacant' && <Badge>Not chosen yet</Badge>}
               </div>
               {s?.full_name && s.status !== 'vacant' && <p className="mt-1 text-small">{s.full_name}</p>}
@@ -370,7 +371,7 @@ function RespondButtons({ groupId, seat, label }: { groupId: string; seat: strin
         <Button variant="secondary" onClick={() => setDeclining(true)}>Decline</Button>
         <Button loading={busy === 'accept'} onClick={() => act('accept', () => post(`/api/groups/${groupId}/officials/respond`, { seat, accept: true }), `You are now ${label}`)}>Accept</Button>
       </div>
-      <Sheet open={declining} onClose={() => setDeclining(false)} title={`Decline ${label}`} caption="The Chair will be told">
+      <Sheet open={declining} onClose={() => setDeclining(false)} title={seat === 'chairperson' ? 'Decline the seat?' : `Decline ${label}`} caption={seat === 'chairperson' ? 'The next candidate will be offered it' : 'The Chair will be told'}>
         <form
           className="space-y-4"
           onSubmit={async (ev) => {
