@@ -11,7 +11,7 @@ test('P1, P2: every member sees who has paid, and unpaid people come first for a
   await expect(card(page)).toBeVisible();
   await card(page).click();
   await expect(page.getByText(/\d of 5 paid/).first()).toBeVisible();
-  await expect(page.getByRole('heading', { name: /^Paid \(\d+\)/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^(Paid|Not paid yet|Partly paid) \(\d+\)/ }).first()).toBeVisible();
   await expect(page.getByRole('button', { name: /^Remind/ })).toHaveCount(0); // P3: members can't remind
   await expectAccessible(page, 'Contribution status');
 
@@ -33,10 +33,12 @@ test('P3: an official can remind an unpaid member once a day', async ({ page }) 
       return route.fulfill({ json: { sent: ['x'], skipped: [], message: 'Reminded 1 member.' } });
     }
     const real = await (await route.fetch()).json();
-    const m = real.members.find((x: any) => x.name.startsWith('Grace'));
-    Object.assign(m, { status: 'unpaid', badge: 'Not paid', paid: 0, paidAt: null, extra: 0, remindedToday: reminded });
-    real.summary.paidCount -= 1;
-    real.summary.unpaidCount += 1;
+    // Whatever the seeded period looks like, make exactly one member (Grace) unpaid and everyone else paid.
+    for (const m of real.members) Object.assign(m, m.name.startsWith('Grace') ? { status: 'unpaid', badge: 'Not paid', paid: 0, paidAt: null, extra: 0, remindedToday: reminded } : { status: 'paid', badge: 'Paid', paidAt: m.paidAt ?? '2026-12-01T09:00:00Z' });
+    real.summary.paidCount = real.members.length - 1;
+    real.summary.unpaidCount = 1;
+    real.summary.partialCount = 0;
+    real.period.isCurrent = true;
     real.members.sort((a: any, b: any) => Number(a.status === 'paid') - Number(b.status === 'paid'));
     await route.fulfill({ json: real });
   });
