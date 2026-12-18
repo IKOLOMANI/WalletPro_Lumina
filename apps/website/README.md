@@ -7,7 +7,10 @@ and welfare organizations. Together we save, together we rise.
 
 - [Vite](https://vitejs.dev/) + React + TypeScript
 - [Tailwind CSS](https://tailwindcss.com/) with [shadcn/ui](https://ui.shadcn.com/) components
-- React Router for pages: Home, Features, How It Works, About, Contact
+- React Router for pages: Home, Products, Resource hub (guides, FAQ, glossary), About us, Contact us, Privacy, Terms
+- The WalletPro "Lumina" design system shared with the app (`docs/design/system.md`): tokens in `src/index.css` and `tailwind.config.ts`, self-hosted Plus Jakarta Sans
+
+Site pieces live in `src/site/` (layout, buttons, contact details in `config.ts`, resource hub content in `content.ts`). Set `VITE_APP_URL` at build time to point "Get started" at the app; until then it goes to the contact form.
 
 ## Run locally
 
