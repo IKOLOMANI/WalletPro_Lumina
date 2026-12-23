@@ -24,6 +24,8 @@ export default async function groupNumberRoutes(app: FastifyInstance) {
   app.get('/api/groups/:id/payin', { config: user }, async (req) => {
     const u = me(req);
     const g = await requireMember(pool, (req.params as any).id, u.id);
-    return { ...bankPayInDetails(g.account_number, 'group'), groupName: g.name, accountNumber: g.account_number };
+    // `accountNumber` is the BANK's account number (from bankPayInDetails). The group's own number is a separate
+    // field so it can never overwrite the bank account: it is the payment reference.
+    return { ...bankPayInDetails(g.account_number, 'group'), groupName: g.name, groupAccountNumber: g.account_number };
   });
 }
