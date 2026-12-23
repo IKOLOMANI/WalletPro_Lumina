@@ -11,8 +11,10 @@ test('the group pay-in shows the bank details with the group account number as t
   await page.getByRole('button', { name: /Pay in by bank/ }).click();
   const sheet = page.getByRole('dialog', { name: 'Pay in by bank' });
   await expect(sheet.getByText("Demo details: don't send real money.")).toBeVisible(); // the e2e server is in demo mode
-  await expect(sheet.getByText('Account number', { exact: true })).toBeVisible();
-  await expect(sheet.getByText(number, { exact: true })).toBeVisible(); // the reference
+  // The bank's account number is the bank's own, never the group's number; the group's number is the reference.
+  await expect(sheet.getByText('DEMO-000-000', { exact: true })).toBeVisible();
+  await expect(sheet.getByText(number, { exact: true })).toHaveCount(1);
+  await expect(sheet.getByText('Reference', { exact: false }).first()).toBeVisible();
   await expect(sheet.getByText(/Always use the group account number as the reference/)).toBeVisible();
   await expect(sheet.getByText(/wallet number/i)).toHaveCount(0); // the group wording, not the wallet's
   await expectAccessible(page, 'Group bank pay-in');

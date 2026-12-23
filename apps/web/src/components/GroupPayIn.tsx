@@ -6,7 +6,8 @@ import { useHealth, useToast } from '@/lib/hooks';
 import { CopyRow, type BankDetails } from '@/components/WalletSheets';
 import { Button, Card, Sheet } from '@/components/ui';
 
-type GroupBankDetails = BankDetails & { groupName: string; accountNumber: string };
+// accountNumber is the BANK's account; the group's own number is groupAccountNumber and is the reference to type.
+type GroupBankDetails = BankDetails & { groupName: string; groupAccountNumber?: string };
 
 /** Pay into the group by bank transfer, with the group account number as the reference (SCRUM-105). */
 export function GroupPayInSheet({ open, groupId, groupName, groupNumber, onClose }: { open: boolean; groupId: string; groupName: string; groupNumber?: string; onClose: () => void }) {
@@ -32,7 +33,7 @@ export function GroupPayInSheet({ open, groupId, groupName, groupNumber, onClose
 }
 
 function Details({ d, demo, onCopyAll, fallbackNumber }: { d: GroupBankDetails; demo: boolean; onCopyAll: (text: string) => void; fallbackNumber?: string }) {
-  const ref = d.reference || d.accountNumber || fallbackNumber || '';
+  const ref = d.reference || d.groupAccountNumber || fallbackNumber || '';
   const all = [`Bank: ${d.bankName}${d.branch ? `, ${d.branch}` : ''}`, `Account name: ${d.accountName}`, `Account number: ${d.accountNumber}`, d.swift && `SWIFT: ${d.swift}`, `Reference: ${ref}`].filter(Boolean).join('\n');
   return (
     <div className="space-y-4">
