@@ -102,6 +102,36 @@ jobs:
             apps/web/test-results
           retention-days: 7
 
+  visual:
+    # Visual snapshots of the key screens (apps/web/e2e/visual.spec.ts), run inside the official
+    # Playwright image so rendering matches the committed baselines exactly. Regenerate them with
+    # `npm run e2e:visual:docker:update -w apps/web` (same image) after an intended visual change.
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.63.0-noble
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      E2E_ADMIN_DATABASE_URL: postgres://postgres:postgres@postgres:5432/postgres
+      PW_VISUAL: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
+      - run: npm run build
+      - name: Visual snapshots (phone 360 px, desktop 1440 px)
+        run: npx playwright test --project=visual-phone --project=visual-desktop --trace off
+        working-directory: apps/web
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: visual-diffs
+          path: apps/web/test-results
+          retention-days: 7
+
   website:
     runs-on: ubuntu-latest
     defaults:
