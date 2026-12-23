@@ -11,6 +11,9 @@ before(async () => {
   await setup();
   admin = await user({ roles: ['admin', 'ops'] });
   await pool.query(`update platform_settings set value = 'true' where key = 'interest_crediting_enabled'`);
+  // SCRUM-104: member savings are off by default (owner decision 13 Dec). These tests keep the
+  // savings and offset code paths working for group savings, so they switch it on.
+  await pool.query(`update platform_settings set value = 'true' where key = 'member_savings_enabled'`);
 });
 after(async () => { await teardown(); await pool.end(); });
 

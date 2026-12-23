@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Journey 2 — Contribute with M-Pesa</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="mockups.css">
+</head>
+<body class="bg-sunken p-10">
+<h1 class="text-title">Journey 2 · Contribute with M-Pesa</h1>
+<p class="mt-1 text-ink-2">Group → Contribute → amount → check your phone → added (or a clear failure). Spec: <code>screens/contribute.md</code></p>
+<div class="mt-8 flex flex-wrap gap-10">
+
+<!-- Shared dimmed group background is repeated per frame -->
+<figure>
+<figcaption class="mb-3 font-bold">1 · Amount (prefilled)</figcaption>
+<div id="j2-01-amount" class="relative h-[844px] w-[390px] overflow-hidden rounded-[36px] bg-canvas shadow-e3">
+  <!--STATUS-->
+  <div class="px-4 pt-3"><p class="text-heading">Umoja Women Chama</p><div class="mt-4 h-52 rounded-xl bg-brand-800"></div><div class="mt-4 h-14 rounded-md bg-mpesa"></div></div>
+  <div class="absolute inset-0 bg-ink/40"></div>
+  <div class="absolute inset-x-0 bottom-0 rounded-t-xl bg-surface px-5 pb-8 pt-3 shadow-e3">
+    <div class="mx-auto h-1 w-9 rounded-full bg-line"></div>
+    <div class="mt-3 flex items-start justify-between"><div><p class="text-heading">Contribute</p><p class="text-small text-ink-3">Umoja Women Chama</p></div><button class="grid h-12 w-12 place-items-center rounded-full bg-sunken"><i data-i="x"></i></button></div>
+    <div class="mt-4 grid grid-cols-2 rounded-md bg-sunken p-1 text-small font-bold"><span class="grid h-10 place-items-center rounded-[10px] bg-surface shadow-e1">Group wallet</span><span class="grid h-10 place-items-center text-ink-3">December party pot</span></div>
+    <label class="mt-5 block text-small font-semibold">Amount</label>
+    <div class="mt-1.5 flex h-16 items-center rounded-md border-[1.5px] border-brand-600 bg-surface px-4 ring-4 ring-brand-100"><span class="text-[18px] font-bold text-ink-3">KES</span><span class="ml-2 text-[26px] font-extrabold">5,000</span></div>
+    <div class="mt-3 flex gap-2 whitespace-nowrap"><span class="rounded-full bg-brand-700 px-4 py-2 text-small font-bold text-white">KES 5,000</span><span class="rounded-full bg-surface px-4 py-2 text-small font-semibold shadow-e1">KES 10,000</span><span class="rounded-full bg-surface px-4 py-2 text-small font-semibold shadow-e1">Other</span></div><p class="mt-2 text-caption text-ink-3">Agreed contribution: KES 5,000 a month</p>
+    <p class="mt-5 flex items-center gap-2 text-small text-ink-2"><i data-i="smartphone" class="h-5 w-5 text-ink-3"></i>M-Pesa prompt to <b class="text-ink">0700 000 002</b></p>
+    <button class="mt-5 flex h-14 w-full items-center justify-center gap-3 rounded-md bg-mpesa text-[17px] font-bold text-white shadow-e2"><span class="rounded-sm bg-white px-1.5 py-0.5 text-[12px] font-extrabold tracking-wide text-mpesa">M-PESA</span>Pay KES 5,000</button>
+  </div>
+</div>
+</figure>
+
+<figure>
+<figcaption class="mb-3 font-bold">2 · Check your phone</figcaption>
+<div id="j2-02-waiting" class="relative h-[844px] w-[390px] overflow-hidden rounded-[36px] bg-canvas shadow-e3">
+  <!--STATUS-->
+  <div class="px-4 pt-3"><p class="text-heading">Umoja Women Chama</p><div class="mt-4 h-52 rounded-xl bg-brand-800"></div></div>
+  <div class="absolute inset-0 bg-ink/40"></div>
+  <div class="absolute inset-x-0 bottom-0 rounded-t-xl bg-surface px-5 pb-8 pt-3 shadow-e3">
+    <div class="mx-auto h-1 w-9 rounded-full bg-line"></div>
+    <div class="mt-8 text-center">
+      <span class="relative mx-auto grid h-24 w-24 place-items-center rounded-full bg-mpesa-50 text-mpesa"><span class="absolute inset-0 animate-ping rounded-full bg-mpesa/10"></span><i data-i="smartphone" class="h-11 w-11"></i></span>
+      <p class="mt-6 text-title">Check your phone</p>
+      <p class="mx-auto mt-2 max-w-[300px] text-ink-2">Enter your M-Pesa PIN on <b class="text-ink">0700 000 002</b> to pay <b class="text-ink">KES 5,000</b> to WalletPro Lumina.</p>
+      <p class="mx-auto mt-5 flex w-fit items-center gap-2 rounded-full bg-sunken px-4 py-2 text-small text-ink-2"><i data-i="shield-check" class="h-4 w-4"></i>Nothing is added until M-Pesa confirms</p>
+      <p class="mt-6 text-small text-ink-3">Waiting… 0:45</p>
+    </div>
+    <button class="mt-6 flex h-12 w-full items-center justify-center font-bold text-ink-2">Cancel</button>
+    <div class="mt-2 rounded-lg border border-dashed border-brand-200 bg-brand-50 p-3 text-caption text-brand-800"><b>Demo only:</b> the simulated phone appears here so you can enter any 4 digits.</div>
+  </div>
+</div>
+</figure>
+
+<figure>
+<figcaption class="mb-3 font-bold">3 · Added</figcaption>
+<div id="j2-03-success" class="relative h-[844px] w-[390px] overflow-hidden rounded-[36px] bg-canvas shadow-e3">
+  <!--STATUS-->
+  <div class="px-4 pt-3"><p class="text-heading">Umoja Women Chama</p><div class="mt-4 h-52 rounded-xl bg-brand-800"></div></div>
+  <div class="absolute inset-0 bg-ink/40"></div>
+  <div class="absolute inset-x-0 bottom-0 rounded-t-xl bg-surface px-5 pb-8 pt-3 shadow-e3">
+    <div class="mx-auto h-1 w-9 rounded-full bg-line"></div>
+    <div class="mt-8 text-center">
+      <span class="mx-auto grid h-24 w-24 place-items-center rounded-full bg-pos-500 text-white shadow-e2"><i data-i="check" class="h-12 w-12"></i></span>
+      <p class="mt-6 text-money-lg">KES 5,000</p>
+      <p class="mt-1 text-heading">added to Umoja Women Chama</p>
+      <div class="mx-auto mt-6 max-w-[320px] divide-y divide-line rounded-lg bg-sunken text-left text-small">
+        <div class="flex justify-between px-4 py-3"><span class="text-ink-3">M-Pesa receipt</span><b>TK7TEUE7EY</b></div>
+        <div class="flex justify-between px-4 py-3"><span class="text-ink-3">When</span><b>9 Dec, 14:33</b></div>
+        <div class="flex justify-between px-4 py-3"><span class="text-ink-3">New group balance</span><b>KES 190,000</b></div>
+      </div>
+      <p class="mt-4 flex items-center justify-center gap-2 text-small text-ink-2"><i data-i="message-square" class="h-4 w-4"></i>Every member gets an SMS.</p>
+    </div>
+    <button class="mt-6 flex h-14 w-full items-center justify-center rounded-md bg-brand-700 text-[17px] font-bold text-white shadow-e2">Done</button>
+  </div>
+</div>
+</figure>
+
+<figure>
+<figcaption class="mb-3 font-bold">4 · Not completed</figcaption>
+<div id="j2-04-failed" class="relative h-[844px] w-[390px] overflow-hidden rounded-[36px] bg-canvas shadow-e3">
+  <!--STATUS-->
+  <div class="px-4 pt-3"><p class="text-heading">Umoja Women Chama</p><div class="mt-4 h-52 rounded-xl bg-brand-800"></div></div>
+  <div class="absolute inset-0 bg-ink/40"></div>
+  <div class="absolute inset-x-0 bottom-0 rounded-t-xl bg-surface px-5 pb-8 pt-3 shadow-e3">
+    <div class="mx-auto h-1 w-9 rounded-full bg-line"></div>
+    <div class="mt-8 text-center">
+      <span class="mx-auto grid h-24 w-24 place-items-center rounded-full bg-neg-50 text-neg-700"><i data-i="circle-x" class="h-12 w-12"></i></span>
+      <p class="mt-6 text-title">Payment not completed</p>
+      <p class="mx-auto mt-2 max-w-[300px] text-ink-2">Your M-Pesa balance was too low.</p>
+      <p class="mx-auto mt-5 flex w-fit items-center gap-2 rounded-full bg-pos-50 px-4 py-2 text-small font-semibold text-pos-700"><i data-i="shield-check" class="h-4 w-4"></i>No money was taken</p>
+    </div>
+    <button class="mt-10 flex h-14 w-full items-center justify-center gap-3 rounded-md bg-mpesa text-[17px] font-bold text-white shadow-e2"><span class="rounded-sm bg-white px-1.5 py-0.5 text-[12px] font-extrabold tracking-wide text-mpesa">M-PESA</span>Try again</button>
+    <button class="mt-2 flex h-12 w-full items-center justify-center font-bold text-ink-2">Close</button>
+  </div>
+</div>
+</figure>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Journey 1 — Getting started</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="mockups.css">
+</head>
+<body class="bg-sunken p-10">
+<h1 class="text-title">Journey 1 · Getting started</h1>
+<p class="mt-1 text-ink-2">Welcome → create account → confirm phone → profile → PIN → verify identity. Spec: <code>screens/signup.md</code></p>
+<div class="mt-8 flex flex-wrap gap-10">
+
+<!-- 1 Welcome -->
+<figure>
+<figcaption class="mb-3 font-bold">1 · Welcome</figcaption>
+<div id="j1-01-welcome" class="relative flex h-[844px] w-[390px] flex-col overflow-hidden rounded-[36px] bg-canvas shadow-e3">
+  <div class="relative flex-1 overflow-hidden bg-brand-900 px-6 pt-4 text-white">
+    <div class="pointer-events-none absolute -right-20 -top-10 h-72 w-72 rounded-full bg-brand-500/50 blur-3xl"></div>
+    <div class="pointer-events-none absolute -left-16 bottom-0 h-56 w-56 rounded-full bg-gold-400/20 blur-3xl"></div>
+    <div class="relative">
+      <div class="flex items-center gap-2.5 pt-6"><span class="grid h-10 w-10 place-items-center rounded-md bg-gold-400 text-brand-950"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-6 w-6" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></span><span class="text-xl font-extrabold">WalletPro</span></div>
+      <h2 class="mt-12 text-[32px] font-extrabold leading-tight tracking-tight">Your chama’s money, safe and visible to every member.</h2>
+      <ul class="mt-8 space-y-4 text-body text-brand-100">
+        <li class="flex gap-3"><span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/10 text-gold-300"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg></span><span class="pt-1.5">Contribute with M-Pesa. Everyone sees it instantly.</span></li>
+        <li class="flex gap-3"><span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/10 text-gold-300"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></span><span class="pt-1.5">No money leaves without all three officials.</span></li>
+        <li class="flex gap-3"><span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/10 text-gold-300"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M19 5c-1.5 0-2.8 1.4-3 2-3.5-1.5-11-.3-11 5 0 1.8 0 3 2 4.5V20h4v-2h3v2h4v-4c1-.5 1.7-1 2-2h2v-4h-2c0-1-.5-1.5-1-2V5z"/><path d="M2 9v1c0 1.1.9 2 2 2h1"/><path d="M16 11h.01"/></svg></span><span class="pt-1.5">Your savings earn interest and stay yours.</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="space-y-3 px-6 pb-8 pt-6">
+    <button class="flex h-14 w-full items-center justify-center rounded-md bg-brand-700 text-[17px] font-bold text-white shadow-e2">Create an account</button>
+    <button class="flex h-14 w-full items-center justify-center rounded-md bg-surface text-[17px] font-bold shadow-e1">Sign in</button>
+    <button class="flex h-12 w-full items-center justify-center gap-1 text-small font-semibold text-ink-3"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2"/><path d="M8.5 2h7"/><path d="M7 16h10"/></svg>Demo: sign in as someone<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+  </div>
+</div>
+</figure>
+
+<!-- 2 Phone -->
+<figure>
+<figcaption class="mb-3 font-bold">2 · Create account (step 1 of 3)</figcaption>
+<div id="j1-02-phone" class="relative h-[844px] w-[390px] overflow-hidden rounded-[36px] bg-canvas shadow-e3">
+  <div class="flex h-7 items-center justify-between px-5 text-[12px] font-semibold text-ink-2"><span>9:41</span><span class="flex items-center gap-1"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8"/><path d="M17 20V8"/><path d="M22 4v16"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><rect width="16" height="10" x="2" y="7" rx="2" ry="2"/><line x1="22" x2="22" y1="11" y2="13"/><line x1="6" x2="6" y1="11" y2="13"/><line x1="10" x2="10" y1="11" y2="13"/></svg></span></div>
+  <div class="flex items-center gap-2 px-2 pt-1"><button class="grid h-12 w-12 place-items-center"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-6 w-6" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button><div class="flex flex-1 gap-1.5 pr-4"><span class="h-1.5 flex-1 rounded-full bg-brand-600"></span><span class="h-1.5 flex-1 rounded-full bg-line"></span><span class="h-1.5 flex-1 rounded-full bg-line"></span></div></div>
+  <div class="px-6 pt-6">
+    <h2 class="text-title">What’s your phone number?</h2>
+    <p class="mt-2 text-ink-2">We’ll text you a 6-digit code to confirm it’s you.</p>
+    <label class="mt-8 block text-small font-semibold">Phone number</label>
+    <div class="mt-2 flex h-14 items-center rounded-md border-[1.5px] border-brand-600 bg-surface px-4 ring-4 ring-brand-100"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 text-ink-3" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg><span class="ml-3 text-[20px] font-bold tracking-wide">0712 345 678</span><span class="ml-0.5 h-6 w-0.5 animate-pulse bg-brand-600"></span></div>
+    <p class="mt-2 text-caption text-ink-3">Safaricom, Airtel or Telkom number</p>
+  </div>
+  <div class="absolute inset-x-0 bottom-0 px-6 pb-8">
+    <button class="flex h-14 w-full items-center justify-center rounded-md bg-brand-700 text-[17px] font-bold text-white shadow-e2">Send code</button>
+    <p class="mt-4 text-center text-small text-ink-2">Already have an account? <b class="text-brand-600">Sign in</b></p>
+  </div>
+</div>
+</figure>
+
+<!-- 3 Code -->
+<figure>
+<figcaption class="mb-3 font-bold">3 · Enter the code (step 2 of 3)</figcaption>
+<div id="j1-03-code" class="relative h-[844px] w-[390px] overflow-hidden rounded-[36px] bg-canvas shadow-e3">
+  <div class="flex h-7 items-center justify-between px-5 text-[12px] font-semibold text-ink-2"><span>9:41</span><span class="flex items-center gap-1"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8"/><path d="M17 20V8"/><path d="M22 4v16"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><rect width="16" height="10" x="2" y="7" rx="2" ry="2"/><line x1="22" x2="22" y1="11" y2="13"/><line x1="6" x2="6" y1="11" y2="13"/><line x1="10" x2="10" y1="11" y2="13"/></svg></span></div>
+  <div class="flex items-center gap-2 px-2 pt-1"><button class="grid h-12 w-12 place-items-center"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-6 w-6" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button><div class="flex flex-1 gap-1.5 pr-4"><span class="h-1.5 flex-1 rounded-full bg-brand-600"></span><span class="h-1.5 flex-1 rounded-full bg-brand-600"></span><span class="h-1.5 flex-1 rounded-full bg-line"></span></div></div>
+  <div class="px-6 pt-6">
+    <h2 class="text-title">Enter the code</h2>
+    <p class="mt-2 text-ink-2">Sent by SMS to <b class="text-ink">0712 345 678</b> · <b class="text-brand-600">Change</b></p>
+    <div class="mt-8 grid grid-cols-6 gap-2">
+      <span class="grid h-14 place-items-center rounded-md border-[1.5px] border-line bg-surface text-[24px] font-extrabold">4</span>
+      <span class="grid h-14 place-items-center rounded-md border-[1.5px] border-line bg-surface text-[24px] font-extrabold">8</span>
+      <span class="grid h-14 place-items-center rounded-md border-[1.5px] border-line bg-surface text-[24px] font-extrabold">2</span>
+      <span class="grid h-14 place-items-center rounded-md border-[1.5px] border-brand-600 bg-surface ring-4 ring-brand-100"><span class="h-6 w-0.5 bg-brand-600"></span></span>
+      <span class="grid h-14 place-items-center rounded-md border-[1.5px] border-line bg-surface"></span>
+      <span class="grid h-14 place-items-center rounded-md border-[1.5px] border-line bg-surface"></span>
+    </div>
+    <p class="mt-4 text-small text-ink-3">Didn’t get it? Resend in <b class="text-ink-2">0:24</b></p>
+    <div class="mt-8 flex items-start gap-3 rounded-lg bg-brand-50 p-4 text-small text-brand-800"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true"><path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2"/><path d="M8.5 2h7"/><path d="M7 16h10"/></svg><p><b>Demo:</b> the code is in the demo SMS inbox. <b class="underline">Open inbox</b></p></div>
+  </div>
+  <div class="absolute inset-x-0 bottom-0 px-6 pb-8 text-center text-caption text-ink-3">The code fills in by itself on most Android phones.</div>
+</div>
+</figure>
+
+<!-- 4 Profile -->
+<figure>
+<figcaption class="mb-3 font-bold">4 · Your details (step 3 of 3)</figcaption>
+<div id="j1-04-profile" class="relative h-[844px] w-[390px] overflow-hidden rounded-[36px] bg-canvas shadow-e3">
+  <div class="flex h-7 items-center justify-between px-5 text-[12px] font-semibold text-ink-2"><span>9:41</span><span class="flex items-center gap-1"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8"/><path d="M17 20V8"/><path d="M22 4v16"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><rect width="16" height="10" x="2" y="7" rx="2" ry="2"/><line x1="22" x2="22" y1="11" y2="13"/><line x1="6" x2="6" y1="11" y2="13"/><line x1="10" x2="10" y1="11" y2="13"/></svg></span></div>
+  <div class="flex items-center gap-2 px-2 pt-1"><button class="grid h-12 w-12 place-items-center"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-6 w-6" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button><div class="flex flex-1 gap-1.5 pr-4"><span class="h-1.5 flex-1 rounded-full bg-brand-600"></span><span class="h-1.5 flex-1 rounded-full bg-brand-600"></span><span class="h-1.5 flex-1 rounded-full bg-brand-600"></span></div></div>
+  <div class="px-6 pt-4">
+    <h2 class="text-title">Your details</h2>
+    <p class="mt-1 text-small text-ink-2">As they appear on your national ID.</p>
+    <div class="mt-5 space-y-4">
+      <div><label class="text-small font-semibold">Full name</label><div class="mt-1.5 flex h-14 items-center rounded-md border-[1.5px] border-line bg-surface px-4 font-semibold">Achieng Otieno</div></div>
+      <div><label class="text-small font-semibold">National ID number</label><div class="mt-1.5 flex h-14 items-center rounded-md border-[1.5px] border-line bg-surface px-4 font-semibold tracking-wide">32 456 781</div><p class="mt-1.5 flex items-center gap-1.5 text-caption text-ink-3"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Stored encrypted. Each ID can be registered once.</p></div>
+      <div><label class="text-small font-semibold">Date of birth</label><div class="mt-1.5 grid grid-cols-3 gap-2"><div class="flex h-14 items-center justify-between rounded-md border-[1.5px] border-line bg-surface px-3 font-semibold">14<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 text-ink-3" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div><div class="flex h-14 items-center justify-between rounded-md border-[1.5px] border-line bg-surface px-3 font-semibold">Mar<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 text-ink-3" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div><div class="flex h-14 items-center justify-between rounded-md border-[1.5px] border-line bg-surface px-3 font-semibold">1991<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 text-ink-3" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div></div></div>
+      <label class="flex min-h-14 items-start gap-3 rounded-md bg-surface p-3 shadow-e1"><span class="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-sm bg-brand-700 text-white"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span class="text-small">I accept the <b class="text-brand-600">Terms</b> and have read the <b class="text-brand-600">Privacy Notice</b>.</span></label>
+    </div>
+  </div>
+  <div class="absolute inset-x-0 bottom-0 px-6 pb-8"><button class="flex h-14 w-full items-center justify-center rounded-md bg-brand-700 text-[17px] font-bold text-white shadow-e2">Continue</button></div>
+</div>
+</figure>
+
+<!-- 5 PIN -->
+<figure>
+<figcaption class="mb-3 font-bold">5 · Create a PIN</figcaption>
+<div id="j1-05-pin" class="relative h-[844px] w-[390px] overflow-hidden rounded-[36px] bg-canvas shadow-e3">
+  <div class="flex h-7 items-center justify-between px-5 text-[12px] font-semibold text-ink-2"><span>9:41</span><span class="flex items-center gap-1"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8"/><path d="M17 20V8"/><path d="M22 4v16"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><rect width="16" height="10" x="2" y="7" rx="2" ry="2"/><line x1="22" x2="22" y1="11" y2="13"/><line x1="6" x2="6" y1="11" y2="13"/><line x1="10" x2="10" y1="11" y2="13"/></svg></span></div>
+  <div class="px-6 pt-10 text-center">
+    <span class="mx-auto grid h-14 w-14 place-items-center rounded-full bg-brand-100 text-brand-700"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-7 w-7" aria-hidden="true"><circle cx="12" cy="16" r="1"/><rect x="3" y="10" width="18" height="12" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3"/></svg></span>
+    <h2 class="mt-4 text-title">Create a 4-digit PIN</h2>
+    <p class="mt-2 text-small text-ink-2">You’ll use it to sign in. Avoid 1234 or repeated digits.</p>
+    <div class="mt-8 flex justify-center gap-5"><span class="h-4 w-4 rounded-full bg-brand-700"></span><span class="h-4 w-4 rounded-full bg-brand-700"></span><span class="h-4 w-4 rounded-full border-2 border-n-300" style="border-color:rgb(var(--n-300))"></span><span class="h-4 w-4 rounded-full border-2" style="border-color:rgb(var(--n-300))"></span></div>
+  </div>
+  <div class="absolute inset-x-0 bottom-0 grid grid-cols-3 gap-y-2 px-8 pb-10 text-[26px] font-bold">
+    <button class="h-[72px] rounded-full">1</button><button class="h-[72px] rounded-full">2</button><button class="h-[72px] rounded-full">3</button>
+    <button class="h-[72px] rounded-full">4</button><button class="h-[72px] rounded-full bg-surface shadow-e1">5</button><button class="h-[72px] rounded-full">6</button>
+    <button class="h-[72px] rounded-full">7</button><button class="h-[72px] rounded-full">8</button><button class="h-[72px] rounded-full">9</button>
+    <span></span><button class="h-[72px] rounded-full">0</button><button class="grid h-[72px] place-items-center rounded-full text-ink-2" aria-label="Delete"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-7 w-7" aria-hidden="true"><path d="M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z"/><path d="m12 9 6 6"/><path d="m18 9-6 6"/></svg></button>
+  </div>
+</div>
+</figure>
+
+<!-- 6 Verify -->
+<figure>
+<figcaption class="mb-3 font-bold">6 · Verify your identity</figcaption>
+<div id="j1-06-verify" class="relative h-[844px] w-[390px] overflow-hidden rounded-[36px] bg-canvas shadow-e3">
+  <div class="flex h-7 items-center justify-between px-5 text-[12px] font-semibold text-ink-2"><span>9:41</span><span class="flex items-center gap-1"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8"/><path d="M17 20V8"/><path d="M22 4v16"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><rect width="16" height="10" x="2" y="7" rx="2" ry="2"/><line x1="22" x2="22" y1="11" y2="13"/><line x1="6" x2="6" y1="11" y2="13"/><line x1="10" x2="10" y1="11" y2="13"/></svg></span></div>
+  <div class="px-6 pt-6">
+    <h2 class="text-title">Verify your identity</h2>
+    <p class="mt-2 text-small text-ink-2">We check your ID to keep every group safe. It takes a few seconds.</p>
+    <div class="mt-6 grid grid-cols-2 gap-3">
+      <div class="overflow-hidden rounded-lg bg-surface shadow-e1"><div class="grid h-28 place-items-center bg-gradient-to-br from-brand-100 to-gold-100"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-10 w-10 text-brand-700" aria-hidden="true"><path d="M16 10h2"/><path d="M16 14h2"/><path d="M6.17 15a3 3 0 0 1 5.66 0"/><circle cx="9" cy="11" r="2"/><rect x="2" y="5" width="20" height="14" rx="2"/></svg></div><div class="flex items-center justify-between p-3"><span class="text-small font-semibold">Front of ID</span><span class="grid h-6 w-6 place-items-center rounded-full bg-pos-500 text-white"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span></div></div>
+      <div class="overflow-hidden rounded-lg bg-surface shadow-e1"><div class="grid h-28 place-items-center bg-gradient-to-br from-pos-50 to-brand-50"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-10 w-10 text-brand-700" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01"/><path d="M15 9h.01"/></svg></div><div class="flex items-center justify-between p-3"><span class="text-small font-semibold">Selfie</span><span class="grid h-6 w-6 place-items-center rounded-full bg-pos-500 text-white"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span></div></div>
+    </div>
+    <div class="mt-6 rounded-xl bg-surface p-6 text-center shadow-e2">
+      <span class="mx-auto grid h-16 w-16 place-items-center rounded-full bg-pos-50 text-pos-700"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-9 w-9" aria-hidden="true"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m9 12 2 2 4-4"/></svg></span>
+      <p class="mt-4 text-heading">You’re verified</p>
+      <p class="mt-1 text-small text-ink-2">You can now create or join a group, contribute and save.</p>
+    </div>
+  </div>
+  <div class="absolute inset-x-0 bottom-0 space-y-2 px-6 pb-8">
+    <button class="flex h-14 w-full items-center justify-center rounded-md bg-brand-700 text-[17px] font-bold text-white shadow-e2">Join or create a group</button>
+    <button class="flex h-12 w-full items-center justify-center font-bold text-brand-600">Go to home</button>
+  </div>
+</div>
+</figure>
+
+</div>
+</body>
+</html>

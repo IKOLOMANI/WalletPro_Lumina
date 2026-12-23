@@ -1,0 +1,674 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WalletPro Lumina — design specs for review (12 Dec 2026)</title>
+<style>
+:root{--brand:#283489;--brand-900:#171D4F;--brand-50:#EEF0FB;--gold:#F5B941;--gold-50:#FFF8E6;--gold-800:#7A4A00;--pos:#0E7A43;--ink:#181715;--ink2:#524F4A;--ink3:#6B6862;--canvas:#F9F8F6;--line:#E9E7E2;--sunken:#F3F2EF}
+*{box-sizing:border-box}body{margin:0;background:var(--canvas);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--brand-900);color:#fff;padding:40px 20px}header .in,main{max-width:860px;margin:0 auto}
+header h1{margin:8px 0 6px;font-size:clamp(26px,5vw,38px);line-height:1.15}header p{color:#B9C0EE;margin:0}
+.logo{display:inline-flex;align-items:center;gap:10px;font-weight:800}.logo i{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:9px;background:var(--gold);color:var(--brand-900);font-style:normal}
+main{padding:24px 20px 60px}
+.card{background:#fff;border-radius:16px;padding:20px 22px;box-shadow:0 1px 3px rgba(24,23,21,.08);margin:18px 0}
+.toc a{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600}.toc a:last-child{border:0}.toc span{color:var(--ink3);font-weight:400}
+.decisions{background:var(--gold-50);border:1px solid #F8CE6E}.decisions li{margin:8px 0}.decisions a{color:var(--gold-800);font-size:14px}
+section{background:#fff;border-radius:16px;padding:8px 22px 18px;box-shadow:0 1px 3px rgba(24,23,21,.08);margin:28px 0;overflow-wrap:anywhere}
+.kicker{color:var(--brand);font-weight:700;font-size:14px;margin:18px 0 0}
+h1,h2,h3{line-height:1.25}section h1{font-size:28px;margin:6px 0 12px}section h2{font-size:21px;margin-top:28px}section h3{font-size:17px}
+table{width:100%;border-collapse:collapse;font-size:14px;display:block;overflow-x:auto}th,td{text-align:left;padding:8px 10px;border-top:1px solid var(--line);vertical-align:top}th{background:var(--sunken)}
+code{background:var(--sunken);padding:1px 5px;border-radius:5px;font-size:.9em}pre{background:var(--sunken);padding:12px;border-radius:10px;overflow-x:auto}
+blockquote{margin:16px 0;padding:10px 16px;border-left:4px solid var(--gold);background:var(--gold-50);border-radius:8px}
+.chip{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;white-space:nowrap;vertical-align:1px}.chip.api{background:var(--brand-50);color:var(--brand)}.chip.tbc{background:var(--gold);color:var(--brand-900)}
+.top a{font-size:14px;color:var(--brand)}a{color:var(--brand)}
+.legend{font-size:14px;color:var(--ink2)}
+@media print{header{-webkit-print-color-adjust:exact;print-color-adjust:exact}section{break-inside:auto;box-shadow:none;border:1px solid var(--line)}}
+</style></head><body>
+<header id="top"><div class="in"><span class="logo"><i>☀</i>WalletPro Lumina</span>
+<h1>Design specs for your review</h1><p>Your new requirements of 12 Dec 2026 · 8 flows · Pull request #31</p></div></header>
+<main>
+<div class="card"><p style="margin-top:0"><b>How to review:</b> read each flow and check it does what you asked. Then go through the <b>decisions you need to make</b> below; these are the points we deliberately didn't decide for you. Send comments by flow name and section.</p>
+<p class="legend"><span class="chip tbc">TBC by owner</span> needs your decision (for lending, after legal review) · <span class="chip api">needs backend</span> needs new server work before it can go live.</p></div>
+<div class="card toc"><h2 style="margin-top:0">The 8 flows</h2><a href="#s0">1. Sign-up<span>signup.md</span></a><a href="#s1">2. Sign-in<span>signin.md</span></a><a href="#s2">3. Home<span>home.md</span></a><a href="#s3">4. Personal wallets<span>wallets.md</span></a><a href="#s4">5. Send money<span>send-money.md</span></a><a href="#s5">6. Peer-to-peer lending<span>p2p-lend.md</span></a><a href="#s6">7. Payment status<span>payment-status.md</span></a><a href="#s7">8. Create group & elect the chair<span>create-group.md</span></a></div>
+<div class="card decisions"><h2 style="margin-top:0">Decisions you need to make (22)</h2><h3>Peer-to-peer lending (needs legal review: DCP licence via Lendbucks) <a href="#s5">read the spec →</a></h3><ol><li>Allowed interest rate range, and whether it is set per month or per year</li><li>Allowed loan period and amount (minimum and maximum)</li><li>Repayment types allowed (one payment at the end, monthly instalments)</li><li>Late fees or penalties, if any, and what happens when a loan is overdue (penalty, credit reporting, collections)</li><li>Disclosures the borrower must see (total cost of credit, annual rate)</li><li>How long an offer stays open (we suggest 72 hours), and whether the lender can forgive the balance</li><li>Whether borrowers can ask a member for a loan, and counter-offers (not in the first version)</li></ol><h3>Sending money <a href="#s4">read the spec →</a></h3><ol><li>Transfer fees (to a person or a group)</li><li>Single-transfer and daily limits</li><li>Whether a sent transfer can ever be reversed, and how</li><li>Whether unverified members can receive money (the spec assumes not)</li></ol><h3>Personal wallets <a href="#s3">read the spec →</a></h3><ol><li>Maximum number of wallets per member (we suggest 10)</li><li>Whether moving money between your own wallets can ever carry a fee (we suggest never)</li></ol><h3>Payment status and reminders <a href="#s6">read the spec →</a></h3><ol><li>How many days before the due date to remind members (we suggest 3)</li><li>Whether payments into pots count towards "paid"</li><li>Any late penalty for contributions (none unless you set one)</li></ol><h3>Creating a group and electing the chair <a href="#s7">read the spec →</a></h3><ol><li>How long nominations stay open (we suggest 24 hours)</li><li>Who can start the election if the founder does not (we suggest any member after 7 days)</li><li>Secret ballot (we suggest yes), and whether members can change their vote before it closes (we suggest yes)</li><li>Tie rule (we suggest a 24-hour runoff between the tied candidates)</li><li>How long a Treasurer or Secretary nomination stays open (we suggest 72 hours)</li><li>Existing groups: keep their current officials (we suggest yes)</li></ol></div>
+<section id="s0"><p class="kicker">Spec 1 of 8 · <code>signup.md</code></p><h1>Sign-up (owner requirements, 12 Dec 2026)</h1>
+<p>Replaces the earlier sign-up spec. <strong>Goal:</strong> a new member goes from the link to a verified account with a passcode
+(and, if their phone supports it, biometrics) in about 3 minutes, and trusts us enough to give their national ID.</p>
+<p>Owner requirements covered: phone · email (verified) · first name + surname as separate fields · national ID with
+KYC validation · 4-digit numeric passcode · enable biometrics (Face ID / fingerprint) · success screen.</p>
+<p>Visual reference: journey board 1 (<code>../mockups/journey-1-onboarding.html</code>); same components and layout, new steps.</p>
+<h2>Flow</h2>
+<p>A top progress bar shows <strong>Step N of 6</strong> (the welcome and success screens don&#39;t count). Back on every step keeps
+what was typed. Closing the app mid-way resumes at the first unfinished step after sign-in.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Screen</th>
+<th>What the person does</th>
+<th>Validation and messages</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>0</td>
+<td>Welcome</td>
+<td><strong>Create an account</strong> / <strong>Sign in</strong></td>
+<td>—</td>
+</tr>
+<tr>
+<td>1</td>
+<td><strong>Phone</strong></td>
+<td>Enter mobile number, then <strong>Send code</strong> → 6-digit SMS code (6 boxes, <code>autocomplete=&quot;one-time-code&quot;</code>, auto-submit)</td>
+<td>Accept <code>07…</code>, <code>01…</code>, <code>+2547…</code>, <code>2547…</code>; show as <code>0712 345 678</code>. &quot;This number already has an account. <strong>Sign in</strong>&quot; if taken. Resend after 30 s.</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>Email</strong></td>
+<td>Enter email, then <strong>Send code</strong> → we email a 6-digit code <strong>and</strong> a &quot;Verify my email&quot; link; either works</td>
+<td>Basic format check. Code screen: &quot;We sent a code to <strong>wan…@gmail.com</strong>. Check spam if it&#39;s not there in a minute.&quot; · Change email · Resend after 30 s. The link opens a &quot;Email verified ✓&quot; page that returns to the app. <span class="chip api">needs backend</span></td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>Your name</strong></td>
+<td><strong>First name</strong> and <strong>Surname</strong>: two separate fields, as on the national ID. Optional &quot;Other names&quot;. Date of birth (day · month · year selects)</td>
+<td>Letters, spaces, apostrophes and hyphens only; 2–40 characters each. Hint: &quot;Use the names on your national ID. We check them.&quot;</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>National ID</strong></td>
+<td>ID number, then <strong>Check my ID</strong></td>
+<td>7–8 digits. On submit we check with the KYC partner that the ID exists and matches the names and date of birth. <strong>States:</strong> checking (&quot;Checking with the national register… this takes a few seconds&quot;) · matched (green check, &quot;ID confirmed for WANJIKU KAMAU&quot;) · mismatch (&quot;The name or date of birth doesn&#39;t match this ID. Check steps 3 and 4.&quot;, with <strong>Edit my details</strong>) · already used (&quot;This ID is already registered. <strong>Sign in</strong> or contact support.&quot;) · partner unavailable (&quot;We couldn&#39;t check right now. Continue, and we&#39;ll finish the check in the background.&quot;) <span class="chip api">needs backend</span></td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>Passcode</strong></td>
+<td>Create a 4-digit passcode on the on-screen keypad, then confirm it</td>
+<td>Numbers only. Reject easy codes (1234, 0000, 1111, 1212, 4321, year of birth) with &quot;Choose a harder passcode. Avoid repeated or sequential digits, and your birth year.&quot; Mismatch on confirm: &quot;The passcodes don&#39;t match. Try again.&quot; (dots shake; reduced motion: no shake)</td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong>Biometrics</strong> (only if the device supports it)</td>
+<td><strong>Use Face ID</strong> / <strong>Use fingerprint</strong> (label matches the device; generic: &quot;Use biometrics&quot;), or <strong>Not now</strong></td>
+<td>Explain: &quot;Sign in and confirm payments with your face or fingerprint instead of typing your passcode. Your biometrics stay on your phone; WalletPro never sees them.&quot; If the device prompt fails or is cancelled: &quot;Biometrics weren&#39;t set up. You can turn them on later in Profile.&quot; and continue. Hidden entirely when unsupported. <span class="chip api">needs backend</span></td>
+</tr>
+<tr>
+<td>7</td>
+<td><strong>Success</strong></td>
+<td><strong>Join or create a group</strong> (primary) · <strong>Go to home</strong> (ghost)</td>
+<td>Big green check, &quot;You&#39;re all set, Wanjiku&quot;. Checklist: ✓ Phone verified · ✓ Email verified · ✓ ID confirmed (or &quot;ID check in progress&quot;) · ✓ Passcode set · ✓ Biometrics on (or &quot;Biometrics off, turn on in Profile&quot;).</td>
+</tr>
+</tbody></table>
+<p>Identity photos (ID front and selfie) stay in <strong>Verify identity</strong> (<code>/verify</code>). If the KYC partner needs them to
+finish the check, step 7 replaces &quot;Join or create a group&quot; with <strong>Finish verifying your identity</strong>.</p>
+<h2>Copy</h2>
+<ul>
+<li>Step titles: &quot;What&#39;s your phone number?&quot; · &quot;What&#39;s your email?&quot; · &quot;What&#39;s your name?&quot; · &quot;Your national ID&quot; · &quot;Create a passcode&quot; · &quot;Sign in faster&quot; · &quot;You&#39;re all set, {first name}&quot;.</li>
+<li>&quot;Passcode&quot; replaces &quot;PIN&quot; everywhere in the app, so it isn&#39;t confused with the M-Pesa PIN. Keep the API field name.</li>
+<li>Consents (terms, privacy) sit on step 3, as a 48 px checkbox row with links that open in a sheet.</li>
+</ul>
+<h2>Layout</h2>
+<ul>
+<li><strong>Mobile:</strong> one question per screen. The primary button is pinned to the bottom above the keyboard; the passcode uses the 72 px keypad (journey board 1, frame 5).</li>
+<li><strong>Desktop:</strong> split screen with the indigo panel on the left, the form on the right (max 420 px), and the keypad replaced by a 4-box input.</li>
+</ul>
+<h2>States</h2>
+<p>Each step: <strong>idle → submitting</strong> (button spinner, inputs locked) → <strong>error</strong> (inline under the field, field border <code>neg-500</code>, focus moves to the field) → <strong>next</strong>.
+Network error on any step: inline neg alert &quot;We couldn&#39;t reach WalletPro. Check your connection and try again.&quot; Typed values are kept.</p>
+<h2>API needs (for the Lead and platform)</h2>
+<ul>
+<li><strong><span class="chip api">needs backend</span> Email:</strong> an <code>email_verified_at</code> field; <code>POST /api/auth/email/request</code> (sends code + link); <code>POST /api/auth/email/verify</code> (code or link token).</li>
+<li><strong><span class="chip api">needs backend</span> Names:</strong> split <code>full_name</code> into <code>first_name</code>, <code>surname</code> and <code>other_names</code>. Keep <code>full_name</code> as a derived display value.</li>
+<li><strong><span class="chip api">needs backend</span> ID check at entry:</strong> <code>POST /api/kyc/id-check</code> (ID + names + date of birth) → <code>matched | mismatch | in_use | pending</code>.</li>
+<li><strong><span class="chip api">needs backend</span> Biometrics:</strong> WebAuthn passkeys (a platform authenticator with user verification). Registration and assertion endpoints; credentials stored per device. Web can&#39;t use Face ID directly; passkeys are how the browser offers it.</li>
+<li><strong>Passcode:</strong> the existing <code>POST /api/auth/pin</code> (4 digits); add the weak-code list server-side as well.</li>
+<li><strong>Step resume:</strong> extend <code>me.step</code> with <code>email</code>, <code>id_check</code> and <code>biometrics</code>.</li>
+</ul>
+<h2>Acceptance checks</h2>
+<ul>
+<li>S1 Six steps, each with one primary action, and Back keeps what was typed.</li>
+<li>S2 First name and surname are separate required fields. Names with apostrophes and hyphens (O&#39;Neill, Wa-Njeri) are accepted.</li>
+<li>S3 The email must be verified, by code or by link, before step 3.</li>
+<li>S4 An ID mismatch shows the names and date of birth to fix and never reveals the registered name.</li>
+<li>S5 Weak passcodes are rejected with the reason; confirming with a different code fails.</li>
+<li>S6 The biometrics step appears only where the device supports it, and <strong>Not now</strong> always works.</li>
+<li>S7 The success screen lists what&#39;s done and what&#39;s pending.</li>
+<li>S8 Everything works at 360 px with the keyboard open (the primary button stays visible).</li>
+</ul>
+<p class="top"><a href="#top">Back to top ↑</a></p></section>
+<section id="s1"><p class="kicker">Spec 2 of 8 · <code>signin.md</code></p><h1>Sign-in (owner requirements, 12 Dec 2026)</h1>
+<p><strong>Goal:</strong> returning members get in quickly with whatever they remember: <strong>email or phone</strong> with their <strong>passcode</strong>, or
+<strong>biometrics</strong> on a phone where they turned it on.</p>
+<h2>Screens</h2>
+<h3>A. Sign in (<code>/signin</code>)</h3>
+<ul>
+<li>Title &quot;Welcome back&quot; · line &quot;Sign in with your phone number or email.&quot;</li>
+<li><strong>One field: &quot;Phone number or email&quot;.</strong> Detect the type as they type: digits/<code>+</code> → phone (format <code>0712 345 678</code>, <code>inputmode=&quot;tel&quot;</code> after the first digit); contains <code>@</code> → email. <code>autocomplete=&quot;username&quot;</code>.</li>
+<li><strong>Passcode:</strong> 4 dots and the on-screen keypad on mobile, a 4-box input on desktop. Auto-submits on the 4th digit.</li>
+<li><strong>Biometrics:</strong> if this device has a passkey for any account, show <strong>Sign in with Face ID</strong> / <strong>fingerprint</strong> (secondary button with the face or fingerprint icon) <strong>above</strong> the field, and open the device prompt automatically once on load. Cancelling it leaves the passcode form ready.</li>
+<li>Links: <strong>Forgot passcode?</strong> (ghost) · &quot;New here? <strong>Create an account</strong>&quot;.</li>
+<li>Demo mode only: &quot;Demo: sign in as someone&quot;, collapsed (unchanged).</li>
+</ul>
+<h3>B. Forgot passcode (<code>/signin/reset</code>)</h3>
+<ol>
+<li>&quot;Phone number or email&quot; → <strong>Send code</strong> (an SMS or an email code to what they entered).</li>
+<li>Enter the 6-digit code.</li>
+<li>Create a new passcode, then confirm it (same rules as sign-up).</li>
+<li>&quot;Passcode changed. Sign in with your new passcode.&quot; → back to A, with the field pre-filled.
+If biometrics are set up, resetting the passcode keeps them; changing devices needs the passcode once.</li>
+</ol>
+<h2>Errors (same position: inline under the passcode, <code>neg-700</code>)</h2>
+<table>
+<thead>
+<tr>
+<th>Case</th>
+<th>Message</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Wrong passcode</td>
+<td>&quot;That passcode isn&#39;t right. <strong>2 tries left</strong> before we lock sign-in for 15 minutes.&quot;</td>
+</tr>
+<tr>
+<td>Locked</td>
+<td>&quot;Too many tries. Try again at <strong>14:45</strong>, or reset your passcode.&quot; + <strong>Reset passcode</strong></td>
+</tr>
+<tr>
+<td>Unknown phone/email</td>
+<td>Same text as a wrong passcode (never reveal whether an account exists).</td>
+</tr>
+<tr>
+<td>Email not verified yet</td>
+<td>&quot;Verify your email first. We&#39;ve sent a new code.&quot; Then go to the email code step.</td>
+</tr>
+<tr>
+<td>Biometrics failed</td>
+<td>&quot;We couldn&#39;t confirm it&#39;s you. Use your passcode.&quot; (the passcode form gets focus)</td>
+</tr>
+<tr>
+<td>Offline</td>
+<td>&quot;We couldn&#39;t reach WalletPro. Check your connection and try again.&quot;</td>
+</tr>
+</tbody></table>
+<h2>Session</h2>
+<ul>
+<li>Idle timeout is unchanged (15 minutes). The re-sign-in screen says &quot;For your security we signed you out after 15 minutes without activity&quot; and keeps the phone/email.</li>
+<li>With biometrics on, re-sign-in after a timeout goes straight to the device prompt.</li>
+</ul>
+<h2>Profile → Security (new section)</h2>
+<ul>
+<li><strong>Biometrics</strong> toggle (on this device): turning it on registers a passkey; off removes it from this device.</li>
+<li><strong>Change passcode:</strong> current passcode, then new, then confirm.</li>
+<li><strong>Email:</strong> shows the address and &quot;Verified ✓&quot;, or <strong>Verify now</strong>.</li>
+</ul>
+<h2>API needs</h2>
+<ul>
+<li><strong><span class="chip api">needs backend</span></strong> <code>POST /api/auth/login</code> accepts <code>{ identifier, passcode }</code>, where the identifier is a phone or email; email works only once verified.</li>
+<li><strong><span class="chip api">needs backend</span></strong> Attempt counter and a lock with a time (5 tries, then 15 minutes), returned as <code>{ attemptsLeft, lockedUntil }</code>. Generic error for unknown accounts.</li>
+<li><strong><span class="chip api">needs backend</span></strong> WebAuthn assertion endpoints for biometric sign-in; list and remove passkeys per device.</li>
+<li><strong><span class="chip api">needs backend</span></strong> Passcode reset by SMS or email code.</li>
+</ul>
+<h2>Acceptance checks</h2>
+<ul>
+<li>I1 One identifier field accepts <code>0712345678</code>, <code>+254712345678</code> and <code>wanjiku@example.com</code>.</li>
+<li>I2 The passcode auto-submits on 4 digits. A wrong code shows how many tries are left; after 5, sign-in is locked with the time.</li>
+<li>I3 An unknown account gets exactly the same error as a wrong passcode.</li>
+<li>I4 On a device with a passkey, the biometric prompt opens once automatically. Cancelling falls back to the passcode.</li>
+<li>I5 A forgotten passcode can be reset by SMS or email code without contacting support.</li>
+<li>I6 Keypad keys are ≥ 64 px on mobile, and everything fits at 360 × 640 without scrolling.</li>
+</ul>
+<p class="top"><a href="#top">Back to top ↑</a></p></section>
+<section id="s2"><p class="kicker">Spec 3 of 8 · <code>home.md</code></p><h1>Home (owner requirements, 12 Dec 2026)</h1>
+<p>Replaces the earlier Home spec. The <strong>app shell</strong> (4-item nav, sidebar, Demo placement) is unchanged; see the end of this file.</p>
+<p><strong>Goal:</strong> in 3 seconds a member sees <strong>their own money</strong>, <strong>their groups&#39; money</strong>, and <strong>what they can do next</strong>:
+send, pay a group, lend, and who has paid.</p>
+<p>Owner requirements covered: personal wallet balance · group wallets listed in order · send money to a person or a
+group · send to a group · lend to a peer on the lender&#39;s terms · group payment notifications (paid / not paid) ·
+more than one personal wallet.</p>
+<h2>Layout (mobile, top to bottom)</h2>
+<ol>
+<li><p><strong>Header:</strong> avatar 44 (opens Profile) · &quot;Good afternoon&quot; / first name · bell 48 (unread dot).</p>
+</li>
+<li><p><strong>Wallet hero</strong> (indigo, <code>money-xl</code>):</p>
+<ul>
+<li>Label = the selected wallet&#39;s name with a switcher, &quot;<strong>Main wallet ▾</strong>&quot;. Tapping it opens the <strong>wallet switcher sheet</strong>: each personal wallet with its balance, then &quot;All wallets&quot; with the total, then <strong>+ New wallet</strong> (see <code>wallets.md</code>).</li>
+<li>Amount = that wallet&#39;s balance. Under it, in caption size: &quot;All wallets <strong>KES 32,500</strong>&quot; (only when there&#39;s more than one wallet).</li>
+<li>Buttons (row of 3): <strong>Add money</strong> (accent gold: M-Pesa deposit sheet) · <strong>Send</strong> (on-dark) · <strong>Withdraw</strong> (on-dark: to M-Pesa).</li>
+<li>Swipe left/right on the hero also changes the wallet (dots under the buttons show how many). Optional; the switcher is the accessible path.</li>
+</ul>
+</li>
+<li><p><strong>Quick actions:</strong> 4 equal 72 px tiles, each an icon in a tinted circle plus a label:</p>
+<ul>
+<li><strong>Send</strong>: to a person or a group (<code>send-money.md</code>)</li>
+<li><strong>Pay a group</strong>: shortcut to Send, with &quot;Group&quot; preselected (<code>send-money.md</code> §Group)</li>
+<li><strong>Lend</strong>: peer-to-peer lending (<code>p2p-lend.md</code>)</li>
+<li><strong>Wallets</strong>: the list of personal wallets (<code>wallets.md</code>)</li>
+</ul>
+</li>
+<li><p><strong>Needs-you card</strong> (gold, at most one; same rules as before, in this order): approval needed → loan offer to accept or decline → vote open (chair election or loan) → you haven&#39;t paid this period → peer-loan repayment due within 7 days → identity check pending.</p>
+</li>
+<li><p><strong>Contributions this period</strong> (the payment-status summary, <code>payment-status.md</code>): one row per group, &quot;<strong>Umoja Women Chama</strong> · December · <strong>4 of 5 paid</strong> · You ✓ paid&quot;, with a progress bar. Tap opens the group&#39;s payment status. &quot;You haven&#39;t paid&quot; rows lead, in gold.</p>
+</li>
+<li><p><strong>My groups</strong>, listed <strong>in order</strong>:</p>
+<ol>
+<li>groups that need your action (approval, vote, unpaid contribution),</li>
+<li>then groups you pinned,</li>
+<li>then the rest by most recent activity.</li>
+</ol>
+<p>Each card: group avatar, name, your role, the <strong>group wallet balance</strong> (<code>money-lg</code>) and a status chip (&quot;Active&quot;, &quot;Choosing a chair&quot;, &quot;Waiting for officials&quot;). A long-press (or the ⋮ on desktop) offers <strong>Pin to top</strong>.</p>
+</li>
+<li><p><strong>Recent activity:</strong> your own movements across wallets, groups and peer loans, grouped by day. 5 rows, then &quot;See all&quot;.</p>
+</li>
+</ol>
+<p><strong>Desktop (≥ 1024):</strong> two columns. Left (1.15fr): hero, quick actions, needs-you, contributions this period, my groups. Right: recent activity. The wallet switcher opens as a popover.</p>
+<h2>Copy</h2>
+<ul>
+<li>Wallet hero empty: &quot;KES 0&quot; with the line &quot;Add money with M-Pesa to send, pay your group or lend.&quot;</li>
+<li>Quick action labels are exactly: <strong>Send · Pay a group · Lend · Wallets</strong>.</li>
+<li>Group status chips: &quot;Active&quot; (pos) · &quot;Choosing a chair&quot; (gold) · &quot;Waiting for officials&quot; (gold) · &quot;Closed&quot; (sunken).</li>
+</ul>
+<h2>States</h2>
+<ul>
+<li><strong>Loading:</strong> a hero skeleton (indigo with lighter bars), 4 tile skeletons, 2 group cards.</li>
+<li><strong>New user with no groups:</strong> the My groups section becomes the empty state &quot;You&#39;re not in a group yet&quot;: <strong>Start a group</strong> · ghost <strong>Join with a link</strong>. Contributions this period is hidden.</li>
+<li><strong>Wallet balance failed to load:</strong> the hero shows &quot;We couldn&#39;t load your wallet&quot; with <strong>Try again</strong> inside the hero (white text). Never show KES 0 on an error.</li>
+<li><strong>Identity not verified:</strong> Send, Lend and Add money are disabled, and the needs-you card reads &quot;Finish verifying your identity to move money&quot; → <code>/verify</code>.</li>
+</ul>
+<h2>API needs</h2>
+<ul>
+<li><strong><span class="chip api">needs backend</span></strong> Several personal wallets per user (<code>wallets.md</code>). <code>GET /api/wallets</code> returns them in order, with balances and a total.</li>
+<li><strong><span class="chip api">needs backend</span></strong> Per-group contribution status for the current period: <code>paid_count</code>, <code>member_count</code>, <code>me_paid</code> and the period label (<code>payment-status.md</code>).</li>
+<li><strong><span class="chip api">needs backend</span></strong> A group sort key: needs-action flag, pinned flag, last activity. Pin and unpin are per user.</li>
+<li><strong><span class="chip api">needs backend</span></strong> Peer-loan offers in the needs-you feed.</li>
+</ul>
+<h2>Acceptance checks</h2>
+<ul>
+<li>H1 At 360 × 800 the hero, the 4 quick actions and the needs-you card are all visible without scrolling.</li>
+<li>H2 The wallet switcher lists every personal wallet with its balance and the total. Switching updates the hero without reloading the page.</li>
+<li>H3 Groups are ordered: needs-action, then pinned, then most recent activity. Pinning moves a group up straight away.</li>
+<li>H4 &quot;Contributions this period&quot; shows the group, the period, &quot;X of Y paid&quot; and your own status. Unpaid groups come first.</li>
+<li>H5 Quick actions open the right flow with the right preselection (Pay a group → Group tab).</li>
+<li>H6 An error never shows KES 0.</li>
+</ul>
+<hr>
+<h2>App shell (unchanged)</h2>
+<p>4-item bottom nav <strong>Home · Groups · Approvals · Money</strong>, indigo sidebar on desktop, and the &quot;WalletPro Lumina&quot; wordmark rule in <code>system.md</code>. Demo tools go in the sidebar (desktop) and in Profile or the header pill (mobile).</p>
+<p class="top"><a href="#top">Back to top ↑</a></p></section>
+<section id="s3"><p class="kicker">Spec 4 of 8 · <code>wallets.md</code></p><h1>Personal wallets (owner requirement: more than one personal wallet)</h1>
+<p><strong>Goal:</strong> a member can keep money in separate personal wallets, for example &quot;Main&quot;, &quot;School fees&quot; and &quot;Rent&quot;, see each
+balance, and move money between them. This is the &quot;envelope&quot; habit many people already keep with M-Pesa and cash.</p>
+<h2>Concepts (as members see them)</h2>
+<ul>
+<li><strong>Main wallet:</strong> always exists and can&#39;t be deleted. Money sent to you, group payouts and peer-loan money arrive here unless you choose another wallet.</li>
+<li><strong>Other wallets:</strong> created by the member, each with a name, a colour or icon, and an optional <strong>target</strong> (e.g. KES 30,000 by 15 Jan).</li>
+<li><strong>Savings accounts</strong> (interest-earning, under Money → Savings) are <strong>not</strong> wallets and keep their own rules. Wallets don&#39;t earn interest unless the owner decides otherwise.</li>
+<li><strong>All wallets total</strong> = the sum of personal wallet balances. It doesn&#39;t include savings accounts or group wallets.</li>
+</ul>
+<h2>Screens</h2>
+<h3>Wallets list (<code>/wallets</code>; Home quick action &quot;Wallets&quot;; Money tab gets a third segment: Wallets | Savings | Loans)</h3>
+<ul>
+<li>Header &quot;My wallets&quot; · caption &quot;Total <strong>KES 32,500</strong>&quot;.</li>
+<li>A card per wallet: colour dot or icon, name, balance (<code>money-lg</code>), and the target progress bar if it has a target (&quot;KES 12,000 of 30,000 · by 15 Jan&quot;). Main is first and marked &quot;Main&quot;.</li>
+<li><strong>+ New wallet</strong> (secondary, full width) at the end.</li>
+<li>Tap a card to open the wallet detail.</li>
+</ul>
+<h3>New wallet (sheet)</h3>
+<ul>
+<li>Name (required, ≤ 24 chars, unique per member), colour (6 swatches from the palette), optional target amount and date.</li>
+<li>Primary <strong>Create wallet</strong>.</li>
+<li>Limit: up to <strong><span class="chip tbc">TBC by owner</span></strong> wallets per member (suggest 10). Show &quot;You can have up to N wallets&quot; when reached.</li>
+</ul>
+<h3>Wallet detail (<code>/wallets/:id</code>)</h3>
+<ul>
+<li><strong>Hero:</strong> the name, the balance and the target bar. Actions:<ul>
+<li><strong>Add money</strong>: M-Pesa straight into this wallet</li>
+<li><strong>Move</strong>: between your own wallets</li>
+<li><strong>Send</strong>: from this wallet</li>
+<li><strong>Withdraw</strong>: to M-Pesa</li>
+</ul>
+</li>
+<li><strong>Activity:</strong> this wallet&#39;s movements only, grouped by day, with a month chip and <strong>Statement</strong> (PDF/CSV), as on the Group screen.</li>
+<li>⋮ menu: Rename · Change colour · Edit target · <strong>Close wallet</strong>. Close only works when the balance is KES 0; otherwise: &quot;Move the KES 4,500 out first.&quot; Main has no Close.</li>
+</ul>
+<h3>Move money between my wallets (sheet)</h3>
+<ul>
+<li><strong>From</strong> and <strong>To</strong>: wallet pickers showing balances, with a swap button between them.</li>
+<li>Amount (formats as you type), with &quot;Available KES 12,500&quot; under it.</li>
+<li><strong>Move KES 2,000</strong>. It&#39;s instant. Fee: <strong>none expected; <span class="chip tbc">TBC by owner</span></strong> (show any fee before confirming if one is introduced).</li>
+<li>No passcode needed (the money stays within the member&#39;s own wallets). Success toast: &quot;Moved KES 2,000 to School fees.&quot;</li>
+</ul>
+<h2>Rules shown in the UI (not new money rules)</h2>
+<ul>
+<li>A wallet can&#39;t go below KES 0. Amounts above the balance are blocked with &quot;You have KES 12,500 in Main.&quot;</li>
+<li>Every move between wallets is recorded in the ledger as a transfer between the member&#39;s own accounts and appears in both wallets&#39; activity.</li>
+</ul>
+<h2>States</h2>
+<p>Loading skeletons (3 wallet cards) · empty other-wallets state under Main: &quot;Keep money aside for school fees, rent or a goal. <strong>Create a wallet</strong>&quot; · errors per card.</p>
+<h2>API needs</h2>
+<ul>
+<li><strong><span class="chip api">needs backend</span></strong> <code>wallets</code> per user: a ledger account per wallet, plus name, colour, target and order. <code>GET /api/wallets</code>, <code>POST /api/wallets</code>, <code>PATCH /api/wallets/:id</code>, <code>POST /api/wallets/:id/close</code>.</li>
+<li><strong><span class="chip api">needs backend</span></strong> <code>POST /api/wallets/transfer</code> (from, to, amount, idempotency key) through <code>post()</code> in the ledger.</li>
+<li><strong><span class="chip api">needs backend</span></strong> Deposits, withdrawals and incoming transfers take a <code>walletId</code> (default Main).</li>
+<li><strong><span class="chip tbc">TBC by owner</span>:</strong> the maximum number of wallets; whether moves between wallets ever carry a fee.</li>
+</ul>
+<h2>Acceptance checks</h2>
+<ul>
+<li>W1 Main always exists, is listed first and can&#39;t be closed.</li>
+<li>W2 Creating, renaming and recolouring a wallet works. Names are unique per member.</li>
+<li>W3 Moving money updates both balances at once and shows in both activity lists. You can&#39;t move more than the balance.</li>
+<li>W4 The total equals the sum of the wallet balances shown.</li>
+<li>W5 A wallet can be closed only at KES 0.</li>
+</ul>
+<p class="top"><a href="#top">Back to top ↑</a></p></section>
+<section id="s4"><p class="kicker">Spec 5 of 8 · <code>send-money.md</code></p><h1>Send money: to a person or a group (owner requirements, 12 Dec 2026)</h1>
+<p><strong>Goal:</strong> send money to <strong>another registered WalletPro member</strong> or <strong>pay into a group</strong> in under 20 seconds,
+always seeing exactly who receives it before confirming.</p>
+<p>Entry points: Home <strong>Send</strong> (Person tab), Home <strong>Pay a group</strong> (Group tab), wallet detail <strong>Send</strong> (that wallet
+preselected), and the group screen&#39;s Contribute (which keeps its own M-Pesa flow, <code>contribute.md</code>).</p>
+<h2>Flow (one full-screen flow on mobile, a 520 px dialog on desktop)</h2>
+<p><strong>Step 1: To whom?</strong> Segmented control <strong>Person | Group</strong> at the top.</p>
+<ul>
+<li><strong>Person:</strong><ul>
+<li>Search field &quot;Name or phone number&quot;.</li>
+<li>Under it: <strong>Recent</strong> (the last 5 people you sent to), then <strong>People in your groups</strong> (A–Z, with group chips).</li>
+<li>Typing a full phone number looks up the account. Found: a row with avatar, <strong>registered name</strong> (&quot;Wanjiku K. Kamau&quot;) and the masked phone <code>0712 ••• 678</code>. Not on WalletPro: &quot;<strong>0712 345 678</strong> isn&#39;t on WalletPro Lumina yet. <strong>Invite them</strong>&quot; (invite by SMS; you can&#39;t send money to someone unregistered).</li>
+<li>Only identity-verified members can receive. Unverified: &quot;This member hasn&#39;t finished verifying their identity, so they can&#39;t receive money yet.&quot;</li>
+</ul>
+</li>
+<li><strong>Group:</strong> your groups, in the same order as Home. Each row shows the group name, your role and, if your contribution for this period is due, a gold &quot;December contribution due · KES 5,000&quot; chip. Picking a group asks <strong>What is it for?</strong>:<ul>
+<li><strong>Contribution</strong>: prefilled with the agreed amount for this period</li>
+<li><strong>A pot</strong>: pick the pot</li>
+<li><strong>Other payment into the group wallet</strong>: reason required</li>
+</ul>
+</li>
+</ul>
+<p><strong>Step 2: How much?</strong></p>
+<ul>
+<li>Amount input (formats as you type), with quick chips where useful (the agreed contribution, KES 500 / 1,000 / 5,000).</li>
+<li><strong>From:</strong> a wallet picker (default Main; shows each wallet&#39;s balance) <strong>or M-Pesa</strong> (&quot;Pay with M-Pesa: we&#39;ll send a prompt to your phone&quot;). M-Pesa uses the existing STK flow.</li>
+<li><strong>Note</strong> (optional for a person, required for &quot;Other payment&quot; to a group): &quot;What&#39;s it for?&quot;, up to 60 chars, shown to the recipient.</li>
+<li>Over-balance: &quot;You have KES 12,500 in Main. Choose another wallet, use M-Pesa or lower the amount.&quot;</li>
+</ul>
+<p><strong>Step 3: Check and confirm</strong> (review card)</p>
+<ul>
+<li>&quot;You&#39;re sending <strong>KES 2,000</strong>&quot;</li>
+<li>To: avatar plus the <strong>full registered name</strong> and the masked phone, or the group name plus &quot;Contribution · December&quot;.</li>
+<li>From: Main wallet (KES 12,500 → KES 10,500 after) or M-Pesa 0712 ••• 678.</li>
+<li>Fee: &quot;<strong>Free</strong>&quot; or the fee amount (<strong>fee schedule <span class="chip tbc">TBC by owner</span></strong>; whatever the fee is, show it here before confirming).</li>
+<li>Note: &quot;School shoes&quot;.</li>
+<li>Primary <strong>Send KES 2,000</strong> opens <strong>Confirm with passcode</strong> (keypad sheet), or biometrics if enabled (<code>signin.md</code>). M-Pesa source: the STK prompt replaces the passcode.</li>
+</ul>
+<p><strong>Step 4: Result</strong></p>
+<ul>
+<li><strong>Sent:</strong> a green check, &quot;KES 2,000 sent to Wanjiku Kamau&quot;, the reference <code>WP7K2Q9</code>, the time, then <strong>Done</strong> and ghost <strong>Send again</strong>. The recipient gets a notification and SMS: &quot;Otieno Ochieng sent you KES 2,000 · &#39;School shoes&#39;&quot;. For a group, every member is notified as for contributions.</li>
+<li><strong>Failed:</strong> a neg circle, the reason in plain words, &quot;No money was taken from your wallet&quot;, then <strong>Try again</strong>.</li>
+<li><strong>M-Pesa pending:</strong> the same &quot;Check your phone&quot; states as <code>contribute.md</code>.</li>
+</ul>
+<h2>Limits and safety (display only; values <span class="chip tbc">TBC by owner</span>)</h2>
+<ul>
+<li>Single transfer and daily limits: <strong><span class="chip tbc">TBC by owner</span></strong> (show &quot;Daily limit left: KES …&quot; under the amount once defined).</li>
+<li>A transfer to someone you&#39;ve never sent to before shows a gold notice on the review card: &quot;First time sending to this person. Check the name is right.&quot;</li>
+<li>The review card says &quot;Check the name before you send. If you made a mistake, contact support.&quot; (Whether and how a sent transfer can be reversed is <strong><span class="chip tbc">TBC by owner</span></strong>.)</li>
+</ul>
+<h2>States</h2>
+<ul>
+<li>People search: loading rows; nothing found (&quot;No members match &#39;Wanj&#39;. Try a phone number.&quot;); error (&quot;We couldn&#39;t search right now&quot;).</li>
+<li>Every step keeps what was entered when going Back.</li>
+</ul>
+<h2>API needs</h2>
+<ul>
+<li><strong><span class="chip api">needs backend</span></strong> <code>GET /api/people/search?q=</code> returns registered, verified members (name, masked phone, avatar initials), scoped to protect privacy: exact phone match, or members of your groups.</li>
+<li><strong><span class="chip api">needs backend</span></strong> <code>POST /api/transfers</code> with <code>{ toUserId | toGroupId + purpose (contribution | pot:id | other), amount, fromWalletId | mpesa, note, idempotencyKey }</code>, passcode-confirmed, through <code>post()</code>.</li>
+<li><strong><span class="chip api">needs backend</span></strong> Recipient notification and SMS; a reference number per transfer.</li>
+<li><strong><span class="chip tbc">TBC by owner</span>:</strong> fees, single and daily limits, and whether peer-to-peer transfers can be sent to unverified members (the spec assumes not).</li>
+</ul>
+<h2>Acceptance checks</h2>
+<ul>
+<li>M1 The review card always shows the full registered name (person) or group name and purpose before confirming.</li>
+<li>M2 Unregistered numbers can only be invited, never paid. Unverified members can&#39;t receive.</li>
+<li>M3 Over-balance amounts are blocked with the available balance shown.</li>
+<li>M4 Confirming needs the passcode or biometrics (or the M-Pesa PIN when paying from M-Pesa).</li>
+<li>M5 A group contribution sent this way counts towards &quot;X of Y paid&quot; for the period (<code>payment-status.md</code>).</li>
+<li>M6 Success shows a reference. The recipient and, for groups, all members are notified.</li>
+</ul>
+<p class="top"><a href="#top">Back to top ↑</a></p></section>
+<section id="s5"><p class="kicker">Spec 6 of 8 · <code>p2p-lend.md</code></p><h1>Peer-to-peer lending: lend to a member on your own terms (owner requirement, 12 Dec 2026)</h1>
+<p><strong>Goal:</strong> a member lends money from their wallet to another registered member, setting <strong>their own rate and
+period</strong>. The borrower sees the full cost and accepts or declines. Repayments are tracked and reminded, and both
+sides always see the same schedule.</p>
+<blockquote>
+<p><strong>Compliance:</strong> WalletPro lends under the DCP licence via Lendbucks. <strong>Every limit below (rate, period, amount,
+penalties, fees, who may lend or borrow) is <span class="chip tbc">TBC by owner</span> after legal review.</strong> The design shows limits from
+configuration and never hard-codes them. Values in examples are placeholders.</p>
+</blockquote>
+<h2>Flow A: the lender makes an offer (Home → <strong>Lend</strong>)</h2>
+<ol>
+<li><strong>Who to:</strong> the same people picker as <code>send-money.md</code> (Person only). The borrower must be a verified member.</li>
+<li><strong>Your terms:</strong><ul>
+<li><strong>Amount</strong> (formats as you type; from a chosen wallet, balance shown)</li>
+<li><strong>Interest rate:</strong> a percentage, entered per month or per year as <strong><span class="chip tbc">TBC by owner</span></strong>. The input shows its allowed range from config: &quot;Between <strong>[min]%</strong> and <strong>[max]%</strong> a month&quot;. A rate outside the range is blocked with that message.</li>
+<li><strong>Repayment period:</strong> chips for common periods plus &quot;Custom&quot;. The allowed range comes from config: &quot;<strong>[min]</strong> to <strong>[max]</strong> months&quot;.</li>
+<li><strong>Repayments:</strong> &quot;One payment at the end&quot; or &quot;Monthly instalments&quot; (<strong>which methods are allowed is <span class="chip tbc">TBC by owner</span></strong>).</li>
+<li><strong>Late fee:</strong> <strong><span class="chip tbc">TBC by owner</span></strong>. Hidden until configured; if allowed, shown in full.</li>
+<li><strong>Live quote card</strong> (same component as group Borrow): &quot;They&#39;ll repay <strong>KES 10,600</strong> in total: interest <strong>KES 600</strong>.&quot; Plus the schedule (date · amount), the total cost of credit, and the effective annual rate if the regulator requires it (<strong><span class="chip tbc">TBC by owner</span></strong>).</li>
+</ul>
+</li>
+<li><strong>Review and send offer:</strong> a summary card with the borrower&#39;s full registered name, amount, rate, period, schedule and total. Primary <strong>Send loan offer</strong>, confirmed with the passcode or biometrics.<ul>
+<li>The money is <strong>held</strong> in the lender&#39;s wallet (it shows &quot;On hold for loan offer&quot;). The offer expires after <strong><span class="chip tbc">TBC by owner</span></strong> (suggest 72 hours, as other requests do). Declined or expired: the hold is released.</li>
+</ul>
+</li>
+<li><strong>Sent:</strong> &quot;Offer sent to Wanjiku Kamau. We&#39;ll tell you when they reply.&quot; The lender can <strong>Withdraw offer</strong> until it&#39;s accepted.</li>
+</ol>
+<h2>Flow B: the borrower receives the offer</h2>
+<ul>
+<li>Notification and SMS: &quot;Otieno Ochieng offered you a KES 10,000 loan. Review before 15 Dec, 14:00.&quot;</li>
+<li>The <strong>needs-you card</strong> on Home opens the <strong>Loan offer</strong> screen:<ul>
+<li>Lender: name and avatar. Amount (<code>money-lg</code>). Rate, period and repayment type in plain words: &quot;<strong>5% a month for 2 months</strong>, repaid monthly&quot;.</li>
+<li>The schedule table (date · amount) and <strong>total to repay</strong>, the largest figure after the amount. &quot;Total interest KES 1,000.&quot;</li>
+<li>Any late fee, in full.</li>
+<li>A consent checkbox row: &quot;I&#39;ve read the terms and agree to repay on these dates.&quot;</li>
+<li><strong>Accept loan</strong> (primary) · <strong>Decline</strong> (danger-ghost, optional reason) · ghost <strong>Ask a question</strong> (opens a note to the lender). Counter-offers: <strong><span class="chip tbc">TBC by owner</span></strong>; not in v1.</li>
+</ul>
+</li>
+<li><strong>Accept</strong> → passcode/biometrics → the money moves from the lender&#39;s hold to the borrower&#39;s Main wallet. &quot;KES 10,000 is in your Main wallet.&quot;</li>
+</ul>
+<h2>After acceptance: both sides</h2>
+<ul>
+<li><strong>Money → Loans</strong> gets two sections: <strong>Loans you took</strong> (group and peer) and <strong>Loans you gave</strong> (peer).</li>
+<li><strong>Loan detail</strong> (shared layout with group loans, <code>loans.md</code>): counterparty, amount, status chip (Active · Due soon · Overdue · Repaid), owed now, next payment, the schedule as a list with Paid / Due / Overdue chips, and payment history.<ul>
+<li>Borrower: <strong>Repay</strong> (from a wallet or M-Pesa), full or partial.</li>
+<li>Lender: <strong>Send reminder</strong> (max once a day; sends a polite SMS + notification), and <strong>Forgive remaining balance</strong> (<strong><span class="chip tbc">TBC by owner</span></strong>).</li>
+</ul>
+</li>
+<li><strong>Reminders:</strong> automatic notifications 3 days before, on the due date, and when overdue (<strong>schedule <span class="chip tbc">TBC by owner</span></strong>).</li>
+<li><strong>Overdue:</strong> a neg banner on both sides: &quot;1 payment overdue since 9 Jan: KES 5,300&quot;. <strong>What happens next is <span class="chip tbc">TBC by owner</span></strong> (penalty, credit reporting, collections). The UI states only what&#39;s configured.</li>
+</ul>
+<h2>Copy rules</h2>
+<ul>
+<li>Always show money in KES with the total cost before any confirmation. Never say &quot;free&quot; or &quot;no interest&quot; unless the rate is 0%.</li>
+<li>Call it a <strong>loan offer</strong> (lender) and a <strong>loan</strong> (once accepted). Show names, never &quot;user&quot;.</li>
+</ul>
+<h2>States</h2>
+<ul>
+<li>Offer: pending (both see &quot;Waiting for Wanjiku&quot; or &quot;Respond by 15 Dec&quot;) · accepted · declined (with the reason if given) · expired · withdrawn.</li>
+<li>Loading, empty (&quot;You haven&#39;t lent to anyone yet. <strong>Lend</strong>&quot;) and error states as in <code>README.md</code>.</li>
+</ul>
+<h2>API needs</h2>
+<ul>
+<li><strong><span class="chip api">needs backend</span></strong> <code>p2p_loan_offers</code> (lender, borrower, amount, rate, period, repayment type, fee terms, expiry, status) and <code>p2p_loans</code> with a schedule. Created through <code>post()</code> with <code>reserve()</code> for the hold, released on decline or expiry.</li>
+<li><strong><span class="chip api">needs backend</span></strong> Config for every limit (rate min/max and unit, period min/max, amount min/max, methods, late fee, offer expiry, reminder schedule), read by the UI.</li>
+<li><strong><span class="chip api">needs backend</span></strong> Quote endpoint (same maths as group loans, extended for the lender&#39;s terms).</li>
+<li><strong><span class="chip api">needs backend</span></strong> Repay, reminder, withdraw-offer and (if approved) forgive endpoints; notifications.</li>
+<li><strong><span class="chip tbc">TBC by owner</span> (legal):</strong> all limits and fees; whether borrowers can request loans from members (Flow C, not in v1); counter-offers; overdue consequences; required disclosures (total cost of credit, APR).</li>
+</ul>
+<h2>Acceptance checks</h2>
+<ul>
+<li>L1 The lender can&#39;t send an offer with a rate, period or amount outside the configured limits; the message states the limit.</li>
+<li>L2 The borrower sees the amount, rate, period, schedule and <strong>total to repay</strong> before accepting. Accepting needs consent plus the passcode or biometrics.</li>
+<li>L3 The offer amount is held in the lender&#39;s wallet and released on decline, expiry or withdrawal.</li>
+<li>L4 Both sides see the same schedule and the same status.</li>
+<li>L5 No limit, fee or penalty appears in the UI unless it&#39;s configured.</li>
+</ul>
+<p class="top"><a href="#top">Back to top ↑</a></p></section>
+<section id="s6"><p class="kicker">Spec 7 of 8 · <code>payment-status.md</code></p><h1>Group payment status: who has paid and who hasn&#39;t (owner requirement, 12 Dec 2026)</h1>
+<p><strong>Goal:</strong> every member sees, for the current contribution period, <strong>who has paid, who hasn&#39;t, and how much is still
+due</strong>. Members and officials are notified at the right moments, so treasurers stop chasing people on WhatsApp.</p>
+<p>This follows the platform&#39;s rule: every member sees the same group information. Showing who has paid is part of that
+transparency; amounts per member are shown to everyone in the group, as group activity already is.</p>
+<h2>Where it appears</h2>
+<ol>
+<li><strong>Home → &quot;Contributions this period&quot;</strong> (<code>home.md</code> §5): one summary row per group.</li>
+<li><strong>Group screen → &quot;December contributions&quot; card</strong> (<code>group.md</code>): progress bar plus avatars with a paid check or dashed &quot;not yet&quot;. Tap opens the payment status screen.</li>
+<li><strong>Payment status screen</strong> (<code>/groups/:id/contributions?period=2026-12</code>), described below.</li>
+<li><strong>Notifications:</strong> below.</li>
+</ol>
+<h2>Payment status screen</h2>
+<ul>
+<li><strong>Header:</strong> back · &quot;December contributions&quot; · group name. A period chip (&quot;December 2026 ▾&quot;) switches to earlier periods.</li>
+<li><strong>Summary card:</strong><ul>
+<li>&quot;<strong>4 of 5 paid</strong>&quot; in <code>money-lg</code>, with a progress bar.</li>
+<li>&quot;<strong>KES 20,000</strong> of KES 25,000 collected · due <strong>5 Dec</strong>&quot;.</li>
+<li>Your own status in a chip: &quot;You paid KES 5,000 on 3 Dec ✓&quot; (pos), or &quot;You haven&#39;t paid · KES 5,000 due&quot; (gold) with <strong>Pay now</strong> (opens Send → Group → Contribution, prefilled).</li>
+</ul>
+</li>
+<li><strong>Lists</strong>, in this order:<ol>
+<li><strong>Not paid yet (1)</strong>: name, avatar and &quot;KES 5,000 due&quot;; &quot;Overdue by 4 days&quot; in neg when past the due date. Officials see a <strong>Remind</strong> button on each row, plus <strong>Remind all unpaid</strong> at the top of the section.</li>
+<li><strong>Partly paid (0)</strong>: &quot;KES 2,000 of 5,000&quot;.</li>
+<li><strong>Paid (4)</strong>: name, the date paid and the amount. A member who paid more shows &quot;KES 7,000 (KES 2,000 extra)&quot;.</li>
+</ol>
+</li>
+<li><strong>Remind:</strong> sends an SMS and an in-app notification. Rate-limited to once per member per day; after that, the button reads &quot;Reminded today&quot;. Copy of the reminder: &quot;Hi Grace, a reminder from Umoja Women Chama: your December contribution of KES 5,000 was due on 5 Dec. Pay in the WalletPro Lumina app.&quot; (signed with the group, never the official&#39;s personal number).</li>
+</ul>
+<h2>Notifications</h2>
+<table>
+<thead>
+<tr>
+<th>When</th>
+<th>Who</th>
+<th>Message</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>N days before the due date</strong> (N <span class="chip tbc">TBC by owner</span>; suggest 3)</td>
+<td>Members who haven&#39;t paid</td>
+<td>&quot;Your December contribution to Umoja Women Chama (KES 5,000) is due on 5 Dec.&quot;</td>
+</tr>
+<tr>
+<td><strong>On the due date</strong></td>
+<td>Members who haven&#39;t paid</td>
+<td>&quot;Your Umoja contribution of KES 5,000 is due today.&quot;</td>
+</tr>
+<tr>
+<td><strong>Each payment</strong></td>
+<td>All members (existing)</td>
+<td>&quot;Otieno Ochieng paid KES 5,000 to Umoja Women Chama. 4 of 5 paid for December.&quot;</td>
+</tr>
+<tr>
+<td><strong>Due date passed</strong></td>
+<td>Officials</td>
+<td>&quot;December contributions closed: 4 of 5 paid. Grace Njeri hasn&#39;t paid (KES 5,000).&quot;</td>
+</tr>
+<tr>
+<td><strong>Everyone paid</strong></td>
+<td>All members</td>
+<td>&quot;Everyone has paid their December contribution to Umoja Women Chama. Well done!&quot;</td>
+</tr>
+<tr>
+<td><strong>Official reminder</strong></td>
+<td>That member</td>
+<td>As above</td>
+</tr>
+</tbody></table>
+<p>In the app these appear in Notifications and on Home&#39;s needs-you card (&quot;You haven&#39;t paid this period&quot;). SMS follows the member&#39;s notification settings, except reminders officials send by hand.</p>
+<h2>Rules shown (from group settings, not new rules)</h2>
+<ul>
+<li><strong>Period and due date:</strong> from the group&#39;s contribution frequency (weekly or monthly) and a <strong>due day</strong> (e.g. the 5th of each month, or Friday). The due day is <strong>new group setting, set by officials</strong> (<code>create-group.md</code>).</li>
+<li><strong>&quot;Paid&quot; means</strong> contributions credited to the group wallet during the period add up to at least the agreed amount. Payments to pots don&#39;t count unless the group chooses (<strong><span class="chip tbc">TBC by owner</span></strong>).</li>
+<li><strong>Late penalties:</strong> none are shown unless the owner configures them (<strong><span class="chip tbc">TBC by owner</span></strong>).</li>
+</ul>
+<h2>States</h2>
+<p>Loading (summary skeleton + 5 rows) · a group with no agreed contribution (&quot;This group doesn&#39;t have a regular contribution. Officials can set one in Group settings.&quot;) · error (&quot;We couldn&#39;t load December&#39;s contributions&quot;, Try again).</p>
+<h2>API needs</h2>
+<ul>
+<li><strong><span class="chip api">needs backend</span></strong> Group contribution schedule: <code>frequency</code>, <code>due_day</code> and <code>amount</code>; periods derived from these.</li>
+<li><strong><span class="chip api">needs backend</span></strong> <code>GET /api/groups/:id/contributions?period=</code> returns per member: paid amount, status (<code>paid | partial | unpaid</code>), paid date and overdue days; plus totals.</li>
+<li><strong><span class="chip api">needs backend</span></strong> <code>POST /api/groups/:id/contributions/remind</code> with <code>{ userId | &#39;all_unpaid&#39; }</code>, rate-limited, for officials only. A scheduled job sends the due-soon, due-today, closed and everyone-paid notifications.</li>
+<li>Home summary fields as in <code>home.md</code>.</li>
+</ul>
+<h2>Acceptance checks</h2>
+<ul>
+<li>P1 Every member sees the same &quot;X of Y paid&quot; and the same lists; it matches the group wallet&#39;s activity for the period.</li>
+<li>P2 Unpaid members are listed first; overdue ones show how many days late.</li>
+<li>P3 Only officials see Remind. Each member can be reminded at most once a day, and the button says so.</li>
+<li>P4 Members who haven&#39;t paid get a notification before and on the due date. Officials get the closing summary.</li>
+<li>P5 Pay now opens Send with the right group and amount prefilled. Paying moves the member to Paid without reloading.</li>
+</ul>
+<p class="top"><a href="#top">Back to top ↑</a></p></section>
+<section id="s7"><p class="kicker">Spec 8 of 8 · <code>create-group.md</code></p><h1>Create a group, elect the chair, nominate officials (owner requirement, 12 Dec 2026)</h1>
+<p><strong>Change:</strong> the person who creates a group is <strong>not</strong> automatically the Chairperson. The <strong>members vote for the
+Chair</strong>. The new Chair then <strong>nominates the Treasurer and the Secretary</strong>, who <strong>accept or reject</strong>. The group
+becomes <strong>Active</strong> (money can move) only when all three seats are filled, as today.</p>
+<h2>Stages (shown as a stepper on the group screen until Active)</h2>
+<pre><code>1 Invite members  →  2 Elect a chair  →  3 Treasurer &amp; Secretary  →  Active
+</code></pre>
+<p>The group screen shows this stepper in place of the wallet hero, with the current step highlighted, plus a one-line
+explanation and the one action for that step. Members can&#39;t contribute or move money until the group is Active
+(existing rule).</p>
+<h3>1. Create and invite (<code>/groups/new</code>)</h3>
+<ul>
+<li>Fields: <strong>Group name</strong>, <strong>What is it for?</strong>, <strong>Contribution</strong> (KES) + <strong>How often</strong> (Weekly / Monthly) + <strong>Due day</strong> (day of month, or weekday). The due day is new; it drives <code>payment-status.md</code>.</li>
+<li>An info card under the fields: &quot;<strong>Your members will vote for a Chairperson.</strong> The Chair then chooses a Treasurer and a Secretary. Money can move once all three have accepted.&quot;</li>
+<li><strong>Create group</strong>, then the <strong>Invite members</strong> sheet (link + phone, as now).</li>
+<li>The creator is shown as &quot;<strong>Founder</strong>&quot;. That&#39;s a label only, with no official powers: before a Chair exists, the founder can invite members and start the election, nothing else.</li>
+<li>The minimum to start the election is <strong>3 members</strong> including the founder (three seats must be filled). Until then: &quot;Invite at least 2 more people to start electing a Chair.&quot;</li>
+</ul>
+<h3>2. Elect a chair</h3>
+<p><strong>Start:</strong> once there are ≥ 3 members, the founder sees <strong>Start chair election</strong> (any member can start it if the founder hasn&#39;t within <strong><span class="chip tbc">TBC by owner</span></strong>, suggest 7 days). Starting opens a <strong>nomination window</strong> (<strong><span class="chip tbc">TBC by owner</span></strong>, suggest 24 hours).</p>
+<p><strong>Nominations:</strong></p>
+<ul>
+<li>Any member can <strong>stand</strong> (&quot;I&#39;d like to be Chair&quot;) or <strong>nominate another member</strong>. A nominee must <strong>accept</strong> to appear on the ballot (&quot;Otieno nominated you for Chairperson. <strong>Accept</strong> · <strong>Decline</strong>&quot;).</li>
+<li>The election card on the group screen and in Votes shows the candidates as they accept, with the time left.</li>
+<li>With <strong>one candidate</strong> when the window closes, they still face a yes/no vote (keeps the &quot;members decide&quot; rule). With <strong>none</strong>, the window reopens and members are notified.</li>
+</ul>
+<p><strong>Voting:</strong></p>
+<ul>
+<li>A ballot card in <strong>Group → Votes</strong> (same component as loan votes): each candidate as a large 56 px row with avatar, name, and &quot;Nominated by Amina&quot; or &quot;Standing&quot;. Pick one, then <strong>Cast my vote</strong>, confirmed with the passcode.</li>
+<li>One vote per member. The founder and candidates vote too. You can change your vote until the vote closes (<strong><span class="chip tbc">TBC by owner</span></strong>; suggest yes).</li>
+<li><strong>Secret ballot:</strong> show the counts and turnout, never who voted for whom (<strong><span class="chip tbc">TBC by owner</span></strong>; the spec assumes secret).</li>
+<li>The window and quorum come from the existing settings: voting window <code>vote_ttl_hours</code> (currently 72 h) and the group&#39;s quorum (default 50% of members). A live bar shows &quot;<strong>3 of 5 voted</strong> · needs 3 to count&quot;.</li>
+<li><strong>Result:</strong> the candidate with the most votes wins if quorum is met. <strong>Tie:</strong> a runoff between the tied candidates for 24 h (<strong><span class="chip tbc">TBC by owner</span></strong>). Quorum not met: &quot;Not enough members voted&quot;, and the founder can restart.</li>
+<li>Result notification to all: &quot;Wanjiku Kamau was elected Chairperson of Umoja Women Chama (4 of 5 votes).&quot;</li>
+<li>The elected Chair must <strong>accept</strong> the seat (consistent with the other seats). If they decline, the runner-up is offered the seat; if none, the election restarts.</li>
+</ul>
+<h3>3. Treasurer and Secretary</h3>
+<ul>
+<li>The Chair sees two seat cards, <strong>Treasurer</strong> and <strong>Secretary</strong>, each with <strong>Nominate</strong>. Nominating opens a member picker (members only, and not the Chair).</li>
+<li>The nominee gets: &quot;Wanjiku (Chairperson) nominated you as Treasurer of Umoja Women Chama. The Treasurer approves every payout with the Chair and Secretary.&quot; <strong>Accept</strong> · <strong>Decline</strong>, with an optional reason.</li>
+<li>Declined: the seat card shows &quot;Grace declined&quot; and <strong>Nominate someone else</strong>. Pending: &quot;Waiting for Grace to reply · nominated 2h ago&quot; with <strong>Withdraw nomination</strong>.</li>
+<li>Nominations expire after <strong><span class="chip tbc">TBC by owner</span></strong> (suggest 72 h, like other requests); the Chair is notified.</li>
+<li>When both have accepted: the group becomes <strong>Active</strong>. Everyone is notified (&quot;Umoja Women Chama is active. Officials: Wanjiku (Chair), Otieno (Treasurer), Amina (Secretary).&quot;), and the stepper is replaced by the wallet hero with a one-time celebration banner.</li>
+</ul>
+<h2>Later changes of officials</h2>
+<p>Unchanged: the existing <strong>replace_official</strong> member vote. Re-electing a Chair uses the same election flow (stage 2) started from Group ⋮ → Officials.</p>
+<h2>Copy</h2>
+<ul>
+<li>Status chips: &quot;Inviting members&quot; · &quot;Choosing a chair&quot; · &quot;Choosing officials&quot; · &quot;Active&quot;.</li>
+<li>Never call the founder an official. On the members list, the founder shows &quot;Founder&quot; (sunken badge) until they hold a seat.</li>
+</ul>
+<h2>States</h2>
+<p>Each stage: loading, empty (no candidates yet: &quot;No one is standing yet. <strong>Stand for Chair</strong> or nominate someone.&quot;), error (Try again). The stepper shows a check for each completed stage, with the date.</p>
+<h2>API needs</h2>
+<ul>
+<li><strong><span class="chip api">needs backend</span></strong> Group creation <strong>without</strong> an automatic chairperson seat; the creator gets a <code>founder</code> flag. Group statuses: <code>inviting | electing_chair | choosing_officials | active</code>.</li>
+<li><strong><span class="chip api">needs backend</span></strong> A chair election as a new proposal kind (<code>elect_chair</code>) with candidates: start, stand/nominate, accept candidacy, cast or change a vote, close, tie runoff, winner accepts. It reuses <code>vote_ttl_hours</code> and the group <code>quorum_bps</code>. Votes are stored without exposing who voted for whom.</li>
+<li><strong><span class="chip api">needs backend</span></strong> Treasurer and Secretary nominations restricted to the Chair (the existing <code>officials/nominate</code> and <code>respond</code> endpoints, with the permission changed), plus withdraw and expiry.</li>
+<li><strong><span class="chip api">needs backend</span></strong> A <code>due_day</code> on groups.</li>
+<li><strong><span class="chip tbc">TBC by owner</span> (governance):</strong> the nomination window, who can start the election if the founder doesn&#39;t, secret ballot, changing votes, the tie rule, and nomination expiry. Existing <strong>demo data</strong> has creators as Chair, so a migration note is needed for existing groups: they keep their current officials.</li>
+</ul>
+<h2>Acceptance checks</h2>
+<ul>
+<li>C1 Creating a group never gives the creator a seat; they&#39;re shown as Founder.</li>
+<li>C2 The election can&#39;t start with fewer than 3 members. Candidates appear only after accepting.</li>
+<li>C3 Every member gets one vote. The tally shows counts and turnout, not who voted for whom.</li>
+<li>C4 The winner needs quorum and the most votes; ties and no-quorum follow the stated rules; the winner must accept.</li>
+<li>C5 Only the Chair can nominate the Treasurer and Secretary. Nominees can accept or decline. A decline lets the Chair nominate someone else.</li>
+<li>C6 The group becomes Active only when all three seats are accepted. Contributions and payouts are blocked until then, with the stepper explaining why.</li>
+</ul>
+<p class="top"><a href="#top">Back to top ↑</a></p></section>
+</main></body></html>

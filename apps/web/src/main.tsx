@@ -14,18 +14,19 @@ function Toasts({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<{ id: number; text: string; tone: 'good' | 'bad' | 'brand' }[]>([]);
   const push = useCallback((text: string, tone: 'good' | 'bad' | 'brand' = 'good') => {
     const id = Date.now() + Math.random();
-    setToasts((t) => [...t, { id, text, tone }]);
-    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 4500);
+    // One toast at a time: a new message replaces the old one, so they never stack.
+    setToasts([{ id, text, tone }]);
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 4000);
   }, []);
   return (
     <ToastContext.Provider value={{ toasts, push }}>
       {children}
-      <div className="pointer-events-none fixed inset-x-0 top-3 z-[60] flex flex-col items-center gap-2 px-4" aria-live="polite">
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] z-[60] md:bottom-6 flex flex-col items-center gap-2 px-4" aria-live="polite">
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={`pointer-events-auto max-w-md rounded-xl px-4 py-3 text-sm font-medium shadow-lg ${
-              t.tone === 'bad' ? 'bg-bad text-white' : t.tone === 'brand' ? 'bg-brand text-brand-fg' : 'bg-good text-white'
+            className={`pointer-events-auto max-w-md rounded-md px-4 py-3 text-sm font-medium shadow-e2 ${
+              t.tone === 'bad' ? 'bg-neg-700 text-white' : t.tone === 'brand' ? 'bg-brand-700 text-white' : 'bg-pos-700 text-white'
             }`}
           >
             {t.text}

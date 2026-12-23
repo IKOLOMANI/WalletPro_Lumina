@@ -32,12 +32,17 @@ export default defineConfig({
   },
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: { trace: 'off', screenshot: 'only-on-failure' },
-  projects: servers.map((s) => ({
-    name: s.name,
-    testMatch: s.testMatch,
-    testIgnore: s.testIgnore,
-    use: { ...s.use, baseURL: `http://127.0.0.1:${s.port}` },
-  })),
+  // formation.spec.ts relies on the seeded 72-hour chair election, which the walkthrough's clock
+  // fast-forward (+65 days) would expire, so within each e2e server it runs first and alone.
+  // The visual servers only run visual.spec.ts.
+  projects: servers.flatMap((s) => {
+    const use = { ...s.use, baseURL: `http://127.0.0.1:${s.port}` };
+    if (s.name.startsWith('visual-')) return [{ name: s.name, testMatch: s.testMatch, use }];
+    return [
+      { name: `${s.name}-formation`, testMatch: /formation\.spec\.ts/, use },
+      { name: s.name, testIgnore: [s.testIgnore, /formation\.spec\.ts/], dependencies: [`${s.name}-formation`], use },
+    ];
+  }),
   webServer: servers.map((s) => ({
     command: `node e2e/start-server.mjs ${s.db} ${s.port}`,
     url: `http://127.0.0.1:${s.port}/api/health`,

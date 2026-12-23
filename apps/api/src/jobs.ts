@@ -4,11 +4,15 @@ import { expireOutflows } from './modules/outflows.js';
 import { accrueInterest, creditMonthlyInterest } from './modules/savings.js';
 import { applyPenalties, overdueAndOffset, sendLoanReminders } from './modules/loans.js';
 import { reconcile } from './modules/ops.js';
+import { advanceElections } from './modules/elections.js';
+import { expireNominations } from './modules/groups.js';
 import { reencryptPii } from './keyRotation.js';
+import { sendPaymentStatusNotifications } from './modules/paymentStatus.js';
+import { expireP2pOffers, runP2pLoanJobs } from './modules/p2p.js';
 
 /** Close votes whose 72 hours are up (BL-026, BL-062). */
 async function closeDueProposals(): Promise<number> {
-  const due = await q(pool, `select id from proposals where status = 'open' and closes_at <= app_now()`);
+  const due = await q(pool, `select id from proposals where status = 'open' and kind <> 'elect_chair' and closes_at <= app_now()`);
   for (const { id } of due) await tx(null, (c) => closeIfDecided(c, id, true));
   return due.length;
 }
@@ -42,10 +46,15 @@ export async function runJobs(): Promise<Record<string, unknown>> {
     };
     await step('expireOutflows', expireOutflows);
     await step('closeDueProposals', closeDueProposals);
+    await step('advanceElections', advanceElections);
+    await step('expireNominations', expireNominations);
     await step('accrueInterest', accrueInterest);
     await step('creditMonthlyInterest', creditMonthlyInterest);
     await step('applyPenalties', applyPenalties);
     await step('loanReminders', sendLoanReminders);
+    await step('paymentStatus', sendPaymentStatusNotifications);
+    await step('p2pOffers', expireP2pOffers);
+    await step('p2pLoans', runP2pLoanJobs);
     await step('overdueAndOffset', overdueAndOffset);
     await step('reconcile', reconcile);
     await step('reencryptPii', () => reencryptPii());

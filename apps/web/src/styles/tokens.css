@@ -1,0 +1,67 @@
+/*
+ * WalletPro "Lumina" design tokens, from docs/design/system.md (source of truth:
+ * docs/design/mockups/tokens.css). Components use them through the Tailwind names in
+ * tailwind.config.ts, never raw values.
+ *
+ * Colours are RGB channels so Tailwind can apply opacity: rgb(var(--brand-700) / 0.5).
+ * Light only for now; dark mode is a separate ticket (system.md §2).
+ */
+:root {
+  /* Brand: Lumina indigo */
+  --brand-50: 238 240 251;
+  --brand-100: 220 224 247;
+  --brand-200: 185 192 238;
+  --brand-300: 142 153 224;
+  --brand-400: 99 112 207;
+  --brand-500: 66 80 189;
+  --brand-600: 50 64 166;
+  --brand-700: 40 52 137;
+  --brand-800: 31 40 107;
+  --brand-900: 23 29 79;
+  --brand-950: 15 19 54;
+  /* Accent: sunrise gold. "Needs you" and highlights, never body text. */
+  --gold-50: 255 248 230;
+  --gold-100: 253 237 196;
+  --gold-300: 248 206 110;
+  --gold-400: 245 185 65;
+  --gold-500: 233 162 31;
+  --gold-800: 122 74 0;
+  /* Neutrals: warm slate */
+  --n-0: 255 255 255;
+  --n-25: 249 248 246;
+  --n-50: 243 242 239;
+  --n-100: 233 231 226;
+  --n-200: 216 213 206;
+  --n-300: 186 182 173;
+  --n-400: 140 136 128;
+  --n-500: 107 104 98;
+  --n-600: 82 79 74;
+  --n-700: 58 56 52;
+  --n-900: 24 23 21;
+  /* Meaning */
+  --pos-50: 231 246 238;
+  --pos-500: 22 163 90;
+  --pos-700: 14 122 67;
+  --neg-50: 254 237 236;
+  --neg-500: 229 72 59;
+  --neg-700: 180 35 24;
+  --mpesa: 35 133 47; /* M-Pesa actions only */
+  --mpesa-50: 232 245 233;
+  /* Roles */
+  --canvas: var(--n-25);
+  --surface: var(--n-0);
+  --sunken: var(--n-50);
+  --line: var(--n-100);
+  --ink: var(--n-900);
+  --ink-2: var(--n-600);
+  --ink-3: var(--n-500);
+
+  /* Control heights: sm 44, md 48, lg 56 (system.md §4 Button, Inputs) */
+  --control-sm: 2.75rem;
+  --control-md: 3rem;
+  --control-lg: 3.5rem;
+
+  --font-sans: 'Plus Jakarta Sans', 'Plus Jakarta Sans Fallback', system-ui, sans-serif;
+
+  color-scheme: light;
+}

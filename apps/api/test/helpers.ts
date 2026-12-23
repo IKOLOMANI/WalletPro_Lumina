@@ -63,7 +63,11 @@ export async function advance(hours: number) {
   await q(pool, `update sessions set last_seen_at = app_now()`);
 }
 
-/** An active group with three officials and N extra members. */
+/**
+ * An active group with three officials and N extra members. Members join through the real
+ * invitation endpoints; the officials are seated directly, as after a finished chair election and
+ * nominations (that flow has its own tests in governance.test.ts).
+ */
 export async function activeGroup(extraMembers = 1) {
   const [chair, treasurer, secretary] = [await user({ name: 'Chair' }), await user({ name: 'Treasurer' }), await user({ name: 'Secretary' })];
   const members: TestUser[] = [];
@@ -75,9 +79,9 @@ export async function activeGroup(extraMembers = 1) {
   }
   const seatHolders = [chair, treasurer, secretary];
   for (let i = 0; i < 3; i++) {
-    await ok(chair, 'POST', `/api/groups/${id}/officials/nominate`, { seat: SEATS[i], userId: seatHolders[i].id });
-    await ok(seatHolders[i], 'POST', `/api/groups/${id}/officials/respond`, { seat: SEATS[i], accept: true });
+    await q(pool, `update official_seats set user_id = $3, status = 'accepted', nominated_at = app_now(), accepted_at = app_now() where group_id = $1 and seat = $2`, [id, SEATS[i], seatHolders[i].id]);
   }
+  await q(pool, `update groups set status = 'active', activated_at = app_now() where id = $1`, [id]);
   return { id, chair, treasurer, secretary, members, officials: seatHolders };
 }
 

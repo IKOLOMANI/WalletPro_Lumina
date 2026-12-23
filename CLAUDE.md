@@ -41,6 +41,7 @@ Write tests against the acceptance criteria in the Jira ticket (`apps/api/test/*
 
 ## Git and Jira
 - Never push to `main`. Work on `agent/<role>/<topic>` branches and open a pull request with the ticket keys in the title, e.g. `SCRUM-24: Daraja STK push adapter`.
+- UI work: the **Product Designer** (`.claude/agents/walletpro-designer.md`) writes specs in `docs/design/`; the **Senior Frontend Engineer** (`.claude/agents/walletpro-frontend.md`) builds them in `apps/web`. Every frontend PR gets a design review before the Lead merges it.
 - The **Lead** agent (`.claude/agents/walletpro-lead.md`) reviews every pull request and merges only the ones the owner has approved. Other agents never merge.
 - Commit messages explain what changed and why, in plain words.
 - When a ticket's acceptance criteria are met and tested, add a Jira comment saying what was built and how it was verified. Moving tickets between statuses is the QA agent's job.

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Journey 6 — Sign in and operations</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="mockups.css">
+</head>
+<body class="bg-sunken p-10">
+<h1 class="text-title">Journey 6 · Sign in and the operations console</h1>
+<p class="mt-1 text-ink-2">Returning member signs in · ops/admin staff check the ledger, KYC, reconciliation and alerts (desktop-first). Specs: <code>screens/signup.md</code>, <code>system.md §6.5</code></p>
+<div class="mt-8 flex flex-wrap items-start gap-10">
+
+<figure>
+<figcaption class="mb-3 font-bold">1 · Sign in</figcaption>
+<div id="j6-01-signin" class="relative h-[844px] w-[390px] overflow-hidden rounded-[36px] bg-canvas shadow-e3">
+  <div class="flex h-7 items-center justify-between px-5 text-[12px] font-semibold text-ink-2"><span>9:41</span><span class="flex items-center gap-1"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8"/><path d="M17 20V8"/><path d="M22 4v16"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><rect width="16" height="10" x="2" y="7" rx="2" ry="2"/><line x1="22" x2="22" y1="11" y2="13"/><line x1="6" x2="6" y1="11" y2="13"/><line x1="10" x2="10" y1="11" y2="13"/></svg></span></div>
+  <div class="px-6 pt-8">
+    <span class="grid h-12 w-12 place-items-center rounded-md bg-gold-400 text-brand-950"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-7 w-7" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></span>
+    <h2 class="mt-6 text-title">Welcome back</h2>
+    <p class="mt-1 text-ink-2">Sign in with your phone number and PIN.</p>
+    <label class="mt-6 block text-small font-semibold">Phone number</label>
+    <div class="mt-1.5 flex h-14 items-center rounded-md border-[1.5px] border-line bg-surface px-4 text-[18px] font-bold">0700 000 001</div>
+    <label class="mt-5 block text-small font-semibold">PIN</label>
+    <div class="mt-3 flex gap-5 pl-1"><span class="h-4 w-4 rounded-full bg-brand-700"></span><span class="h-4 w-4 rounded-full bg-brand-700"></span><span class="h-4 w-4 rounded-full bg-brand-700"></span><span class="h-4 w-4 rounded-full border-2" style="border-color:rgb(var(--n-300))"></span></div>
+  </div>
+  <div class="absolute inset-x-0 bottom-0 grid grid-cols-3 gap-y-1 px-8 pb-8 text-[24px] font-bold">
+    <button class="h-16">1</button><button class="h-16">2</button><button class="h-16">3</button>
+    <button class="h-16">4</button><button class="h-16">5</button><button class="h-16">6</button>
+    <button class="h-16">7</button><button class="h-16">8</button><button class="h-16">9</button>
+    <span></span><button class="h-16">0</button><button class="grid h-16 place-items-center text-ink-2"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-7 w-7" aria-hidden="true"><path d="M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z"/><path d="m12 9 6 6"/><path d="m18 9-6 6"/></svg></button>
+  </div>
+</div>
+</figure>
+
+<figure>
+<figcaption class="mb-3 font-bold">2 · Operations overview (desktop 1366)</figcaption>
+<div id="j6-02-ops" class="relative flex h-[860px] w-[1366px] overflow-hidden rounded-lg bg-canvas shadow-e3">
+  <aside class="flex w-64 shrink-0 flex-col bg-brand-950 px-4 py-6 text-white">
+    <div class="flex items-center gap-2.5 px-2"><span class="grid h-9 w-9 place-items-center rounded-md bg-gold-400 text-brand-950"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></span><div><p class="font-extrabold leading-tight">WalletPro</p><p class="text-caption text-brand-300">Operations</p></div></div>
+    <nav class="mt-8 flex flex-col gap-1 text-[15px] font-semibold">
+      <a class="flex h-11 items-center gap-3 rounded-md bg-white/10 px-3"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>Overview</a>
+      <a class="flex h-11 items-center gap-3 rounded-md px-3 text-brand-200"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M16 10h2"/><path d="M16 14h2"/><path d="M6.17 15a3 3 0 0 1 5.66 0"/><circle cx="9" cy="11" r="2"/><rect x="2" y="5" width="20" height="14" rx="2"/></svg>KYC review<span class="ml-auto rounded-full bg-gold-400 px-2 text-caption font-bold text-brand-950">1</span></a>
+      <a class="flex h-11 items-center gap-3 rounded-md px-3 text-brand-200"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>Ledger</a>
+      <a class="flex h-11 items-center gap-3 rounded-md px-3 text-brand-200"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><path d="M11 18H8a2 2 0 0 1-2-2V9"/></svg>Reconciliation</a>
+      <a class="flex h-11 items-center gap-3 rounded-md px-3 text-brand-200"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M7 18v-6a5 5 0 1 1 10 0v6"/><path d="M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z"/><path d="M21 12h1"/><path d="M18.5 4.5 18 5"/><path d="M2 12h1"/><path d="M12 2v1"/><path d="m4.929 4.929.707.707"/><path d="M12 12v6"/></svg>Monitoring<span class="ml-auto rounded-full bg-neg-500 px-2 text-caption font-bold text-white">2</span></a>
+      <a class="flex h-11 items-center gap-3 rounded-md px-3 text-brand-200"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7"/><path d="m7.5 4.27 9 5.15"/></svg>Products & rates</a>
+      <a class="flex h-11 items-center gap-3 rounded-md px-3 text-brand-200"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>Settings</a>
+      <a class="flex h-11 items-center gap-3 rounded-md px-3 text-brand-200"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M15 12h-5"/><path d="M15 8h-5"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/><path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3"/></svg>Audit log</a>
+      <a class="flex h-11 items-center gap-3 rounded-md px-3 text-brand-200"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Messages</a>
+    </nav>
+    <a class="mt-auto flex h-11 items-center gap-3 rounded-md px-3 text-brand-200"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>Back to app</a>
+  </aside>
+  <main class="flex-1 px-10 py-8">
+    <div class="flex items-end justify-between">
+      <div><h2 class="text-title">Overview</h2><p class="text-small text-ink-2">Every action here is restricted by role and written to the audit log.</p></div>
+      <p class="text-small text-ink-3">Updated 14:35 · David Kiprop (Admin)</p>
+    </div>
+    <section class="mt-6 flex items-center gap-4 rounded-xl bg-pos-500 p-5 text-white shadow-e2">
+      <span class="grid h-12 w-12 place-items-center rounded-full bg-white/20"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-6 w-6" aria-hidden="true"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg></span>
+      <div class="flex-1"><p class="text-heading">Ledger balanced</p><p class="text-small text-white/85">All entries sum to KES 0 · 0 wallet balance mismatches</p></div>
+      <button class="h-10 rounded-md bg-white/15 px-4 text-small font-bold">View ledger</button>
+    </section>
+    <div class="mt-5 grid grid-cols-4 gap-4">
+      <div class="rounded-lg bg-surface p-5 shadow-e1"><p class="text-small text-ink-3">Group funds</p><p class="text-money-lg">KES 180,000</p><p class="text-caption text-ink-3">wallets + pots</p></div>
+      <div class="rounded-lg bg-surface p-5 shadow-e1"><p class="text-small text-ink-3">Member funds</p><p class="text-money-lg">KES 35,000</p><p class="text-caption text-ink-3">savings + wallets</p></div>
+      <div class="rounded-lg bg-surface p-5 shadow-e1"><p class="text-small text-ink-3">Loans out</p><p class="text-money-lg">1</p><p class="text-caption text-ink-3">0 overdue 30+ days</p></div>
+      <div class="rounded-lg bg-surface p-5 shadow-e1"><p class="text-small text-ink-3">Users</p><p class="text-money-lg">8</p><p class="text-caption text-ink-3">7 verified · 2 groups</p></div>
+    </div>
+    <h3 class="mb-3 mt-7 text-heading">Needs attention</h3>
+    <div class="grid grid-cols-3 gap-4">
+      <a class="rounded-lg border border-gold-300 bg-gold-50 p-5"><div class="flex items-center gap-3"><span class="grid h-10 w-10 place-items-center rounded-full bg-gold-400 text-brand-950"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M16 10h2"/><path d="M16 14h2"/><path d="M6.17 15a3 3 0 0 1 5.66 0"/><circle cx="9" cy="11" r="2"/><rect x="2" y="5" width="20" height="14" rx="2"/></svg></span><p class="font-bold">1 KYC to review</p></div><p class="mt-2 text-small text-ink-2">Peter Kariuki · failed automatic check 3 times</p><p class="mt-3 text-small font-bold text-brand-600">Review →</p></a>
+      <a class="rounded-lg border border-neg-500/30 bg-neg-50 p-5"><div class="flex items-center gap-3"><span class="grid h-10 w-10 place-items-center rounded-full bg-neg-500 text-white"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M7 18v-6a5 5 0 1 1 10 0v6"/><path d="M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z"/><path d="M21 12h1"/><path d="M18.5 4.5 18 5"/><path d="M2 12h1"/><path d="M12 2v1"/><path d="m4.929 4.929.707.707"/><path d="M12 12v6"/></svg></span><p class="font-bold">2 open alerts</p></div><p class="mt-2 text-small text-ink-2">Large transaction · Otieno Ochieng · KES 120,000</p><p class="mt-3 text-small font-bold text-brand-600">Investigate →</p></a>
+      <a class="rounded-lg bg-surface p-5 shadow-e1"><div class="flex items-center gap-3"><span class="grid h-10 w-10 place-items-center rounded-full bg-pos-50 text-pos-700"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><path d="M11 18H8a2 2 0 0 1-2-2V9"/></svg></span><p class="font-bold">Reconciliation clear</p></div><p class="mt-2 text-small text-ink-2">0 unmatched M-Pesa lines · 1 payout awaiting approval</p><p class="mt-3 text-small font-bold text-brand-600">Open →</p></a>
+    </div>
+  </main>
+</div>
+</figure>
+
+</div>
+</body>
+</html>

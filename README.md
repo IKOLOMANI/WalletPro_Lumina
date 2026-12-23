@@ -64,11 +64,15 @@ In Render choose **New → Blueprint**, pick this repository and apply. Every pu
 | `DATABASE_URL` | PostgreSQL connection string |
 | `APP_SECRET` | Root secret for derived encryption and token keys (required in production) |
 | `DEMO_MODE` | `true` enables the seeded demo data and demo tools. Never set it on a real-money environment. |
+| `BANK_PAYIN_BANK_NAME`, `BANK_PAYIN_ACCOUNT_NAME`, `BANK_PAYIN_ACCOUNT_NUMBER` | Where members send bank transfers into their wallets. All three are required; `BANK_PAYIN_BRANCH` and `BANK_PAYIN_SWIFT` are optional. There are no defaults: until set, bank deposits are unavailable (demo mode shows obviously fake details). |
 | `METRICS_TOKEN` | Optional bearer token for `/metrics` |
 | `PII_ENC_KEYS` | Optional extra PII encryption keys, `"2:<base64 32 bytes>,..."`; the highest encrypts new data |
 | `PII_ENC_ACTIVE` | Optional: the key version that encrypts new data, for staged rollouts |
 | `PII_HASH_KEY` | Optional base64 32-byte key for national ID hashes; pin it before rotating `APP_SECRET` |
 | `PII_REENCRYPT_BATCH` | Rows the re-encryption job moves per run (default 500) |
+| `WEBAUTHN_RP_ID` | Passkey sign-in: the site's domain, e.g. `walletpro.co.ke`. Required outside demo mode for passkeys |
+| `WEBAUTHN_ORIGINS` | Passkey sign-in: comma-separated URLs the app is served from, e.g. `https://app.walletpro.co.ke` |
+| `WEBAUTHN_RP_NAME` | Name shown in the passkey prompt (default `WalletPro Lumina`) |
 
 Secrets come from the host's secret store, never from the repository. `docs/SECRETS.md` lists
 every secret and how to rotate it; CI runs gitleaks on every push, and
@@ -84,3 +88,7 @@ Alert rules, a Grafana dashboard and a local Prometheus/Alertmanager/Grafana sta
 M-Pesa (Daraja STK push and B2C), the SMS/email provider and the KYC partner are simulated in
 `apps/api/src/mpesa.ts`, `apps/api/src/notify.ts` and `apps/api/src/modules/auth.ts`. The real
 integrations replace those senders; callbacks, idempotency and ledger postings stay as they are.
+
+**Payouts fail closed.** The M-Pesa and bank payout simulators run only in demo mode. Outside demo mode a withdrawal or a
+group payout is refused (`503 payouts_unavailable`, before any hold or debit) unless a real adapter has registered its rail
+with `registerRealRail()` in `apps/api/src/rails.ts`. There is no setting that turns the simulator on elsewhere.

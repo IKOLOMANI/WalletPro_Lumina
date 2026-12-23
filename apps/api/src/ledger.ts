@@ -88,12 +88,35 @@ export async function availability(c: pg.PoolClient | pg.Pool, accountId: string
   return one<{ balance: number; reserved: number; available: number }>(c, `select balance, reserved, available from account_availability where id = $1`, [accountId]);
 }
 
-/** Every user has one personal wallet for transfers from groups and loan disbursements. */
+/**
+ * Every user has a Main personal wallet (SCRUM-102: they may add more). Money from groups, loans
+ * and transfers lands in Main unless a wallet is chosen.
+ */
 export async function ensurePersonalWallet(c: pg.PoolClient, userId: string): Promise<string> {
-  const existing = await maybe(c, `select id from accounts where owner_user_id = $1 and kind = 'personal_wallet'`, [userId]);
-  if (existing) return existing.id;
+  const existing = await maybe(c, `select account_id from user_wallets where user_id = $1 and is_main`, [userId]);
+  if (existing) return existing.account_id;
+  // Serialise first-time creation for this user (two requests could race to create Main).
+  await q(c, `select pg_advisory_xact_lock(hashtext($1))`, [`main-wallet:${userId}`]);
+  const again = await maybe(c, `select account_id from user_wallets where user_id = $1 and is_main`, [userId]);
+  if (again) return again.account_id;
   const name = (await one(c, `select full_name from users where id = $1`, [userId])).full_name ?? 'Member';
-  return (await one(c, `insert into accounts (kind, name, owner_user_id) values ('personal_wallet', $1, $2) returning id`, [`${name} wallet`, userId])).id;
+  // SCRUM-104: every wallet gets a stable number (also the bank pay-in reference).
+  const id = (await one(c, `insert into accounts (kind, name, owner_user_id, wallet_number) values ('personal_wallet', $1, $2, next_wallet_number()) returning id`, [`${name} · Main`, userId])).id;
+  await q(c, `insert into user_wallets (account_id, user_id, name, is_main, position) values ($1,$2,'Main',true,0)`, [id, userId]);
+  return id;
+}
+
+/**
+ * One of the member's open wallets: the one asked for, or Main when walletId is empty. A wallet
+ * that is not theirs, or is closed, is "not found" (no hint that it exists).
+ */
+export async function resolveWallet(c: pg.PoolClient | pg.Pool, userId: string, walletId?: string | null): Promise<string> {
+  if (!walletId) return ensurePersonalWallet(c as pg.PoolClient, userId);
+  const w = /^[0-9a-f-]{36}$/i.test(walletId)
+    ? await maybe(c, `select account_id from user_wallets where account_id = $1 and user_id = $2 and closed_at is null`, [walletId, userId])
+    : null;
+  if (!w) throw new AppError(404, 'NOT_FOUND', 'Wallet not found');
+  return w.account_id;
 }
 
 export const kes =(cents: number) => `KES ${(cents / 100).toLocaleString('en-KE', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;

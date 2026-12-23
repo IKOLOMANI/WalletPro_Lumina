@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Journey 7 — My wallet: card states, Add money, Withdraw</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="mockups.css">
+</head>
+<body class="bg-sunken p-10">
+<h1 class="text-title">Journey 7 · My wallet (SCRUM-104)</h1>
+<p class="mt-1 text-ink-2">Card states · Add money (M-Pesa, Bank) · Withdraw (where, how much, passcode, pending, done, failed). Spec: <code>screens/wallet.md</code>, card in <code>system.md</code></p>
+<div class="mt-8 flex flex-wrap gap-10">
+
+<figure>
+<figcaption class="mb-3 font-bold">1 · Card states</figcaption>
+<div id="j7-01-card-states" class="relative h-[844px] w-[390px] space-y-5 overflow-hidden rounded-[36px] bg-canvas p-4 shadow-e3">
+  <p class="pt-2 text-caption font-semibold text-ink-3">Balance hidden (eye)</p>
+  <div class="relative w-full overflow-hidden rounded-[20px] bg-gradient-to-br from-brand-700 via-brand-800 to-brand-950 text-white shadow-e3 " style="aspect-ratio:1.586/1">
+  <svg class="pointer-events-none absolute -bottom-24 -right-20 h-72 w-72 text-gold-400/20" viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><circle cx="100" cy="100" r="30"/><circle cx="100" cy="100" r="50"/><circle cx="100" cy="100" r="70"/><circle cx="100" cy="100" r="90"/></svg>
+  <div class="pointer-events-none absolute -left-16 -top-20 h-56 w-56 rounded-full bg-white/10 blur-2xl"></div>
+  <div class="relative flex h-full flex-col justify-between p-5">
+    <div class="flex items-center justify-between">
+      <span class="flex items-center gap-2"><span class="grid h-7 w-7 place-items-center rounded-[8px] bg-gold-400 text-brand-950"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></span><span class="text-[15px] font-extrabold tracking-tight">WalletPro <span class="font-medium">Lumina</span></span></span>
+      <span class="rounded-full bg-white/10 px-3 py-1 text-caption font-semibold text-brand-100">My wallet</span>
+    </div>
+    <span class="block h-[30px] w-10 rounded-[7px] bg-gradient-to-br from-gold-300 to-gold-500 shadow-inner" aria-hidden="true"><svg viewBox="0 0 40 30" class="h-full w-full text-brand-950/30" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M0 10h13M0 20h13M27 10h13M27 20h13M13 0v30M27 0v30M13 15h14"/></svg></span>
+    <div class="flex items-end justify-between gap-3">
+      <div><p class="text-caption text-brand-200">Balance</p><p class="text-[30px] font-extrabold leading-tight tracking-tight">KES ••••••</p></div>
+      <button class="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/10" aria-label="Show balance"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg></button>
+    </div>
+    <div class="flex items-center justify-between text-[13px] font-semibold tracking-[0.12em] text-brand-100"><span>WANJIKU KAMAU</span><span>•••• 4821</span></div>
+  </div>
+</div>
+  <p class="text-caption font-semibold text-ink-3">Loading</p>
+  <div class="relative w-full overflow-hidden rounded-[20px] bg-brand-800" style="aspect-ratio:1.586/1">
+    <div class="flex h-full flex-col justify-between p-5"><div class="h-7 w-40 rounded-md bg-white/10"></div><div class="h-[30px] w-10 rounded-[7px] bg-white/10"></div><div class="space-y-2"><div class="h-3 w-16 rounded bg-white/10"></div><div class="h-8 w-44 rounded-md bg-white/15"></div></div><div class="flex justify-between"><div class="h-3 w-32 rounded bg-white/10"></div><div class="h-3 w-16 rounded bg-white/10"></div></div></div>
+  </div>
+  <p class="text-caption font-semibold text-ink-3">Error</p>
+  <div class="relative w-full overflow-hidden rounded-[20px] bg-gradient-to-br from-brand-700 via-brand-800 to-brand-950 text-white" style="aspect-ratio:1.586/1">
+    <div class="flex h-full flex-col items-center justify-center gap-1 p-5 text-center"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-7 w-7 text-brand-200" aria-hidden="true"><path d="m2 2 20 20"/><path d="M5.782 5.782A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.307-.193"/><path d="M21.532 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7.008 7.008 0 0 0 10 5.07"/></svg><p class="mt-1 font-bold">We couldn't load your wallet</p><p class="text-small text-brand-200">Check your connection and try again.</p><button class="mt-2 h-11 rounded-md bg-white px-5 font-bold text-brand-900">Try again</button></div>
+  </div>
+</div>
+</figure>
+
+<figure>
+<figcaption class="mb-3 font-bold">2 · Add money · M-Pesa</figcaption>
+<div id="j7-02-add-mpesa" class="relative h-[844px] w-[390px] overflow-hidden rounded-[36px] bg-canvas shadow-e3">
+  <div class="flex h-7 items-center justify-between px-5 text-[12px] font-semibold text-ink-2"><span>9:41</span><span class="flex items-center gap-1"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8"/><path d="M17 20V8"/><path d="M22 4v16"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><rect width="16" height="10" x="2" y="7" rx="2" ry="2"/><line x1="22" x2="22" y1="11" y2="13"/><line x1="6" x2="6" y1="11" y2="13"/><line x1="10" x2="10" y1="11" y2="13"/></svg></span></div><div class="px-4 pt-3"><div class="relative w-full overflow-hidden rounded-[20px] bg-gradient-to-br from-brand-700 via-brand-800 to-brand-950 text-white shadow-e3 " style="aspect-ratio:1.586/1">
+  <svg class="pointer-events-none absolute -bottom-24 -right-20 h-72 w-72 text-gold-400/20" viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><circle cx="100" cy="100" r="30"/><circle cx="100" cy="100" r="50"/><circle cx="100" cy="100" r="70"/><circle cx="100" cy="100" r="90"/></svg>
+  <div class="pointer-events-none absolute -left-16 -top-20 h-56 w-56 rounded-full bg-white/10 blur-2xl"></div>
+  <div class="relative flex h-full flex-col justify-between p-5">
+    <div class="flex items-center justify-between">
+      <span class="flex items-center gap-2"><span class="grid h-7 w-7 place-items-center rounded-[8px] bg-gold-400 text-brand-950"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></span><span class="text-[15px] font-extrabold tracking-tight">WalletPro <span class="font-medium">Lumina</span></span></span>
+      <span class="rounded-full bg-white/10 px-3 py-1 text-caption font-semibold text-brand-100">My wallet</span>
+    </div>
+    <span class="block h-[30px] w-10 rounded-[7px] bg-gradient-to-br from-gold-300 to-gold-500 shadow-inner" aria-hidden="true"><svg viewBox="0 0 40 30" class="h-full w-full text-brand-950/30" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M0 10h13M0 20h13M27 10h13M27 20h13M13 0v30M27 0v30M13 15h14"/></svg></span>
+    <div class="flex items-end justify-between gap-3">
+      <div><p class="text-caption text-brand-200">Balance</p><p class="text-[30px] font-extrabold leading-tight tracking-tight">KES 12,500</p></div>
+      <button class="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/10" aria-label="Hide balance"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></svg></button>
+    </div>
+    <div class="flex items-center justify-between text-[13px] font-semibold tracking-[0.12em] text-brand-100"><span>WANJIKU KAMAU</span><span>•••• 4821</span></div>
+  </div>
+</div></div>
+  <div class="absolute inset-0 bg-ink/40"></div>
+  <div class="absolute inset-x-0 bottom-0 rounded-t-xl bg-surface px-5 pb-8 pt-3 shadow-e3">
+    <div class="mx-auto h-1 w-9 rounded-full bg-line"></div>
+    <div class="mt-3 flex items-start justify-between"><div><p class="text-heading">Add money</p><p class="text-small text-ink-3">To My wallet</p></div><button class="grid h-12 w-12 place-items-center rounded-full bg-sunken"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+    <div class="mt-4 grid grid-cols-2 rounded-md bg-sunken p-1 text-small font-bold"><span class="grid h-10 place-items-center rounded-[10px] bg-surface shadow-e1">M-Pesa</span><span class="grid h-10 place-items-center text-ink-3">Bank</span></div>
+    <label class="mt-5 block text-small font-semibold">Amount</label>
+    <div class="mt-1.5 flex h-16 items-center rounded-md border-[1.5px] border-brand-600 bg-surface px-4 ring-4 ring-brand-100"><span class="text-[18px] font-bold text-ink-3">KES</span><span class="ml-2 text-[26px] font-extrabold">1,000</span></div>
+    <div class="mt-3 flex gap-2 whitespace-nowrap"><span class="rounded-full bg-surface px-4 py-2 text-small font-semibold shadow-e1">KES 500</span><span class="rounded-full bg-brand-700 px-4 py-2 text-small font-bold text-white">KES 1,000</span><span class="rounded-full bg-surface px-4 py-2 text-small font-semibold shadow-e1">KES 5,000</span></div>
+    <p class="mt-5 flex items-center gap-2 text-small text-ink-2"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 text-ink-3" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>M-Pesa prompt to <b class="text-ink">0712 345 678</b></p>
+    <button class="mt-5 flex h-14 w-full items-center justify-center gap-3 rounded-md bg-mpesa text-[17px] font-bold text-white shadow-e2"><span class="rounded-sm bg-white px-1.5 py-0.5 text-[12px] font-extrabold tracking-wide text-mpesa">M-PESA</span>Pay KES 1,000</button>
+    <p class="mt-3 text-center text-caption text-ink-3">Your balance updates once M-Pesa confirms.</p>
+  </div>
+</div>
+</figure>
+
+<figure>
+<figcaption class="mb-3 font-bold">3 · Add money · Bank</figcaption>
+<div id="j7-03-add-bank" class="relative h-[844px] w-[390px] overflow-hidden rounded-[36px] bg-canvas shadow-e3">
+  <div class="flex h-7 items-center justify-between px-5 text-[12px] font-semibold text-ink-2"><span>9:41</span><span class="flex items-center gap-1"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8"/><path d="M17 20V8"/><path d="M22 4v16"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><rect width="16" height="10" x="2" y="7" rx="2" ry="2"/><line x1="22" x2="22" y1="11" y2="13"/><line x1="6" x2="6" y1="11" y2="13"/><line x1="10" x2="10" y1="11" y2="13"/></svg></span></div><div class="px-4 pt-3"><div class="relative w-full overflow-hidden rounded-[20px] bg-gradient-to-br from-brand-700 via-brand-800 to-brand-950 text-white shadow-e3 " style="aspect-ratio:1.586/1">
+  <svg class="pointer-events-none absolute -bottom-24 -right-20 h-72 w-72 text-gold-400/20" viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><circle cx="100" cy="100" r="30"/><circle cx="100" cy="100" r="50"/><circle cx="100" cy="100" r="70"/><circle cx="100" cy="100" r="90"/></svg>
+  <div class="pointer-events-none absolute -left-16 -top-20 h-56 w-56 rounded-full bg-white/10 blur-2xl"></div>
+  <div class="relative flex h-full flex-col justify-between p-5">
+    <div class="flex items-center justify-between">
+      <span class="flex items-center gap-2"><span class="grid h-7 w-7 place-items-center rounded-[8px] bg-gold-400 text-brand-950"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></span><span class="text-[15px] font-extrabold tracking-tight">WalletPro <span class="font-medium">Lumina</span></span></span>
+      <span class="rounded-full bg-white/10 px-3 py-1 text-caption font-semibold text-brand-100">My wallet</span>
+    </div>
+    <span class="block h-[30px] w-10 rounded-[7px] bg-gradient-to-br from-gold-300 to-gold-500 shadow-inner" aria-hidden="true"><svg viewBox="0 0 40 30" class="h-full w-full text-brand-950/30" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M0 10h13M0 20h13M27 10h13M27 20h13M13 0v30M27 0v30M13 15h14"/></svg></span>
+    <div class="flex items-end justify-between gap-3">
+      <div><p class="text-caption text-brand-200">Balance</p><p class="text-[30px] font-extrabold leading-tight tracking-tight">KES 12,500</p></div>
+      <button class="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/10" aria-label="Hide balance"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></svg></button>
+    </div>
+    <div class="flex items-center justify-between text-[13px] font-semibold tracking-[0.12em] text-brand-100"><span>WANJIKU KAMAU</span><span>•••• 4821</span></div>
+  </div>
+</div></div>
+  <div class="absolute inset-0 bg-ink/40"></div>
+  <div class="absolute inset-x-0 bottom-0 rounded-t-xl bg-surface px-5 pb-6 pt-3 shadow-e3">
+    <div class="mx-auto h-1 w-9 rounded-full bg-line"></div>
+    <div class="mt-3 flex items-start justify-between"><div><p class="text-heading">Add money</p><p class="text-small text-ink-3">To My wallet</p></div><button class="grid h-12 w-12 place-items-center rounded-full bg-sunken"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+    <div class="mt-4 grid grid-cols-2 rounded-md bg-sunken p-1 text-small font-bold"><span class="grid h-10 place-items-center text-ink-3">M-Pesa</span><span class="grid h-10 place-items-center rounded-[10px] bg-surface shadow-e1">Bank</span></div>
+    <p class="mt-4 text-small text-ink-2">Pay from your bank app, internet banking or a branch to:</p>
+    <div class="mt-2 divide-y divide-line rounded-lg border border-line text-small">
+      <div class="flex items-center gap-2 px-3 py-2"><div class="flex-1"><p class="text-caption text-ink-3">Bank</p><p class="font-bold">Partner bank <span class="font-normal text-ink-3">(TBC)</span></p></div><button class="h-11 rounded-md bg-sunken px-3 font-bold">Copy</button></div>
+      <div class="flex items-center gap-2 px-3 py-2"><div class="flex-1"><p class="text-caption text-ink-3">Account name</p><p class="font-bold">WalletPro Lumina client funds <span class="font-normal text-ink-3">(TBC)</span></p></div><button class="h-11 rounded-md bg-sunken px-3 font-bold">Copy</button></div>
+      <div class="flex items-center gap-2 px-3 py-2"><div class="flex-1"><p class="text-caption text-ink-3">Account number</p><p class="font-bold tracking-wider">0000 0000 0000 <span class="font-normal tracking-normal text-ink-3">(TBC)</span></p></div><button class="h-11 rounded-md bg-sunken px-3 font-bold">Copy</button></div>
+      <div class="flex items-center gap-2 bg-gold-50 px-3 py-2"><div class="flex-1"><p class="flex items-center gap-2 text-caption text-gold-800">Reference <span class="rounded-full bg-gold-400 px-2 text-[12px] font-bold text-brand-950">Required</span></p><p class="font-extrabold tracking-wider">2048 1937 4821</p></div><button class="h-11 rounded-md bg-surface px-3 font-bold shadow-e1">Copy</button></div>
+    </div>
+    <p class="mt-3 text-caption text-ink-2"><b>Always use your wallet number as the reference</b>, or we can't match your money. We'll SMS you when it lands.</p>
+    <div class="mt-3 grid grid-cols-2 gap-2"><button class="h-12 rounded-md bg-brand-700 font-bold text-white">Copy all details</button><button class="h-12 rounded-md bg-surface font-bold shadow-e1">Share</button></div>
+  </div>
+</div>
+</figure>
+
+<figure>
+<figcaption class="mb-3 font-bold">4 · Withdraw · where and how much</figcaption>
+<div id="j7-04-withdraw" class="relative h-[844px] w-[390px] overflow-hidden rounded-[36px] bg-canvas shadow-e3">
+  <div class="flex h-7 items-center justify-between px-5 text-[12px] font-semibold text-ink-2"><span>9:41</span><span class="flex items-center gap-1"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8"/><path d="M17 20V8"/><path d="M22 4v16"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><rect width="16" height="10" x="2" y="7" rx="2" ry="2"/><line x1="22" x2="22" y1="11" y2="13"/><line x1="6" x2="6" y1="11" y2="13"/><line x1="10" x2="10" y1="11" y2="13"/></svg></span></div><div class="px-4 pt-3"><div class="relative w-full overflow-hidden rounded-[20px] bg-gradient-to-br from-brand-700 via-brand-800 to-brand-950 text-white shadow-e3 " style="aspect-ratio:1.586/1">
+  <svg class="pointer-events-none absolute -bottom-24 -right-20 h-72 w-72 text-gold-400/20" viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><circle cx="100" cy="100" r="30"/><circle cx="100" cy="100" r="50"/><circle cx="100" cy="100" r="70"/><circle cx="100" cy="100" r="90"/></svg>
+  <div class="pointer-events-none absolute -left-16 -top-20 h-56 w-56 rounded-full bg-white/10 blur-2xl"></div>
+  <div class="relative flex h-full flex-col justify-between p-5">
+    <div class="flex items-center justify-between">
+      <span class="flex items-center gap-2"><span class="grid h-7 w-7 place-items-center rounded-[8px] bg-gold-400 text-brand-950"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></span><span class="text-[15px] font-extrabold tracking-tight">WalletPro <span class="font-medium">Lumina</span></span></span>
+      <span class="rounded-full bg-white/10 px-3 py-1 text-caption font-semibold text-brand-100">My wallet</span>
+    </div>
+    <span class="block h-[30px] w-10 rounded-[7px] bg-gradient-to-br from-gold-300 to-gold-500 shadow-inner" aria-hidden="true"><svg viewBox="0 0 40 30" class="h-full w-full text-brand-950/30" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M0 10h13M0 20h13M27 10h13M27 20h13M13 0v30M27 0v30M13 15h14"/></svg></span>
+    <div class="flex items-end justify-between gap-3">
+      <div><p class="text-caption text-brand-200">Balance</p><p class="text-[30px] font-extrabold leading-tight tracking-tight">KES 12,500</p></div>
+      <button class="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/10" aria-label="Hide balance"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></svg></button>
+    </div>
+    <div class="flex items-center justify-between text-[13px] font-semibold tracking-[0.12em] text-brand-100"><span>WANJIKU KAMAU</span><span>•••• 4821</span></div>
+  </div>
+</div></div>
+  <div class="absolute inset-0 bg-ink/40"></div>
+  <div class="absolute inset-x-0 bottom-0 rounded-t-xl bg-surface px-5 pb-6 pt-3 shadow-e3">
+    <div class="mx-auto h-1 w-9 rounded-full bg-line"></div>
+    <div class="mt-3 flex items-start justify-between"><div><p class="text-heading">Withdraw</p><p class="text-small text-ink-3">From My wallet · Available <b class="text-ink">KES 12,500</b></p></div><button class="grid h-12 w-12 place-items-center rounded-full bg-sunken"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+    <div class="mt-4 grid grid-cols-2 rounded-md bg-sunken p-1 text-small font-bold"><span class="grid h-10 place-items-center text-ink-3">M-Pesa</span><span class="grid h-10 place-items-center rounded-[10px] bg-surface shadow-e1">Bank</span></div>
+    <div class="mt-3 space-y-2">
+      <label class="flex min-h-14 items-center gap-3 rounded-md border-[1.5px] border-brand-600 bg-brand-50 px-3"><span class="grid h-5 w-5 place-items-center rounded-full border-2 border-brand-700"><span class="h-2.5 w-2.5 rounded-full bg-brand-700"></span></span><span class="flex-1"><b>Partner Bank Kenya</b><span class="block text-caption text-ink-3">Wanjiku Kamau · •••• 6789</span></span></label>
+      <button class="flex h-12 w-full items-center gap-2 rounded-md px-3 font-bold text-brand-600"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Add a bank account</button>
+    </div>
+    <label class="mt-2 block text-small font-semibold">Amount</label>
+    <div class="mt-1.5 flex h-14 items-center rounded-md border-[1.5px] border-line bg-surface px-4"><span class="font-bold text-ink-3">KES</span><span class="ml-2 text-[22px] font-extrabold">2,000</span><span class="ml-auto rounded-full bg-sunken px-3 py-1 text-caption font-bold text-brand-600">Max</span></div>
+    <p class="mt-2 text-caption text-ink-3">Min KES 10 · up to KES [limit] at once · KES [left] left today</p>
+    <div class="mt-3 flex justify-between rounded-md bg-sunken px-3 py-2 text-small"><span class="text-ink-2">Fee <b class="text-ink">[TBC]</b></span><span class="text-ink-2">You'll receive <b class="text-ink">KES 2,000</b></span></div>
+    <button class="mt-4 h-14 w-full rounded-md bg-brand-700 text-[17px] font-bold text-white shadow-e2">Continue</button>
+  </div>
+</div>
+</figure>
+
+<figure>
+<figcaption class="mb-3 font-bold">5 · Confirm with passcode</figcaption>
+<div id="j7-05-passcode" class="relative h-[844px] w-[390px] overflow-hidden rounded-[36px] bg-canvas shadow-e3">
+  <div class="flex h-7 items-center justify-between px-5 text-[12px] font-semibold text-ink-2"><span>9:41</span><span class="flex items-center gap-1"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8"/><path d="M17 20V8"/><path d="M22 4v16"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><rect width="16" height="10" x="2" y="7" rx="2" ry="2"/><line x1="22" x2="22" y1="11" y2="13"/><line x1="6" x2="6" y1="11" y2="13"/><line x1="10" x2="10" y1="11" y2="13"/></svg></span></div><div class="px-4 pt-3"><div class="relative w-full overflow-hidden rounded-[20px] bg-gradient-to-br from-brand-700 via-brand-800 to-brand-950 text-white shadow-e3 " style="aspect-ratio:1.586/1">
+  <svg class="pointer-events-none absolute -bottom-24 -right-20 h-72 w-72 text-gold-400/20" viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><circle cx="100" cy="100" r="30"/><circle cx="100" cy="100" r="50"/><circle cx="100" cy="100" r="70"/><circle cx="100" cy="100" r="90"/></svg>
+  <div class="pointer-events-none absolute -left-16 -top-20 h-56 w-56 rounded-full bg-white/10 blur-2xl"></div>
+  <div class="relative flex h-full flex-col justify-between p-5">
+    <div class="flex items-center justify-between">
+      <span class="flex items-center gap-2"><span class="grid h-7 w-7 place-items-center rounded-[8px] bg-gold-400 text-brand-950"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></span><span class="text-[15px] font-extrabold tracking-tight">WalletPro <span class="font-medium">Lumina</span></span></span>
+      <span class="rounded-full bg-white/10 px-3 py-1 text-caption font-semibold text-brand-100">My wallet</span>
+    </div>
+    <span class="block h-[30px] w-10 rounded-[7px] bg-gradient-to-br from-gold-300 to-gold-500 shadow-inner" aria-hidden="true"><svg viewBox="0 0 40 30" class="h-full w-full text-brand-950/30" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M0 10h13M0 20h13M27 10h13M27 20h13M13 0v30M27 0v30M13 15h14"/></svg></span>
+    <div class="flex items-end justify-between gap-3">
+      <div><p class="text-caption text-brand-200">Balance</p><p class="text-[30px] font-extrabold leading-tight tracking-tight">KES 12,500</p></div>
+      <button class="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/10" aria-label="Hide balance"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></svg></button>
+    </div>
+    <div class="flex items-center justify-between text-[13px] font-semibold tracking-[0.12em] text-brand-100"><span>WANJIKU KAMAU</span><span>•••• 4821</span></div>
+  </div>
+</div></div>
+  <div class="absolute inset-0 bg-ink/40"></div>
+  <div class="absolute inset-x-0 bottom-0 rounded-t-xl bg-surface px-5 pb-6 pt-3 shadow-e3">
+    <div class="mx-auto h-1 w-9 rounded-full bg-line"></div>
+    <div class="mt-4 rounded-lg bg-sunken p-4 text-small">
+      <div class="flex justify-between"><span class="text-ink-3">Withdraw</span><b class="text-heading">KES 2,000</b></div>
+      <div class="mt-1 flex justify-between"><span class="text-ink-3">To</span><b>Partner Bank · •••• 6789</b></div>
+      <div class="mt-1 flex justify-between"><span class="text-ink-3">Arrives</span><b>[TBC by bank]</b></div>
+    </div>
+    <p class="mt-5 text-center font-bold">Enter your passcode to withdraw KES 2,000</p>
+    <div class="mt-4 flex justify-center gap-5"><span class="h-4 w-4 rounded-full bg-brand-700"></span><span class="h-4 w-4 rounded-full bg-brand-700"></span><span class="h-4 w-4 rounded-full border-2" style="border-color:rgb(var(--n-300))"></span><span class="h-4 w-4 rounded-full border-2" style="border-color:rgb(var(--n-300))"></span></div>
+    <div class="mt-4 grid grid-cols-3 gap-y-1 px-6 text-[24px] font-bold">
+      <button class="h-14">1</button><button class="h-14">2</button><button class="h-14">3</button><button class="h-14">4</button><button class="h-14">5</button><button class="h-14">6</button><button class="h-14">7</button><button class="h-14">8</button><button class="h-14">9</button>
+      <button class="grid h-14 place-items-center text-brand-600" aria-label="Use fingerprint"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-7 w-7" aria-hidden="true"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></svg></button><button class="h-14">0</button><button class="grid h-14 place-items-center text-ink-2"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-7 w-7" aria-hidden="true"><path d="M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z"/><path d="m12 9 6 6"/><path d="m18 9-6 6"/></svg></button>
+    </div>
+  </div>
+</div>
+</figure>
+
+<figure>
+<figcaption class="mb-3 font-bold">6 · Pending (money on hold)</figcaption>
+<div id="j7-06-pending" class="relative h-[844px] w-[390px] overflow-hidden rounded-[36px] bg-canvas shadow-e3">
+  <div class="flex h-7 items-center justify-between px-5 text-[12px] font-semibold text-ink-2"><span>9:41</span><span class="flex items-center gap-1"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8"/><path d="M17 20V8"/><path d="M22 4v16"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><rect width="16" height="10" x="2" y="7" rx="2" ry="2"/><line x1="22" x2="22" y1="11" y2="13"/><line x1="6" x2="6" y1="11" y2="13"/><line x1="10" x2="10" y1="11" y2="13"/></svg></span></div>
+  <div class="px-5 pt-16 text-center">
+    <span class="relative mx-auto grid h-24 w-24 place-items-center rounded-full bg-gold-50 text-gold-800"><span class="absolute inset-0 animate-ping rounded-full bg-gold-400/20"></span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-11 w-11" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>
+    <p class="mt-6 text-title">Sending KES 2,000 to your bank…</p>
+    <p class="mx-auto mt-2 max-w-[300px] text-ink-2">KES 2,000 is on hold in your wallet until the bank confirms. You can close this; we'll notify you.</p>
+    <div class="mx-auto mt-6 max-w-[320px] divide-y divide-line rounded-lg bg-surface text-left text-small shadow-e1">
+      <div class="flex justify-between px-4 py-3"><span class="text-ink-3">Available now</span><b>KES 10,500</b></div>
+      <div class="flex justify-between px-4 py-3"><span class="text-ink-3">On hold</span><b class="text-gold-800">KES 2,000</b></div>
+    </div>
+  </div>
+  <div class="absolute inset-x-0 bottom-0 px-5 pb-8"><button class="h-14 w-full rounded-md bg-surface font-bold shadow-e1">Close</button></div>
+</div>
+</figure>
+
+<figure>
+<figcaption class="mb-3 font-bold">7 · Sent (receipt)</figcaption>
+<div id="j7-07-success" class="relative h-[844px] w-[390px] overflow-hidden rounded-[36px] bg-canvas shadow-e3">
+  <div class="flex h-7 items-center justify-between px-5 text-[12px] font-semibold text-ink-2"><span>9:41</span><span class="flex items-center gap-1"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8"/><path d="M17 20V8"/><path d="M22 4v16"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><rect width="16" height="10" x="2" y="7" rx="2" ry="2"/><line x1="22" x2="22" y1="11" y2="13"/><line x1="6" x2="6" y1="11" y2="13"/><line x1="10" x2="10" y1="11" y2="13"/></svg></span></div>
+  <div class="px-5 pt-14 text-center">
+    <span class="mx-auto grid h-24 w-24 place-items-center rounded-full bg-pos-500 text-white shadow-e2"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-12 w-12" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
+    <p class="mt-6 text-money-lg">KES 300</p>
+    <p class="mt-1 text-heading">sent to your M-Pesa</p>
+    <div class="mx-auto mt-6 max-w-[330px] divide-y divide-line rounded-lg bg-surface text-left text-small shadow-e1">
+      <div class="flex justify-between px-4 py-3"><span class="text-ink-3">To</span><b>M-Pesa 0712 ••• 678</b></div>
+      <div class="flex justify-between px-4 py-3"><span class="text-ink-3">M-Pesa receipt</span><b>TL9X2K7QWE</b></div>
+      <div class="flex justify-between px-4 py-3"><span class="text-ink-3">Reference</span><b>WP-WD-8K2Q9</b></div>
+      <div class="flex justify-between px-4 py-3"><span class="text-ink-3">When</span><b>13 Dec, 10:42</b></div>
+      <div class="flex justify-between px-4 py-3"><span class="text-ink-3">Fee</span><b>[TBC]</b></div>
+      <div class="flex justify-between px-4 py-3"><span class="text-ink-3">New balance</span><b>KES 12,200</b></div>
+    </div>
+  </div>
+  <div class="absolute inset-x-0 bottom-0 space-y-2 px-5 pb-8"><button class="h-14 w-full rounded-md bg-brand-700 text-[17px] font-bold text-white shadow-e2">Done</button><button class="h-12 w-full font-bold text-brand-600">Share receipt</button></div>
+</div>
+</figure>
+
+<figure>
+<figcaption class="mb-3 font-bold">8 · Failed (money returned)</figcaption>
+<div id="j7-08-failed" class="relative h-[844px] w-[390px] overflow-hidden rounded-[36px] bg-canvas shadow-e3">
+  <div class="flex h-7 items-center justify-between px-5 text-[12px] font-semibold text-ink-2"><span>9:41</span><span class="flex items-center gap-1"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8"/><path d="M17 20V8"/><path d="M22 4v16"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><rect width="16" height="10" x="2" y="7" rx="2" ry="2"/><line x1="22" x2="22" y1="11" y2="13"/><line x1="6" x2="6" y1="11" y2="13"/><line x1="10" x2="10" y1="11" y2="13"/></svg></span></div>
+  <div class="px-5 pt-16 text-center">
+    <span class="mx-auto grid h-24 w-24 place-items-center rounded-full bg-neg-50 text-neg-700"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-12 w-12" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg></span>
+    <p class="mt-6 text-title">Withdrawal didn't go through</p>
+    <p class="mx-auto mt-2 max-w-[300px] text-ink-2">M-Pesa couldn't complete the payment: the receiving number isn't active.</p>
+    <p class="mx-auto mt-5 flex w-fit items-center gap-2 rounded-full bg-pos-50 px-4 py-2 text-small font-semibold text-pos-700"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>KES 300 is back in your wallet</p>
+  </div>
+  <div class="absolute inset-x-0 bottom-0 space-y-2 px-5 pb-8"><button class="h-14 w-full rounded-md bg-brand-700 text-[17px] font-bold text-white shadow-e2">Try again</button><button class="h-12 w-full font-bold text-brand-600">Contact support</button></div>
+</div>
+</figure>
+
+</div>
+</body>
+</html>

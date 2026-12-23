@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Group — WalletPro mock-up</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="mockups.css">
+</head>
+<body>
+<div class="min-h-screen lg:flex">
+<!--SIDEBAR:Groups-->
+  <main class="flex-1 pb-24 lg:pb-10">
+    <header class="flex items-center gap-2 px-2 pt-3 lg:px-10 lg:pt-8">
+      <button class="grid h-12 w-12 place-items-center rounded-full lg:hidden" aria-label="Back"><i data-i="arrow-left" class="h-6 w-6"></i></button>
+      <span class="hidden h-14 w-14 place-items-center rounded-lg bg-brand-600 text-lg font-extrabold text-white lg:grid">UW</span>
+      <div class="min-w-0 flex-1 lg:ml-2">
+        <h1 class="truncate text-heading lg:text-title">Umoja Women Chama</h1>
+        <p class="text-caption text-ink-3">Treasurer · 5 members</p>
+      </div>
+      <button class="grid h-12 w-12 place-items-center rounded-full" aria-label="Group menu"><i data-i="ellipsis-vertical" class="h-6 w-6"></i></button>
+    </header>
+
+    <div class="mx-auto mt-4 grid max-w-6xl gap-5 px-4 lg:mt-8 lg:grid-cols-[1fr_1.1fr] lg:gap-8 lg:px-10">
+      <div class="space-y-4">
+        <!-- Wallet hero -->
+        <section class="relative overflow-hidden rounded-xl bg-brand-800 p-5 text-white shadow-e3 lg:p-7">
+          <div class="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-brand-500/50 blur-3xl"></div>
+          <div class="relative">
+            <p class="text-small text-brand-200">Group wallet</p>
+            <p class="mt-1 text-money-xl">KES 185,000</p>
+            <div class="mt-5 flex h-2.5 gap-1 overflow-hidden rounded-full" aria-hidden="true">
+              <div class="w-[95.7%] rounded-full bg-white"></div><div class="w-[4.3%] rounded-full bg-gold-400"></div>
+            </div>
+            <dl class="mt-4 grid grid-cols-2 gap-2 text-small">
+              <div><dt class="flex items-center gap-1.5 text-brand-200"><span class="h-2 w-2 rounded-full bg-white"></span>Available</dt><dd class="mt-0.5 font-bold">KES 177,000</dd></div>
+              <div><dt class="flex items-center gap-1.5 text-brand-200"><span class="h-2 w-2 rounded-full bg-gold-400"></span>On hold</dt><dd class="mt-0.5 font-bold">KES 8,000</dd></div>
+
+            </dl>
+            <p class="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-white/10 pt-3 text-small text-brand-200"><i data-i="hand-coins" class="h-4 w-4"></i>Plus <b class="text-white">KES 10,000</b> lent to members</p>
+            <p class="mt-2 flex items-center gap-2 text-caption text-brand-200"><i data-i="shield-check" class="h-4 w-4"></i>Every payout needs all 3 officials</p>
+          </div>
+        </section>
+
+        <!-- Primary + secondary actions -->
+        <button class="flex h-14 w-full items-center justify-center gap-3 rounded-md bg-mpesa text-[17px] font-bold text-white shadow-e2">
+          <span class="rounded-sm bg-white px-1.5 py-0.5 text-[12px] font-extrabold tracking-wide text-mpesa">M-PESA</span>Contribute
+        </button>
+        <div class="grid grid-cols-3 gap-3">
+          <button class="flex h-12 items-center justify-center gap-2 rounded-md bg-surface font-semibold shadow-e1"><i data-i="hand-coins" class="h-5 w-5 text-brand-600"></i>Borrow</button>
+          <button class="flex h-12 items-center justify-center gap-2 rounded-md bg-surface font-semibold shadow-e1"><i data-i="send" class="h-5 w-5 text-brand-600"></i>Payout</button>
+          <button class="flex h-12 items-center justify-center gap-2 rounded-md bg-surface font-semibold shadow-e1"><i data-i="user-plus" class="h-5 w-5 text-brand-600"></i>Invite</button>
+        </div>
+
+        <!-- This month -->
+        <section class="rounded-lg bg-surface p-4 shadow-e1">
+          <div class="flex items-center justify-between">
+            <h2 class="font-bold">December contributions</h2>
+            <span class="text-small font-bold text-pos-700">4 of 5 paid</span>
+          </div>
+          <div class="mt-3 h-2 overflow-hidden rounded-full bg-sunken"><div class="h-full w-4/5 rounded-full bg-pos-500"></div></div>
+          <ul class="mt-4 flex justify-between">
+            <li class="flex flex-col items-center gap-1"><span class="relative grid h-11 w-11 place-items-center rounded-full bg-brand-100 text-small font-bold text-brand-800">WK<span class="absolute -bottom-0.5 -right-0.5 grid h-5 w-5 place-items-center rounded-full bg-pos-500 text-white ring-2 ring-surface"><i data-i="check" class="h-3 w-3"></i></span></span><span class="text-caption text-ink-2">Wanjiku</span></li>
+            <li class="flex flex-col items-center gap-1"><span class="relative grid h-11 w-11 place-items-center rounded-full bg-gold-100 text-small font-bold text-gold-800">OO<span class="absolute -bottom-0.5 -right-0.5 grid h-5 w-5 place-items-center rounded-full bg-pos-500 text-white ring-2 ring-surface"><i data-i="check" class="h-3 w-3"></i></span></span><span class="text-caption text-ink-2">Otieno</span></li>
+            <li class="flex flex-col items-center gap-1"><span class="relative grid h-11 w-11 place-items-center rounded-full bg-pos-50 text-small font-bold text-pos-700">AH<span class="absolute -bottom-0.5 -right-0.5 grid h-5 w-5 place-items-center rounded-full bg-pos-500 text-white ring-2 ring-surface"><i data-i="check" class="h-3 w-3"></i></span></span><span class="text-caption text-ink-2">Amina</span></li>
+            <li class="flex flex-col items-center gap-1"><span class="relative grid h-11 w-11 place-items-center rounded-full bg-neg-50 text-small font-bold text-neg-700">BM<span class="absolute -bottom-0.5 -right-0.5 grid h-5 w-5 place-items-center rounded-full bg-pos-500 text-white ring-2 ring-surface"><i data-i="check" class="h-3 w-3"></i></span></span><span class="text-caption text-ink-2">Brian</span></li>
+            <li class="flex flex-col items-center gap-1"><span class="grid h-11 w-11 place-items-center rounded-full border-2 border-dashed border-n-300 text-small font-bold text-ink-3" style="border-color:rgb(var(--n-300))">GN</span><span class="text-caption text-ink-3">Grace</span></li>
+          </ul>
+        </section>
+      </div>
+
+      <!-- Tabs + activity -->
+      <section>
+        <div class="flex border-b border-line" role="tablist">
+          <button class="relative h-12 flex-1 whitespace-nowrap text-small font-bold text-brand-700 lg:text-body" role="tab" aria-selected="true">Activity<span class="absolute inset-x-3 -bottom-px h-[3px] rounded-full bg-brand-600"></span></button>
+          <button class="h-12 flex-1 whitespace-nowrap text-small font-semibold text-ink-3 lg:text-body" role="tab">Requests <span class="ml-0.5 rounded-full bg-gold-400 px-1.5 text-[12px] font-bold text-brand-950">1</span></button>
+          <button class="h-12 flex-1 whitespace-nowrap text-small font-semibold text-ink-3 lg:text-body" role="tab">Votes <span class="ml-0.5 rounded-full bg-gold-400 px-1.5 text-[12px] font-bold text-brand-950">1</span></button>
+          <button class="h-12 flex-1 whitespace-nowrap text-small font-semibold text-ink-3 lg:text-body" role="tab">Members</button>
+        </div>
+        <div class="flex items-center justify-between py-3">
+          <button class="flex h-10 items-center gap-2 rounded-full bg-surface px-4 text-small font-semibold shadow-e1"><i data-i="calendar" class="h-4 w-4"></i>December 2026<i data-i="chevron-down" class="h-4 w-4 text-ink-3"></i></button>
+          <button class="flex h-10 items-center gap-2 rounded-full px-3 text-small font-bold text-brand-600"><i data-i="download" class="h-4 w-4"></i>Statement</button>
+        </div>
+        <div class="rounded-lg bg-surface shadow-e1">
+          <p class="px-4 pt-4 text-caption text-ink-3">Today, 9 Dec</p>
+          <ul class="divide-y divide-line">
+            <li class="flex items-center gap-3 px-4 py-3.5"><span class="grid h-10 w-10 place-items-center rounded-full bg-pos-50 text-pos-700"><i data-i="arrow-down-left"></i></span><div class="min-w-0 flex-1"><p class="truncate font-semibold">Otieno Ochieng</p><p class="truncate text-caption text-ink-3">Contribution · 14:33</p></div><p class="font-bold text-pos-700">+KES 5,000</p></li>
+            <li class="flex items-center gap-3 px-4 py-3.5"><span class="grid h-10 w-10 place-items-center rounded-full bg-sunken text-ink-2"><i data-i="hand-coins"></i></span><div class="min-w-0 flex-1"><p class="truncate font-semibold">Loan to Grace Njeri</p><p class="truncate text-caption text-ink-3">Vegetable stall · 14:31</p></div><p class="font-bold">−KES 10,000</p></li>
+            <li class="flex items-center gap-3 px-4 py-3.5"><span class="grid h-10 w-10 place-items-center rounded-full bg-pos-50 text-pos-700"><i data-i="arrow-down-left"></i></span><div class="min-w-0 flex-1"><p class="truncate font-semibold">Grace Njeri</p><p class="truncate text-caption text-ink-3">Contribution · 14:31</p></div><p class="font-bold text-pos-700">+KES 5,000</p></li>
+            <li class="flex items-center gap-3 px-4 py-3.5"><span class="grid h-10 w-10 place-items-center rounded-full bg-pos-50 text-pos-700"><i data-i="arrow-down-left"></i></span><div class="min-w-0 flex-1"><p class="truncate font-semibold">Brian Mwangi</p><p class="truncate text-caption text-ink-3">Contribution · 14:31</p></div><p class="font-bold text-pos-700">+KES 5,000</p></li>
+            <li class="flex items-center gap-3 px-4 py-3.5"><span class="grid h-10 w-10 place-items-center rounded-full bg-pos-50 text-pos-700"><i data-i="arrow-down-left"></i></span><div class="min-w-0 flex-1"><p class="truncate font-semibold">Amina Hassan</p><p class="truncate text-caption text-ink-3">Contribution · 14:31</p></div><p class="font-bold text-pos-700">+KES 5,000</p></li>
+          </ul>
+          <div class="h-2"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+<!--NAV:Groups-->
+</body>
+</html>

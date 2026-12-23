@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { advanceClock, closeSheet, expectAccessible, openDemo, openGroup, signIn, switchTo } from './helpers';
+import { advanceClock, closeSheet, expectAccessible, openDemo, openGroup, openLoans, openWallet, signIn, walletBalance, switchTo } from './helpers';
 
 /**
  * docs/DEMO.md, step by step, at phone and desktop sizes. Steps depend on each other
@@ -25,19 +25,22 @@ const availableKes = async (p: Page) => {
 test('1. The group: home, wallet, contribute KES 5,000 through simulated M-Pesa', async () => {
   await signIn(page, 'wanjiku');
   await expect(page.getByText('Umoja Women Chama').first()).toBeVisible();
-  await expect(page.getByText('My savings')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'My wallet' })).toBeVisible(); // the wallet card, not savings (SCRUM-104)
   await expectAccessible(page, 'Home');
 
   await openGroup(page);
-  for (const label of ['Available', 'On hold', 'Lent out']) await expect(page.getByText(label, { exact: true })).toBeVisible();
+  for (const label of ['Available', 'On hold']) await expect(page.getByText(label, { exact: true })).toBeVisible();
+  await expect(page.getByText(/lent to members/)).toBeVisible();
   await expect(page.getByRole('tab', { name: /Activity/ })).toHaveAttribute('aria-selected', 'true');
   await expectAccessible(page, 'Group');
   const before = await availableKes(page);
 
   await page.getByRole('button', { name: 'Contribute' }).click();
-  const sheet = page.getByRole('dialog', { name: 'Contribute to Umoja Women Chama' });
+  const sheet = page.getByRole('dialog', { name: 'Contribute' });
+  await expect(sheet.getByLabel('Amount')).toHaveValue('5,000'); // prefilled with the agreed contribution, formatted
   await sheet.getByLabel('Amount').fill('5000');
-  await sheet.getByRole('button', { name: 'Pay with M-Pesa' }).click();
+  await sheet.getByRole('radio', { name: /^M-Pesa/ }).click(); // the sheet defaults to My wallet when it covers the amount
+  await sheet.getByRole('button', { name: 'Pay KES 5,000 with M-Pesa' }).click();
 
   const stk = page.getByRole('dialog', { name: 'Contribute with M-Pesa' });
   await expect(stk.getByText(/Do you want to pay KES 5,000/)).toBeVisible();
@@ -48,7 +51,8 @@ test('1. The group: home, wallet, contribute KES 5,000 through simulated M-Pesa'
   await expect(page.getByText('Payment confirmed')).toBeVisible();
   await page.getByRole('button', { name: 'Done' }).click();
   await expect.poll(() => availableKes(page)).toBe(before + 5000);
-  await expect(page.getByText('Contribution from Wanjiku Kamau').first()).toBeVisible();
+  // Activity row: title is the person, caption "Contribution · 14:33", amount on the right.
+  await expect(page.getByRole('button', { name: /Wanjiku Kamau\s*Contribution.*\+KES 5,000/ }).first()).toBeVisible();
 
   // Every member gets an SMS.
   await switchTo(page, 'grace');
@@ -84,7 +88,7 @@ test('2. Three-official approvals: welfare payout 1 → 2 → 3 of 3, then Compl
 
 async function requestPayout(p: Page, amount: string, phone: string, reason: string) {
   await openGroup(p);
-  await p.getByRole('button', { name: 'Payout' }).click();
+  await p.getByRole('button', { name: 'Payout', exact: true }).click();
   const sheet = p.getByRole('dialog', { name: 'Request a payout' });
   await sheet.getByLabel('Amount').fill(amount);
   await sheet.getByLabel('M-Pesa number').fill(phone);
@@ -99,9 +103,12 @@ test('2.4 Failed payout to 0711 000 999 returns the money and every member sees 
   for (const who of ['wanjiku', 'otieno', 'amina'] as const) {
     await switchTo(page, who);
     await page.getByRole('link', { name: 'Approvals' }).first().click();
+    // Screens load on demand, so wait for the list to settle before counting what is in it.
+    await expect(page.getByRole('heading', { name: 'Approvals', exact: true })).toBeVisible();
+    await expect(page.getByLabel('Loading')).toHaveCount(0);
     const pending = page.getByRole('link', { name: /Demo failure case/ });
     if ((await pending.count()) === 0) continue; // the requester may already have approved
-    await page.locator('div.p-4', { has: pending }).getByRole('button', { name: 'Approve' }).click();
+    await page.locator('article', { has: pending }).getByRole('button', { name: /^Approve/ }).click();
     await expect(page.getByText(/Approved \(\d of 3\)\.|Third approval/).first()).toBeVisible();
   }
   await switchTo(page, 'brian');
@@ -132,26 +139,27 @@ test('3.2 Loan release: all three officials approve in Approvals', async () => {
   for (const who of ['wanjiku', 'otieno', 'amina'] as const) {
     await switchTo(page, who);
     await page.getByRole('link', { name: 'Approvals' }).first().click();
-    const release = page.locator('div.p-4', { has: page.getByRole('link', { name: /Brian Mwangi|School fees/ }) });
-    await release.getByRole('button', { name: 'Approve' }).first().click();
+    const release = page.locator('article', { has: page.getByRole('link', { name: /Brian Mwangi|School fees/ }) });
+    await release.getByRole('button', { name: /^Approve/ }).first().click();
     await expect(page.getByText(/Approved \(\d of 3\)\.|Third approval — the money is on its way\./).first()).toBeVisible();
   }
 });
 
 test('3.3 Brian sees his schedule and repays with M-Pesa', async () => {
   await switchTo(page, 'brian');
-  await page.getByRole('link', { name: 'Loans' }).first().click();
+  await openLoans(page);
   const loan = page.getByRole('link', { name: /School fees/ });
   await expect(loan.getByText('Active')).toBeVisible({ timeout: 20_000 });
   await loan.click();
   await expect(page.getByRole('heading', { name: 'Repayment schedule' }).or(page.getByText('Repayment schedule'))).toBeVisible();
-  await expect(page.getByRole('table')).toContainText('Principal');
-  await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(4);
+  const schedule = page.getByRole('table', { name: 'Repayment schedule' }).or(page.getByRole('list', { name: 'Repayment schedule' }));
+  await expect(schedule).toContainText('Principal');
+  await expect(schedule.locator('tbody tr, li')).toHaveCount(4);
   await expectAccessible(page, 'Loan detail');
   await page.getByRole('button', { name: 'Repay with M-Pesa' }).click();
   const sheet = page.getByRole('dialog', { name: 'Repay loan' });
   await sheet.getByLabel('Amount').fill('2000');
-  await sheet.getByRole('button', { name: 'Pay with M-Pesa' }).click();
+  await sheet.getByRole('button', { name: /^Pay KES [\d,]+ with M-Pesa$/ }).click();
   const stk = page.getByRole('dialog', { name: 'Repay with M-Pesa' });
   await stk.getByLabel('Enter M-PESA PIN').fill('4321');
   await stk.getByRole('button', { name: 'Send' }).click();
@@ -163,7 +171,7 @@ test('3.3 Brian sees his schedule and repays with M-Pesa', async () => {
 test('3.4 Eligibility: KES 200,000 fails the 50%-of-free-balance rule and says why', async () => {
   await openGroup(page);
   await page.getByRole('link', { name: 'Borrow' }).click();
-  await expect(page.getByRole('heading', { name: 'Apply for a loan' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Borrow from/ })).toBeVisible();
   await page.getByRole('textbox', { name: 'Amount' }).fill('200000');
   await page.getByLabel('What is it for?').fill('Big plans');
   await expect(page.getByLabel('Failed').first()).toBeVisible();
@@ -179,7 +187,7 @@ test('4.1 A payout left waiting (2.5 no longer fast-forwards: it would close the
   await expect(page.getByRole('link', { name: /Expiry demo/ }).getByText('Awaiting approvals')).toBeVisible();
 });
 
-test('4.2–4.3 +31 days: request Expired; +65 days: Grace overdue, penalties, savings offset', async () => {
+test('4.2–4.3 +31 days: request Expired; +65 days: Grace overdue, penalties, wallet offset', async () => {
   await advanceClock(page, '+31 days');
   await openGroup(page);
   await page.getByRole('tab', { name: /Requests/ }).click();
@@ -187,33 +195,44 @@ test('4.2–4.3 +31 days: request Expired; +65 days: Grace overdue, penalties, s
   await advanceClock(page, '+65 days');
 
   await switchTo(page, 'grace');
-  await page.getByRole('link', { name: 'Loans' }).first().click();
+  await openLoans(page);
   const loan = page.getByRole('link', { name: /vegetable stall/i });
   await expect(loan.getByText('30+ days overdue')).toBeVisible();
   await loan.click();
   await expect(page.getByText(/More than 30 days overdue/)).toBeVisible();
   // Penalties were charged on the overdue instalments…
-  await expect(page.getByRole('table').getByRole('row').filter({ hasText: 'overdue' }).first()).toContainText(/KES [\d,.]+\s*overdue$/);
-  // …and the consented offset paid penalties → interest → principal from savings.
-  await expect(page.getByText(/From savings \(consented offset\) · penalties KES [\d,.]+ → interest KES [\d,.]+ → principal/).first()).toBeVisible();
+  const schedule = page.getByRole('table', { name: 'Repayment schedule' }).or(page.getByRole('list', { name: 'Repayment schedule' }));
+  const overdueRow = schedule.locator('tbody tr, li').filter({ hasText: /overdue/i }).first();
+  await expect(overdueRow.locator('[data-penalty]')).toContainText(/KES [\d,.]+/);
+  // …and the consented offset paid penalties → interest → principal from the wallet.
+  await expect(page.getByText(/From your wallet \(consented offset\) · penalties KES [\d,.]+ → interest KES [\d,.]+ → principal/).first()).toBeVisible();
 });
 
-test('4.4 Wanjiku: Flexi Save statement for last month shows gross, 15% tax, net', async () => {
+/**
+ * No savings anywhere on the screen (SCRUM-104 AT1), with the wallet card and its actions present.
+ */
+async function noSavingsUi(page: Page) {
+  const savings = /savings|\bsave\b|% a year/i;
+  for (const role of ['heading', 'tab', 'navigation'] as const) await expect(page.getByRole(role, { name: savings })).toHaveCount(0);
+  await expect(page.getByRole('navigation').first()).not.toContainText(savings);
+  await expect(page.getByRole('region', { name: 'My wallet' })).not.toContainText(savings);
+  await expect(page.getByText(savings)).toHaveCount(0); // anywhere on the page (AT1), now that the seed has no personal savings
+  await expect(page.getByRole('button', { name: 'Add money' }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Withdraw' }).first()).toBeVisible();
+}
+
+test('4.4 Wanjiku: My wallet card matches the API; no personal savings anywhere (SCRUM-104 AT1)', async () => {
   await switchTo(page, 'wanjiku');
-  await page.getByRole('link', { name: 'Savings' }).first().click();
-  await expectAccessible(page, 'Savings');
-  const flexi = page.locator('div.p-4', { hasText: 'Flexi Save' }).first();
-  await flexi.getByRole('button', { name: 'Statement' }).click();
-  await expect(page.getByRole('heading', { name: 'Statement' })).toBeVisible();
-  const month = page.getByLabel('Month');
-  const current = await month.inputValue();
-  const [y, m] = current.split('-').map(Number);
-  const prev = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`;
-  await month.fill(prev);
-  await expect(page.getByText('Gross')).toBeVisible();
-  await expect(page.getByText('Tax (15%)')).toBeVisible();
-  await expect(page.getByText('Net credited')).toBeVisible();
-  await expectAccessible(page, 'Statement');
+  const kes = (c: number) => `KES ${(c / 100).toLocaleString('en-KE', { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
+  const balance = await walletBalance(page);
+  await page.goto('/');
+  const card = page.getByRole('region', { name: 'My wallet' });
+  await expect(card).toContainText(kes(balance));
+  await noSavingsUi(page);
+  await openWallet(page);
+  await expect(page.getByRole('region', { name: 'My wallet' })).toContainText(kes(balance));
+  await noSavingsUi(page);
+  await expectAccessible(page, 'Wallet');
 });
 
 test('5. Operations console as David: overview, KYC review, STR, reconciliation, audit log', async () => {
@@ -263,7 +282,7 @@ const PHOTO = {
   buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64'),
 };
 
-test('6. Sign up live: OTP from the on-screen SMS inbox → profile → PIN → KYC verified', async () => {
+test('6. Sign up live: OTP from the on-screen SMS inbox → profile → passcode → KYC verified', async () => {
   await page.goto('/profile');
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page).toHaveURL(/welcome|signin/);
@@ -279,23 +298,63 @@ test('6. Sign up live: OTP from the on-screen SMS inbox → profile → PIN → 
   await page.getByLabel('6-digit code').fill(code);
   await page.getByRole('button', { name: 'Verify' }).click();
 
-  await expect(page.getByRole('heading', { name: 'About you' })).toBeVisible();
+  // Step 2: email, confirmed with a code from the demo inbox (spec S3).
+  await expect(page.getByRole('heading', { name: "What's your email?" })).toBeVisible();
+  await page.getByLabel('Email').fill('akinyi.otieno@example.com');
+  await page.getByRole('button', { name: 'Send code' }).click();
+  await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
+  const mail = page.locator('li').filter({ hasText: /\b\d{6}\b/ }).first();
+  await expect(mail).toBeVisible();
+  const emailCode = (await mail.innerText()).match(/\b(\d{6})\b/)![1];
+  await page.getByLabel('6-digit code').fill(emailCode); // submits on the 6th digit
+
+  await expect(page.getByRole('heading', { name: "What's your name?" })).toBeVisible();
   await expectAccessible(page, 'Profile step');
-  await page.getByLabel('Full name').fill('Akinyi Otieno');
+  await page.getByLabel('First name').fill('Akinyi');
+  await page.getByLabel('Surname').fill("O'Tieno-Wa"); // apostrophes and hyphens are allowed
   await page.getByLabel('National ID number').fill('31415926');
-  await page.getByLabel('Date of birth').fill('1994-05-17');
+  await page.getByLabel('Date of birth').fill('17/05/1994'); // dd/mm/yyyy, never US order
   await page.getByRole('checkbox', { name: /Terms of Service/ }).check();
   await page.getByRole('checkbox', { name: /Privacy Notice/ }).check();
   await page.getByRole('checkbox', { name: /identity checks/ }).check();
   await page.getByRole('button', { name: 'Continue' }).click();
 
-  await expect(page.getByRole('heading', { name: 'Create a PIN' })).toBeVisible();
-  await page.getByLabel('New PIN').fill('2580');
-  await page.getByLabel('Confirm PIN').fill('2580');
-  await page.getByRole('button', { name: 'Set PIN' }).click();
-  // Wait for the PIN to be saved (the app routes away from this step) before navigating,
-  // otherwise /verify can load first and bounce back to an empty PIN form.
-  await expect(page.getByRole('heading', { name: 'Create a PIN' })).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'Create a passcode' })).toBeVisible();
+  // An easy code is refused with the reason, and a mismatched confirmation fails.
+  await page.getByLabel('New passcode').fill('1234');
+  await page.getByLabel('Confirm passcode').fill('1234');
+  await page.getByRole('button', { name: 'Set passcode' }).click();
+  await expect(page.getByText('Choose a harder passcode.', { exact: false })).toBeVisible();
+  // The birth year (born 1994) is refused too: first as typed on the profile step, then from
+  // /api/me after a reload, which is what someone resuming sign-up later would hit.
+  for (const reload of [false, true]) {
+    if (reload) {
+      await page.evaluate(() => sessionStorage.clear());
+      await page.reload();
+      await expect(page.getByRole('heading', { name: 'Create a passcode' })).toBeVisible();
+    }
+    await page.getByLabel('New passcode').fill('1994');
+    await page.getByLabel('Confirm passcode').fill('1994');
+    await page.getByRole('button', { name: 'Set passcode' }).click();
+    await expect(page.getByText('Choose a harder passcode.', { exact: false })).toBeVisible();
+  }
+  await page.getByLabel('New passcode').fill('4826');
+  await page.getByLabel('Confirm passcode').fill('4862');
+  await page.getByRole('button', { name: 'Set passcode' }).click();
+  await expect(page.getByText("The passcodes don't match. Try again.")).toBeVisible();
+  await page.getByLabel('Confirm passcode').fill('4826');
+  await page.getByRole('button', { name: 'Set passcode' }).click();
+  // Wait for the passcode to be saved (the app routes away from this step) before navigating,
+  // otherwise /verify can load first and bounce back to an empty passcode form.
+  await expect(page.getByRole('heading', { name: 'Create a passcode' })).toBeHidden();
+  expect(await page.evaluate(() => sessionStorage.getItem('walletpro.signup.birthYear'))).toBeNull(); // forgotten once set
+  // Headless Chromium has no platform authenticator, so the biometrics step is skipped (spec S6)
+  // and the success screen lists what's done and what's pending (spec S7).
+  await expect(page.getByRole('heading', { name: "You're all set, Akinyi" })).toBeVisible();
+  await expect(page.getByText('Email verified')).toBeVisible();
+  await expect(page.getByText('Biometrics off, turn on in Profile')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Finish verifying your identity' })).toBeVisible();
+  await expectAccessible(page, 'Sign-up success');
 
   await page.goto('/verify');
   await expect(page.getByRole('heading', { name: 'Verify your identity' })).toBeVisible();

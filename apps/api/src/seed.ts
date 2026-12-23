@@ -15,7 +15,8 @@ import { createOutflow } from './modules/outflows.js';
 export const DEMO_PIN = '1357';
 
 const people = [
-  { key: 'wanjiku', name: 'Wanjiku Kamau', phone: '+254700000001', id: '28451901', roles: [] },
+  // Wanjiku has a verified email, to show sign-in by email + passcode.
+  { key: 'wanjiku', name: 'Wanjiku Kamau', phone: '+254700000001', id: '28451901', roles: [], email: 'wanjiku@example.com' },
   { key: 'otieno', name: 'Otieno Ochieng', phone: '+254700000002', id: '29110432', roles: [] },
   { key: 'amina', name: 'Amina Hassan', phone: '+254700000003', id: '30562114', roles: [] },
   { key: 'brian', name: 'Brian Mwangi', phone: '+254700000004', id: '31877205', roles: [] },
@@ -24,6 +25,13 @@ const people = [
   { key: 'david', name: 'David Kiprop (Admin)', phone: '+254700000007', id: '24008713', roles: ['admin', 'ops'] },
   { key: 'peter', name: 'Peter Kariuki', phone: '+254700000008', id: '33441000', roles: [], kyc: 'in_review' },
 ] as const;
+
+/** "Faith Wambui (Ops)" → ["Faith", "Wambui"]: the label in brackets is not part of the name. */
+function splitName(name: string): [string, string] {
+  const parts = name.replace(/\s*\(.*\)$/, '').split(' ');
+  const surname = parts.pop()!;
+  return [parts.join(' '), surname];
+}
 
 async function contribute(c: pg.PoolClient, groupId: string, wallet: string, userId: string, name: string, amount: number) {
   const receipt = mpesaReceipt();
@@ -42,9 +50,10 @@ export async function seed() {
     for (const p of people) {
       const u = await one(
         c,
-        `insert into users (phone, full_name, national_id_hash, national_id_enc, national_id_last4, date_of_birth, pin_hash, kyc_status, kyc_attempts, roles)
-         values ($1,$2,$3,$4,$5,'1990-05-14',$6,$7,$8,$9) returning id`,
-        [p.phone, p.name, hashNationalId(p.id), encryptPii(p.id), p.id.slice(-4), pin, (p as any).kyc ?? 'verified', (p as any).kyc ? 3 : 1, p.roles],
+        `insert into users (phone, full_name, first_name, surname, email, email_verified_at, national_id_hash, national_id_enc, national_id_last4, date_of_birth, pin_hash, kyc_status, kyc_attempts, roles,
+                            id_check_status, id_checked_at, biometrics_prompted_at)
+         values ($1,$2,$3,$4,$5, case when $5::text is null then null else app_now() end,$6,$7,$8,'1990-05-14',$9,$10,$11,$12, 'matched', app_now(), app_now()) returning id`,
+        [p.phone, p.name, ...splitName(p.name), (p as any).email ?? null, hashNationalId(p.id), encryptPii(p.id), p.id.slice(-4), pin, (p as any).kyc ?? 'verified', (p as any).kyc ? 3 : 1, p.roles],
       );
       ids[p.key] = u.id;
       for (const purpose of ['terms', 'privacy', 'kyc_processing']) await q(c, `insert into consents (user_id, purpose, granted) values ($1,$2,true)`, [u.id, purpose]);
@@ -60,6 +69,8 @@ export async function seed() {
     await q(c, `insert into savings_product_rates (product_id, annual_rate_bps, effective_from, created_by) values ($1,700,$3,$4), ($2,850,$3,$4)`, [flexi.id, lock.id, d, ids.david]);
     // Demo environment only: finance sign-off (BL-094) is assumed so interest can be shown.
     await q(c, `update platform_settings set value = 'true' where key = 'interest_crediting_enabled'`);
+    // Demo environment only: peer lending is switched on so it can be shown. Real environments keep it off until legal confirms the limits.
+    await q(c, `update platform_settings set value = 'true' where key = 'p2p_lending_enabled'`);
 
     // Umoja Women Chama: active, five members, three officials.
     const g = await one(c, `insert into groups (name, purpose, contribution_amount, contribution_frequency, created_by, status, activated_at) values ('Umoja Women Chama','Monthly savings, welfare support and small loans for members.',500000,'monthly',$1,'active', app_now()) returning id`, [ids.wanjiku]);
@@ -99,29 +110,40 @@ export async function seed() {
     const r = await createOutflow(c, { groupId: g.id, createdBy: ids.wanjiku, kind: 'payout_mpesa', amount: 800000, reason: "Welfare support: Amina's mother's hospital bill", recipientPhone: '+254700000003' });
     await q(c, `insert into approvals (request_id, seat, user_id, decision) values ($1,'chairperson',$2,'approve')`, [r.id, ids.wanjiku]);
 
-    // Second group still waiting for its officials, to show activation.
-    const g2 = await one(c, `insert into groups (name, purpose, contribution_amount, contribution_frequency, created_by) values ('Jamii Investment Club','Pooling money to buy land as a group.',1000000,'monthly',$1) returning id`, [ids.brian]);
+    // Second group, still forming (create-group.md): Brian founded it and has no seat. Members are
+    // electing the Chair: Grace is standing, Otieno was nominated by Brian and accepted, and
+    // Otieno has voted. Signing in as Brian or Grace shows the ballot.
+    const g2 = await one(c, `insert into groups (name, purpose, contribution_amount, contribution_frequency, due_day, created_by) values ('Jamii Investment Club','Pooling money to buy land as a group.',1000000,'monthly',5,$1) returning id`, [ids.brian]);
     const w2 = await one(c, `insert into accounts (kind, name, owner_group_id) values ('group_wallet','Jamii Investment Club wallet',$1) returning id`, [g2.id]);
     await q(c, `update groups set wallet_account_id = $2 where id = $1`, [g2.id, w2.id]);
     for (const k of ['brian', 'grace', 'otieno']) await q(c, `insert into group_members (group_id, user_id) values ($1,$2)`, [g2.id, ids[k]]);
     for (const s of SEATS) await q(c, `insert into official_seats (group_id, seat) values ($1,$2)`, [g2.id, s]);
-    await q(c, `update official_seats set user_id = $2, status = 'accepted', nominated_at = app_now(), accepted_at = app_now() where group_id = $1 and seat = 'chairperson'`, [g2.id, ids.brian]);
-    await q(c, `update official_seats set user_id = $2, status = 'nominated', nominated_at = app_now() where group_id = $1 and seat = 'treasurer'`, [g2.id, ids.grace]);
     await q(c, `insert into group_loan_rules (group_id, annual_rate_bps, method, max_term_months, penalty_monthly_bps, updated_by) values ($1,1200,'reducing',12,200,$2)`, [g2.id, ids.brian]);
+    const el = await one(
+      c,
+      `insert into proposals (group_id, kind, seat, created_by, phase, nominations_close_at, closes_at)
+       values ($1,'elect_chair','chairperson',$2,'voting', app_now() - interval '1 hour', app_now() + interval '72 hours') returning id`,
+      [g2.id, ids.brian],
+    );
+    await q(c, `insert into election_candidates (proposal_id, user_id, nominated_by, status, responded_at) values ($1,$2,$2,'accepted',app_now()), ($1,$3,$4,'accepted',app_now())`, [el.id, ids.grace, ids.otieno, ids.brian]);
+    await q(c, `insert into election_ballots (proposal_id, round, voter_id, candidate_id) values ($1, 1, $2, $3)`, [el.id, ids.otieno, ids.grace]);
 
-    // Wanjiku's personal savings.
-    const acct = await one(c, `insert into accounts (kind, name, owner_user_id) values ('savings','Wanjiku Kamau: Flexi Save',$1) returning id`, [ids.wanjiku]);
-    await q(c, `insert into savings_accounts (user_id, product_id, account_id) values ($1,$2,$3)`, [ids.wanjiku, flexi.id, acct.id]);
-    const receipt = mpesaReceipt();
-    await q(c, `insert into partner_statement_lines (channel, receipt, amount) values ('mpesa_c2b',$1,2000000)`, [receipt]);
-    await post(c, { kind: 'savings_deposit', key: `seed:${receipt}`, description: 'Deposit to Flexi Save', userId: ids.wanjiku, externalRef: receipt, lines: [{ accountId: await systemAccount(c, 'MPESA_FLOAT'), amount: -2000000 }, { accountId: acct.id, amount: 2000000 }] });
-
-    // Grace saves too (and consented to a savings offset on her loan), so overdue offset can be shown.
-    const gAcct = await one(c, `insert into accounts (kind, name, owner_user_id) values ('savings','Grace Njeri: Flexi Save',$1) returning id`, [ids.grace]);
-    await q(c, `insert into savings_accounts (user_id, product_id, account_id) values ($1,$2,$3)`, [ids.grace, flexi.id, gAcct.id]);
-    const gReceipt = mpesaReceipt();
-    await q(c, `insert into partner_statement_lines (channel, receipt, amount) values ('mpesa_c2b',$1,500000)`, [gReceipt]);
-    await post(c, { kind: 'savings_deposit', key: `seed:${gReceipt}`, description: 'Deposit to Flexi Save', userId: ids.grace, externalRef: gReceipt, lines: [{ accountId: await systemAccount(c, 'MPESA_FLOAT'), amount: -500000 }, { accountId: gAcct.id, amount: 500000 }] });
+    // SCRUM-104: members keep their own money in My wallet (no personal savings). Seed each
+    // member persona with M-Pesa top-ups, played on the partner statement for reconciliation.
+    const walletTopUps: [keyof typeof ids & string, number][] = [['wanjiku', 2_000_000], ['otieno', 800_000], ['amina', 650_000], ['brian', 300_000]];
+    for (const [k, amount] of walletTopUps) {
+      const wid = await ensurePersonalWallet(c, ids[k]);
+      const wr = mpesaReceipt();
+      await q(c, `insert into partner_statement_lines (channel, receipt, amount) values ('mpesa_c2b',$1,$2)`, [wr, amount]);
+      await post(c, { kind: 'wallet_deposit', key: `seed:${wr}`, description: 'Added from M-Pesa', userId: ids[k], externalRef: wr, lines: [{ accountId: await systemAccount(c, 'MPESA_FLOAT'), amount: -amount }, { accountId: wid, amount }] });
+    }
+    // Grace took KES 7,000 of her loan out to M-Pesa to buy stock, leaving KES 3,000 in her wallet,
+    // so the consented offset in DEMO §4.3 covers only part of her arrears and the loan stays overdue.
+    const gb = mpesaReceipt();
+    await q(c, `insert into partner_statement_lines (channel, receipt, amount) values ('mpesa_b2c',$1,$2)`, [gb, -700_000]);
+    await post(c, { kind: 'wallet_withdrawal', key: `seed:${gb}`, description: 'Withdrawn to M-Pesa', userId: ids.grace, externalRef: gb, lines: [{ accountId: gw, amount: -700_000 }, { accountId: await systemAccount(c, 'MPESA_FLOAT'), amount: 700_000 }] });
+    // Demo only: Grace consented to an offset on her loan; with no savings it draws on her wallet.
+    await q(c, `update platform_settings set value = 'true' where key = 'loan_offset_from_wallet'`);
 
     await q(c, `insert into notifications (user_id, kind, title, body, link) select id, 'welcome', 'Welcome to WalletPro Lumina', 'This is demo data. Sign in as any persona from the demo panel.', '/' from users`);
   });

@@ -90,7 +90,9 @@ test.describe('member', () => {
   test('group loans', async ({ page }) => {
     await as(page);
     await openUmoja(page);
-    await page.getByRole('tab', { name: /Loans/ }).click();
+    // Loans moved from a tab into the group menu (group.md); the old link opens the panel.
+    await page.goto(`${new URL(page.url()).pathname}?tab=loans`);
+    await expect(page.getByRole('dialog', { name: 'Group loans' })).toBeVisible();
     await snap(page, 'group-loans');
   });
 

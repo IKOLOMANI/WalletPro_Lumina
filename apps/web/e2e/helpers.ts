@@ -24,17 +24,23 @@ export const NAMES = {
 } as const;
 export type Persona = keyof typeof NAMES;
 
-/** Sign in through the real sign-in form (phone + PIN). */
+/** Sign in through the real sign-in form (phone + passcode). */
 export async function signIn(page: Page, who: Persona) {
   await page.goto('/signin');
-  await page.getByLabel('Phone number').fill(PHONES[who]);
-  await page.getByLabel('4-digit PIN').fill(PIN);
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.getByLabel('Phone number or email').fill(PHONES[who]);
+  await page.getByLabel('Passcode').fill(PIN); // submits on the 4th digit
   await expect(page).not.toHaveURL(/signin|welcome/);
 }
 
 export async function openDemo(page: Page) {
-  await page.getByRole('button', { name: 'Open demo tools' }).click();
+  const direct = page.getByRole('button', { name: 'Open demo tools' });
+  if (await direct.isVisible()) {
+    await direct.click();
+  } else {
+    // On the group screen (phone) Demo tools sit in the group ⋮ menu.
+    await page.getByRole('button', { name: 'Group menu' }).click();
+    await page.getByRole('dialog', { name: 'Group menu' }).getByRole('button', { name: /^Demo tools/ }).click();
+  }
   return page.getByRole('dialog', { name: 'Demo tools' });
 }
 
@@ -58,6 +64,24 @@ export async function advanceClock(page: Page, label: '+1 day' | '+73 hours' | '
 export async function closeSheet(page: Page) {
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
+}
+
+/** Bottom nav / sidebar → Wallet (SCRUM-104: Money became Wallet). */
+export async function openWallet(page: Page) {
+  await page.getByRole('link', { name: 'Wallet', exact: true }).first().click();
+  await expect(page.getByRole('heading', { name: 'Wallet', exact: true })).toBeVisible();
+}
+
+/** Wallet → Wallet details → Loans: loans stay one tap from the Wallet tab (wallet.md WL7). */
+export async function openLoans(page: Page) {
+  await openWallet(page);
+  await page.getByRole('link', { name: /^Loans/ }).click();
+  await expect(page.getByRole('heading', { name: 'Loans', exact: true })).toBeVisible();
+}
+
+/** The wallet balance GET /api/wallet reports (cents). */
+export async function walletBalance(page: Page): Promise<number> {
+  return (await (await page.request.get('/api/wallet')).json()).wallet.balance;
 }
 
 export async function openGroup(page: Page, name = 'Umoja Women Chama') {
