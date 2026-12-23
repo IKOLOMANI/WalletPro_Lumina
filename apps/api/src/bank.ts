@@ -48,13 +48,13 @@ export function bankPayInWarning(): string | null {
   return bankPayInConfig() ? null : 'Bank deposits are OFF: set BANK_PAYIN_BANK_NAME, BANK_PAYIN_ACCOUNT_NAME and BANK_PAYIN_ACCOUNT_NUMBER once the partner bank account is open.';
 }
 
-export function bankPayInDetails(walletNumber: string) {
+export function bankPayInDetails(reference: string, target: 'wallet' | 'group' = 'wallet') {
   const d = bankPayInConfig();
   if (!d) throw bankDepositsUnavailable();
   return {
     ...d,
-    reference: walletNumber,
-    note: 'Use your wallet number as the reference. Money usually arrives within 1 working day.',
+    reference,
+    note: target === 'group' ? 'Use the group account number as the reference. Money usually arrives within 1 working day.' : 'Use your wallet number as the reference. Money usually arrives within 1 working day.',
   };
 }
 

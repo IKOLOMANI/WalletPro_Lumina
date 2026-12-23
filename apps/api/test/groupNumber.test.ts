@@ -164,6 +164,9 @@ describe('usable as a payment reference', () => {
     const d = await ok(g.members[0], 'GET', `/api/groups/${g.id}/payin`);
     assert.deepEqual([d.reference, d.accountNumber, d.groupName], [n, n, 'Test Chama']);
     assert.ok(d.bankName && d.note);
+    assert.match(d.note, /group account number as the reference/);
+    assert.ok(!/wallet/i.test(d.note), 'the group note never mentions a wallet number');
+    assert.match((await ok(g.members[0], 'GET', '/api/wallet/deposits/bank')).note, /wallet number as the reference/, 'wallets keep their own wording');
     const before = Number(await walletBalance(g.id));
     const post = (ref: string, txn: string) => app.inject({ method: 'POST', url: `/api/bank/credits/callback?key=${BANK_CALLBACK_KEY()}`, payload: { transactionRef: txn, reference: ref, amount: 250, payerName: 'Hall Hire Co' } });
     const first = await post(n.toLowerCase().replace(/-/g, ' '), 'FT-GRP-0001');
