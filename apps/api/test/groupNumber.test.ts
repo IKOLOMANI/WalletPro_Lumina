@@ -158,11 +158,37 @@ describe('usable as a payment reference', () => {
     return u;
   }
 
+  test('bank pay-in with a configured bank: the response carries the bank\'s account number, and the group number only as the reference', async () => {
+    const keys = ['BANK_PAYIN_BANK_NAME', 'BANK_PAYIN_ACCOUNT_NAME', 'BANK_PAYIN_ACCOUNT_NUMBER', 'BANK_PAYIN_BRANCH', 'BANK_PAYIN_SWIFT'];
+    const saved = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
+    process.env.BANK_PAYIN_BANK_NAME = 'Example Bank';
+    process.env.BANK_PAYIN_ACCOUNT_NAME = 'Example Client Funds';
+    process.env.BANK_PAYIN_ACCOUNT_NUMBER = '1234567890';
+    try {
+      const g = await activeGroup(1);
+      const n = await numberOf(g.id);
+      const d = await ok(g.members[0], 'GET', `/api/groups/${g.id}/payin`);
+      assert.deepEqual([d.bankName, d.accountName, d.accountNumber], ['Example Bank', 'Example Client Funds', '1234567890'], 'the bank account, untouched');
+      assert.deepEqual([d.reference, d.groupAccountNumber], [n, n]);
+      assert.ok(!JSON.stringify(Object.entries(d).filter(([k]) => k !== 'reference' && k !== 'groupAccountNumber')).includes(n), 'the group number appears only as the reference and groupAccountNumber');
+      // The wallet pay-in is unchanged.
+      const w = await ok(g.members[0], 'GET', '/api/wallet/deposits/bank');
+      assert.equal(w.accountNumber, '1234567890');
+      assert.match(w.reference, /^70\d{8}$/);
+    } finally {
+      for (const k of keys) { if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k]; }
+    }
+  });
+
   test('bank pay-in: members get the bank details with the group number as the reference; a transfer with that reference credits the group once', async () => {
     const g = await activeGroup(1);
     const n = await numberOf(g.id);
     const d = await ok(g.members[0], 'GET', `/api/groups/${g.id}/payin`);
-    assert.deepEqual([d.reference, d.accountNumber, d.groupName], [n, n, 'Test Chama']);
+    assert.deepEqual([d.reference, d.groupAccountNumber, d.groupName], [n, n, 'Test Chama']);
+    // `accountNumber` is the BANK's account (demo: obviously fake), never the group's number.
+    assert.equal(d.accountNumber, 'DEMO-000-000');
+    assert.notEqual(d.accountNumber, n);
+    assert.equal(d.bankName, 'Demo Bank (not real)');
     assert.ok(d.bankName && d.note);
     assert.match(d.note, /group account number as the reference/);
     assert.ok(!/wallet/i.test(d.note), 'the group note never mentions a wallet number');
