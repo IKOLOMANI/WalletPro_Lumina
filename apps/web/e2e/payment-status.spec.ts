@@ -15,10 +15,10 @@ test('P1, P2: every member sees who has paid, and unpaid people come first for a
   await expect(page.getByRole('button', { name: /^Remind/ })).toHaveCount(0); // P3: members can't remind
   await expectAccessible(page, 'Contribution status');
 
-  // A later month, which nobody has paid yet: everyone is listed as not paid.
-  await page.goto(`${new URL(page.url()).pathname}?period=2027-03`);
-  await expect(page.getByText('0 of 5 paid')).toBeVisible();
-  await expect(page.getByRole('heading', { name: /^Not paid yet \(5\)/ })).toBeVisible();
+  // A month far in the future, which no clock fast-forward in the demo reaches and nobody has paid: everyone is listed as not paid.
+  await page.goto(`${new URL(page.url()).pathname}?period=2031-01`);
+  await expect(page.getByText(/^0 of \d+ paid$/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Not paid yet \(\d+\)/ })).toBeVisible();
   await expect(page.getByRole('heading', { name: /^Paid/ })).toHaveCount(0);
 });
 

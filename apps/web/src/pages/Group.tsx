@@ -15,9 +15,10 @@ import { LOAN_STATUS } from '@/lib/labels';
 import { RequestCard } from './Approvals';
 import { FormationCard, type Formation } from '@/components/Formation';
 import { ContributionsCard } from './Contributions';
+import { GroupNumber } from '@/components/GroupNumber';
 
 type Summary = {
-  group: { id: string; name: string; purpose: string; status: string; contribution_amount: number; contribution_frequency: string; per_txn_limit: number; created_by: string; due_day?: number | null };
+  group: { id: string; name: string; purpose: string; status: string; contribution_amount: number; contribution_frequency: string; per_txn_limit: number; created_by: string; due_day?: number | null; account_number?: string };
   wallet: { balance: number; reserved: number; available: number; loans_outstanding: number };
   members: { id: string; full_name: string; phone: string; seat: string | null; seat_status: string | null; joined_at: string; founder?: boolean }[];
   seats: { seat: string; status: string; user_id: string | null; full_name: string | null }[];
@@ -85,6 +86,7 @@ export default function GroupPage() {
             </>
           )}
           {!active && canInvite && <Button variant="secondary" block onClick={() => setSheet('invite')}><UserPlus className="h-5 w-5" aria-hidden /> Invite members</Button>}
+          {g.account_number && <GroupNumber number={g.account_number} groupName={g.name} />}
           {active && <ContributionsCard groupId={g.id} />}
         </div>
 
