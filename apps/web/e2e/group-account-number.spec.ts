@@ -43,7 +43,7 @@ test('SCRUM-105: the number shows on the group and in the list, copies, and find
   await expect(sheet.getByText(/couldn't find a group of yours|isn't right/i)).toBeVisible();
 
   await field.fill(number.toLowerCase().replace(/-/g, ' '));
-  await sheet.getByRole('button', { name: /Umoja Women Chama/ }).click();
+  await sheet.getByRole('button', { name: new RegExp(`Umoja Women Chama.*${number}`) }).click(); // the lookup result, not the list entry
   await sheet.getByRole('radio', { name: 'Contribution' }).click();
   await sheet.getByRole('button', { name: 'Continue' }).click();
   await sheet.getByLabel('Amount').fill('500');
