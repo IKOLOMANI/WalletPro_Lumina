@@ -109,7 +109,7 @@ function MpesaDeposit({ onCheckout }: { onCheckout: (c: Checkout) => void }) {
 }
 
 /** Pay-in details. When no account is configured the API answers 503 `bank_deposits_unavailable` instead (never a guessed account). */
-type BankDetails = { bankName: string; accountName: string; accountNumber: string; branch?: string | null; swift?: string | null; reference: string; note?: string };
+export type BankDetails = { bankName: string; accountName: string; accountNumber: string; branch?: string | null; swift?: string | null; reference: string; note?: string };
 
 async function copyText(text: string) {
   try {
@@ -120,7 +120,7 @@ async function copyText(text: string) {
   }
 }
 
-function CopyRow({ label, value, reference }: { label: string; value: string; reference?: boolean }) {
+export function CopyRow({ label, value, reference }: { label: string; value: string; reference?: boolean }) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     if (await copyText(value)) {
