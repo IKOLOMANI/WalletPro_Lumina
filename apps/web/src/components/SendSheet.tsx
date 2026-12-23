@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, ChevronDown, Search, UsersRound, X } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { get, post } from '@/lib/api';
+import { ApiError, get, post } from '@/lib/api';
 import { formatAmountInput, kes, time } from '@/lib/format';
 import { useAction } from '@/lib/hooks';
 import { colourHex, useSelectedWalletId, useWallets } from '@/lib/wallet';
@@ -35,6 +35,8 @@ export function SendSheet({ open, onClose, initialTab = 'person' }: { open: bool
   const [q, setQ] = useState('');
   const [person, setPerson] = useState<Person | null>(null);
   const [group, setGroup] = useState<GroupRow | null>(null);
+  const [numQ, setNumQ] = useState(''); // a typed group account number (SCRUM-105)
+  const [viaNumber, setViaNumber] = useState<string | null>(null);
   const [purpose, setPurpose] = useState<Purpose>('contribution');
   const [potId, setPotId] = useState('');
   const [amount, setAmount] = useState('');
@@ -51,7 +53,7 @@ export function SendSheet({ open, onClose, initialTab = 'person' }: { open: bool
 
   useEffect(() => {
     if (!open) return;
-    setTab(initialTab); setStep('to'); setQ(''); setPerson(null); setGroup(null); setPurpose('contribution'); setPotId('');
+    setTab(initialTab); setStep('to'); setQ(''); setNumQ(''); setViaNumber(null); setPerson(null); setGroup(null); setPurpose('contribution'); setPotId('');
     setAmount(''); setNote(''); setWalletId(null); setPasscode(''); setReceipt(null); setFailed(null); setPassErr(null); setError(null);
     key.current = `tap-${crypto.randomUUID()}`;
   }, [open, initialTab, setError]);
@@ -61,6 +63,13 @@ export function SendSheet({ open, onClose, initialTab = 'person' }: { open: bool
     queryKey: ['people-search', term],
     queryFn: () => get(`/api/people/search?q=${encodeURIComponent(term)}`),
     enabled: open && tab === 'person' && step === 'to' && (term.length >= 2 || looksLikePhone(term)),
+  });
+  const numTyped = numQ.replace(/[\s-]/g, '');
+  const lookup = useQuery<{ group: { id: string; name: string; status: string; accountNumber: string } }, ApiError>({
+    queryKey: ['group-lookup', numTyped],
+    queryFn: () => get(`/api/groups/lookup?accountNumber=${encodeURIComponent(numQ.trim())}`),
+    enabled: open && tab === 'group' && step === 'to' && !group && numTyped.length >= 7,
+    retry: false,
   });
   const recent = useQuery<{ people: Person[] }>({ queryKey: ['people-recent'], queryFn: () => get('/api/people/recent'), enabled: open });
   const groups = useQuery<{ groups: GroupRow[] }>({ queryKey: ['groups'], queryFn: () => get('/api/groups'), enabled: open && tab === 'group' });
@@ -85,7 +94,7 @@ export function SendSheet({ open, onClose, initialTab = 'person' }: { open: bool
     : null;
   const canReview = value > 0 && !problem && !!from && (!needNote || note.trim().length >= 3) && (purpose !== 'pot' || !!potId);
 
-  const pickGroup = (g: GroupRow) => { setGroup(g); setPurpose('contribution'); setPotId(''); };
+  const pickGroup = (g: GroupRow, viaNumber: string | null = null) => { setGroup(g); setViaNumber(viaNumber); setPurpose('contribution'); setPotId(''); };
   const goAmount = () => {
     if (group && purpose === 'contribution' && !amount && detail.data) setAmount(formatAmountInput(String(detail.data.group.contribution_amount / 100)));
     setStep('amount');
@@ -97,7 +106,7 @@ export function SendSheet({ open, onClose, initialTab = 'person' }: { open: bool
     setPassErr(null);
     try {
       const r = await post<{ transfer: Receipt }>('/api/transfers', {
-        ...(person ? { toUserId: person.id } : { toGroupId: group!.id, purpose, ...(purpose === 'pot' ? { potId } : {}) }),
+        ...(person ? { toUserId: person.id } : { ...(viaNumber ? { toGroupAccountNumber: viaNumber } : { toGroupId: group!.id }), purpose, ...(purpose === 'pot' ? { potId } : {}) }),
         amount: value,
         fromWalletId: from!.id,
         note: note.trim() || undefined,
@@ -124,6 +133,23 @@ export function SendSheet({ open, onClose, initialTab = 'person' }: { open: bool
       {step === 'to' && (
         <div className="space-y-4">
           <Tabs value={tab} onChange={(v) => { setTab(v); setQ(''); }} label="Send to" items={[{ value: 'person', label: 'Person' }, { value: 'group', label: 'Group' }]} />
+          {tab === 'group' && !group && (
+            <div className="space-y-2">
+              <Field label="Group account number" hint="Paste or type it, or choose a group below.">
+                {(id, aria) => <Input {...aria} id={id} value={numQ} onChange={(e) => setNumQ(e.target.value.toUpperCase())} placeholder="GRP-123456-7" autoComplete="off" autoCapitalize="characters" />}
+              </Field>
+              {numTyped.length >= 7 && (lookup.isPending ? (
+                <p className="text-small text-ink-2" role="status">Checking the number…</p>
+              ) : lookup.isError ? (
+                <Alert>{lookup.error.code === 'GROUP_NOT_FOUND' ? "We couldn't find a group of yours with that number. Check it with the group's treasurer." : lookup.error.message}</Alert>
+              ) : (
+                <button type="button" onClick={() => pickGroup({ id: lookup.data.group.id, name: lookup.data.group.name, status: lookup.data.group.status, my_seat: null }, lookup.data.group.accountNumber)} className="flex min-h-14 w-full items-center gap-3 rounded-md bg-brand-50 px-3 text-left ring-1 ring-brand-600">
+                  <Avatar name={lookup.data.group.name} />
+                  <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{lookup.data.group.name}</span><span className="block font-mono text-caption text-ink-2">{lookup.data.group.accountNumber}</span></span>
+                </button>
+              ))}
+            </div>
+          )}
           {tab === 'person' ? (
             <>
               <Field label="Name or phone number">

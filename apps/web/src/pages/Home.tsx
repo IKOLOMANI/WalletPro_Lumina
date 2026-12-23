@@ -11,10 +11,11 @@ import { Avatar, Badge, Button, ButtonLink, Card, EmptyState, ErrorState, GroupA
 import { AddMoneySheet, WithdrawSheet } from '@/components/WalletSheets';
 import { WalletHero } from '@/components/WalletCard';
 import { SendSheet } from '@/components/SendSheet';
+import { GroupNumber } from '@/components/GroupNumber';
 import { LendSheet } from '@/components/LendSheet';
 import type { Contributions } from './Contributions';
 
-export type GroupRow = { id: string; name: string; purpose: string; status: string; balance: number; my_seat: string | null; member_count: number; awaiting_me: number };
+export type GroupRow = { id: string; name: string; purpose: string; status: string; balance: number; my_seat: string | null; member_count: number; awaiting_me: number; account_number?: string };
 type Invite = { id: string; group_name: string; invited_by: string; expires_at: string };
 
 export function GroupStatus({ status }: { status: string }) {
@@ -55,26 +56,29 @@ export function InvitationCard({ inv }: { inv: Invite }) {
 /** Group card (home.md §4): avatar, name, role and size, wallet balance. */
 export function GroupCard({ g }: { g: GroupRow }) {
   return (
-    <Link to={`/groups/${g.id}`} className="block rounded-lg bg-surface p-4 shadow-e2 transition hover:shadow-e3">
-      <div className="flex items-center gap-3">
-        <GroupAvatar name={g.name} />
-        <div className="min-w-0 flex-1">
-          <p className="truncate font-bold">{g.name}</p>
-          <p className="text-small text-ink-3">
-            {g.my_seat ? SEAT_LABEL[g.my_seat] : 'Member'} · {g.member_count} members
-          </p>
-          {/* Phones: the status chip sits under the caption so the name keeps the full width. */}
-          {g.status !== 'active' && <span className="mt-1 block sm:hidden"><GroupStatus status={g.status} /></span>}
+    <div className="rounded-lg bg-surface p-4 shadow-e2 transition hover:shadow-e3">
+      <Link to={`/groups/${g.id}`} className="block rounded-md">
+        <div className="flex items-center gap-3">
+          <GroupAvatar name={g.name} />
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-bold">{g.name}</p>
+            <p className="text-small text-ink-3">
+              {g.my_seat ? SEAT_LABEL[g.my_seat] : 'Member'} · {g.member_count} members
+            </p>
+            {/* Phones: the status chip sits under the caption so the name keeps the full width. */}
+            {g.status !== 'active' && <span className="mt-1 block sm:hidden"><GroupStatus status={g.status} /></span>}
+          </div>
+          {g.status !== 'active' && <span className="hidden shrink-0 sm:block"><GroupStatus status={g.status} /></span>}
+          <ChevronRight className="h-5 w-5 shrink-0 text-ink-3" aria-hidden />
         </div>
-        {g.status !== 'active' && <span className="hidden shrink-0 sm:block"><GroupStatus status={g.status} /></span>}
-        <ChevronRight className="h-5 w-5 shrink-0 text-ink-3" aria-hidden />
-      </div>
-      <div className="mt-4">
-        <p className="text-caption text-ink-3">Group wallet</p>
-        <Money cents={g.balance} size="lg" />
-      </div>
-      {/* [API] "4 of 5 paid this month" needs a per-group contribution count; hidden until then. */}
-    </Link>
+        <div className="mt-4">
+          <p className="text-caption text-ink-3">Group wallet</p>
+          <Money cents={g.balance} size="lg" />
+        </div>
+      </Link>
+      {/* The Copy button sits outside the link: a button inside a link is not valid. */}
+      {g.account_number && <div className="mt-3 border-t border-line pt-3"><GroupNumber number={g.account_number} groupName={g.name} compact /></div>}
+    </div>
   );
 }
 
