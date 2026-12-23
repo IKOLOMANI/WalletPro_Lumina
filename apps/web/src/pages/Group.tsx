@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowDownLeft, ArrowLeft, ArrowUpRight, CalendarDays, Check, ChevronDown, Copy, Download, FileText, FlaskConical, HandCoins, LogOut, MoreVertical, Plus, Send, ShieldCheck, Smartphone, Target, UserPlus, Vote } from 'lucide-react';
+import { ArrowDownLeft, ArrowLeft, ArrowUpRight, CalendarDays, Check, ChevronDown, Copy, Download, FileText, FlaskConical, HandCoins, Landmark, LogOut, MoreVertical, Plus, Send, ShieldCheck, Smartphone, Target, UserPlus, Vote } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ApiError, get, post, put } from '@/lib/api';
@@ -16,6 +16,7 @@ import { RequestCard } from './Approvals';
 import { FormationCard, type Formation } from '@/components/Formation';
 import { ContributionsCard } from './Contributions';
 import { GroupNumber } from '@/components/GroupNumber';
+import { GroupPayInSheet } from '@/components/GroupPayIn';
 
 type Summary = {
   group: { id: string; name: string; purpose: string; status: string; contribution_amount: number; contribution_frequency: string; per_txn_limit: number; created_by: string; due_day?: number | null; account_number?: string };
@@ -43,7 +44,7 @@ export default function GroupPage() {
   const panel: MenuPanel = raw === 'loans' || raw === 'pots' ? raw : null;
   const { data: me } = useMe();
   const { data, isPending, isError, error, refetch, isFetching } = useQuery<Summary, Error>({ queryKey: ['group', id], queryFn: () => get(`/api/groups/${id}`), retry: false });
-  const [sheet, setSheet] = useState<null | 'contribute' | 'payout' | 'invite' | 'menu'>(params.get('invite') === '1' ? 'invite' : params.get('contribute') === '1' ? 'contribute' : null);
+  const [sheet, setSheet] = useState<null | 'contribute' | 'payout' | 'invite' | 'menu' | 'payin'>(params.get('invite') === '1' ? 'invite' : params.get('contribute') === '1' ? 'contribute' : null);
   const [menuPanel, setMenuPanel] = useState<MenuPanel>(null);
   const [demo, setDemo] = useState(false);
   const [checkout, setCheckout] = useState<Checkout | null>(null);
@@ -119,11 +120,12 @@ export default function GroupPage() {
         canInvite={canInvite}
         onClose={() => setSheet(null)}
         onPick={(p) => {
-          setSheet(p === 'invite' ? 'invite' : null);
+          setSheet(p === 'invite' ? 'invite' : p === 'payin' ? 'payin' : null);
           if (p === 'demo') setDemo(true);
-          else if (p !== 'invite') setMenuPanel(p);
+          else if (p !== 'invite' && p !== 'payin') setMenuPanel(p);
         }}
       />
+      <GroupPayInSheet open={sheet === 'payin'} groupId={g.id} groupName={g.name} groupNumber={g.account_number} onClose={() => setSheet(null)} />
       <DemoPanel trigger="none" open={demo} onClose={() => setDemo(false)} />
       <Sheet open={openPanel === 'loans'} onClose={closePanel} title="Group loans" caption={g.name} wide>
         <GroupLoans data={data} />
@@ -214,11 +216,12 @@ function GroupSkeleton() {
 }
 
 /** Group menu (⋮): loans, pots, invite, leave (group.md §Group menu). */
-function GroupMenu({ open, data, canInvite, onClose, onPick }: { open: boolean; data: Summary; canInvite: boolean; onClose: () => void; onPick: (p: 'loans' | 'pots' | 'invite' | 'leave' | 'demo') => void }) {
+function GroupMenu({ open, data, canInvite, onClose, onPick }: { open: boolean; data: Summary; canInvite: boolean; onClose: () => void; onPick: (p: 'loans' | 'pots' | 'invite' | 'leave' | 'demo' | 'payin') => void }) {
   const { data: health } = useHealth();
-  const items: { key: 'loans' | 'pots' | 'invite' | 'leave' | 'demo'; label: string; meta: string; icon: ReactNode; tone?: 'out' | 'pending' }[] = [
+  const items: { key: 'loans' | 'pots' | 'invite' | 'leave' | 'demo' | 'payin'; label: string; meta: string; icon: ReactNode; tone?: 'out' | 'pending' }[] = [
     ...(health?.demoMode ? [{ key: 'demo' as const, label: 'Demo tools', meta: 'Switch person, SMS inbox, clock', icon: <FlaskConical aria-hidden />, tone: 'pending' as const }] : []),
     { key: 'loans', label: 'Group loans', meta: 'Loans, loan rules and applying', icon: <HandCoins aria-hidden /> },
+    { key: 'payin', label: 'Pay in by bank', meta: 'Bank details and the group account number', icon: <Landmark aria-hidden /> },
     { key: 'pots', label: 'Savings pots', meta: `${data.pots.length} pot${data.pots.length === 1 ? '' : 's'}`, icon: <Target aria-hidden /> },
     ...(canInvite ? [{ key: 'invite' as const, label: 'Invite members', meta: 'By phone or share link', icon: <UserPlus aria-hidden /> }] : []),
     { key: 'leave', label: 'Leave group', meta: 'Your wallet stays yours', icon: <LogOut aria-hidden />, tone: 'out' },
