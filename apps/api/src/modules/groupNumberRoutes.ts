@@ -24,6 +24,6 @@ export default async function groupNumberRoutes(app: FastifyInstance) {
   app.get('/api/groups/:id/payin', { config: user }, async (req) => {
     const u = me(req);
     const g = await requireMember(pool, (req.params as any).id, u.id);
-    return { ...bankPayInDetails(g.account_number), groupName: g.name, accountNumber: g.account_number };
+    return { ...bankPayInDetails(g.account_number, 'group'), groupName: g.name, accountNumber: g.account_number };
   });
 }
