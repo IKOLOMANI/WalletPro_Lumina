@@ -89,7 +89,13 @@ export default function ContributionsPage() {
         <Card className="p-5" role="status" aria-label="Loading"><Skeleton className="h-8 w-40" /><Skeleton className="mt-4 h-3 w-full" /><Skeleton className="mt-6 h-40 w-full" /></Card>
       ) : isError ? (
         (error as any)?.status === 404 ? (
-          <Card><EmptyState title="This group doesn't have a regular contribution">Officials can set one in Group settings.</EmptyState></Card>
+          <Card>
+            {period ? (
+              <EmptyState title="Nothing to show for that month" action={<Button variant="secondary" onClick={() => setParams({}, { replace: true })}>Back to this month</Button>}>The group didn't exist yet in that month.</EmptyState>
+            ) : (
+              <EmptyState title="This group doesn't have a regular contribution">Officials can set one in Group settings.</EmptyState>
+            )}
+          </Card>
         ) : (
           <Card><ErrorState title="We couldn't load these contributions" error={error} onRetry={() => refetch()} retrying={isFetching} /></Card>
         )
